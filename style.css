@@ -104,7 +104,7 @@ button, textarea, select, input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 56px;
+  height: 44px;
   padding: 0 16px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-subtle);
@@ -144,8 +144,8 @@ button, textarea, select, input {
  * ne contiennent que l'icône, déjà recadrée au plus juste (aucune marge
  * transparente autour du dessin).
  *
- * On ne fixe que la HAUTEUR (`--brand-logo-height`, 40px dans un en-tête de
- * 56px : 8px de marge en haut et en bas) ; la largeur en découle, selon les
+ * On ne fixe que la HAUTEUR (`--brand-logo-height`, 32px dans un en-tête de
+ * 44px : 6px de marge en haut et en bas) ; la largeur en découle, selon les
  * proportions du fichier.
  *
  * Deux variantes, une par thème (le contour de l'icône est clair pour le
@@ -159,7 +159,7 @@ button, textarea, select, input {
  * comprime le logo dans le flux flex de l'en-tête.
  */
 .brand-logo {
-  --brand-logo-height: 40px;
+  --brand-logo-height: 32px;
   display: block;
   height: var(--brand-logo-height);
   width: auto;
@@ -249,7 +249,7 @@ html[data-theme="light"] .brand-logo--light {
   border-color: var(--twitch-purple);
 }
 
-/* Bouton icône seule (ajout « + », Réorganiser, chat, bascule de thème, aide, lien GitHub) :
+/* Bouton icône seule (ajout « + », Réorganiser, chat, aide, lien GitHub, bascule de thème) :
    carré, icône centrée */
 .menu-btn--icon {
   padding: 8px;
@@ -260,12 +260,40 @@ html[data-theme="light"] .brand-logo--light {
   justify-content: center;
 }
 
-/* Bouton de langue « EN » / « FR » (#btn-lang) : un bouton carré comme les
-   autres boutons d'icône, mais avec deux lettres à la place d'un pictogramme. */
-.menu-btn--text {
-  font-size: 12px;
+/* Dans la barre du haut, peu haute (44px). Plus grands au doigt : voir "MENU AU
+   DOIGT", en fin de fichier. */
+.app-menu .menu-btn {
+  height: 32px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.app-menu .menu-btn--icon,
+.help-tools .menu-btn--icon {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+}
+
+/* Bouton de langue « EN » / « FR » (#help-lang) : un bouton carré comme les
+   autres boutons d'icône, mais avec deux lettres sur le drapeau de la langue
+   vers laquelle il bascule (son attribut `lang`, posé par app.js). Lettres
+   blanches cernées de noir : lisibles sur toutes les couleurs des drapeaux, dans
+   les deux thèmes. */
+#help-lang {
+  background: center / cover no-repeat;
+  color: #fff;
   font-weight: 700;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.5px;
+  text-shadow: 1px 0 1px #000, -1px 0 1px #000, 0 1px 1px #000, 0 -1px 1px #000, 0 0 3px #000, 0 0 3px #000;
+}
+
+#help-lang[lang="fr"] {
+  background-image: linear-gradient(90deg, #0055a4 33.3%, #fff 33.3% 66.7%, #ef4135 66.7%);
+}
+
+#help-lang[lang="en"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23012169' d='M0 0h30v30H0z'/%3E%3Cpath stroke='%23fff' stroke-width='6' d='M0 0l30 30M30 0L0 30'/%3E%3Cpath stroke='%23c8102e' stroke-width='2.4' d='M0 0l30 30M30 0L0 30'/%3E%3Cpath stroke='%23fff' stroke-width='10' d='M15 0v30M0 15h30'/%3E%3Cpath stroke='%23c8102e' stroke-width='6' d='M15 0v30M0 15h30'/%3E%3C/svg%3E");
 }
 
 .theme-icon {
@@ -353,7 +381,7 @@ html[data-theme="light"] .theme-icon--sun {
    Mode activé par le bouton #btn-toggle-header (attribut `data-header-autohide`
    sur <html>, posé par le script inline de index.html puis par app.js, voir
    applyHeaderAutoHide()). L'en-tête sort alors du flux (`position: fixed`) :
-   le mur de streams récupère ses 56px de hauteur (le ResizeObserver d'app.js
+   le mur de streams récupère ses 44px de hauteur (le ResizeObserver d'app.js
    recalcule la disposition des tuiles), et l'en-tête est remonté hors de
    l'écran (`translateY(-100%)`). Il redescend PAR-DESSUS les vidéos :
     - au survol. Les iframes Twitch captent la souris, la page ne verrait donc
@@ -1065,7 +1093,7 @@ html[data-theme="light"] .player-card-main-icon {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* "Synchroniser les chats", sur toute la largeur au-dessus de la liste. Violet
+/* "Synchroniser / Désynchroniser les chats", sur toute la largeur au-dessus de la liste. Violet
    plein tant que la synchronisation est active. */
 .chat-sync {
   flex: 1 0 100%;
@@ -1077,7 +1105,7 @@ html[data-theme="light"] .player-card-main-icon {
   font-size: 12px;
 }
 
-.chat-sync[aria-pressed="true"] {
+.chat-sync.is-synced {
   background: var(--twitch-purple);
   border-color: var(--twitch-purple);
   color: #fff;
@@ -1772,7 +1800,7 @@ html[data-theme="light"] .template-panel-editing {
    ========================================================================== */
 
 /* Icône « i » du bouton d'aide (même taille et même couleur que l'icône de la
-   bascule de thème, juste à côté). */
+   bascule de thème). */
 .help-icon {
   width: 18px;
   height: 18px;
@@ -1844,6 +1872,14 @@ html[data-theme="light"] .template-panel-editing {
 .help-link:focus-visible {
   outline: 2px solid var(--twitch-purple-light);
   outline-offset: 2px;
+}
+
+/* Langue, thème et fermeture, à droite du titre. */
+.help-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 /* Sommaire à gauche + contenu à droite. `min-height: 0` : nécessaire pour que
@@ -2215,20 +2251,15 @@ html[data-theme="light"] .help-link {
     border-top: 1px solid var(--border-subtle);
   }
 
-  /* Sur petit écran, l'en-tête a moins de place : l'icône et le nom sont un
-     peu plus petits. */
-  .brand-logo {
-    --brand-logo-height: 32px;
-  }
-
+  /* Sur petit écran, l'en-tête a moins de place : le nom est un peu plus petit. */
   .brand-name {
     font-size: 16px;
   }
 
   /*
-   * En-tête sur petit écran : le menu (jusqu'à 10 éléments en mode
+   * En-tête sur petit écran : le menu (jusqu'à 8 éléments en mode
    * Réorganiser : Réinitialiser la vue, Modèles de disposition, +,
-   * Réorganiser, chat, aide, langue, thème, masquage de la barre et lien
+   * Réorganiser, chat, masquage de la barre, aide et lien
    * GitHub) plus le logo ne tiennent pas toujours sur une ligne. Plutôt
    * que de faire déborder la page, le logo garde sa taille (`flex-shrink:
    * 0`) et c'est le MENU qui rétrécit et défile horizontalement au doigt
@@ -2273,34 +2304,47 @@ html[data-theme="light"] .help-link {
 }
 
 /*
- * Écran étroit (téléphone, petite fenêtre) : le menu devient COMPACT pour que
- * ses sept éléments (+, Réorganiser, chat, aide, langue, thème et lien GitHub)
- * tiennent tous sans avoir à faire défiler le menu.
- * L'écart entre deux éléments passe de 8 à 3px, les boutons d'icône de 36 à
- * 32px (largement au-dessus des 24px minimum recommandés pour une cible
- * tactile, WCAG 2.2) et les boutons à texte (mode Réorganiser) sont plus serrés.
- * Le seuil (600px) est un peu plus large que celui du bloc suivant, pour garder
- * le nom "StreamWall" visible entre 521 et 600px : sans compaction, le menu
- * débordait de la largeur des écrans de moins de ~600px.
+ * Téléphone en paysage : le chat reste à DROITE du mur, comme sur ordinateur ; en
+ * dessous, il ne laisserait presque aucune hauteur aux vidéos. Il cède la largeur
+ * qu'il faut au mur pour une tuile de 300 px (minimum de Twitch). `min-width` :
+ * en portrait, le clavier ouvert peut rendre la page plus large que haute.
  */
+@media (min-width: 560px) and (max-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+  .app-main {
+    flex-direction: row;
+  }
+
+  .chat-panel {
+    width: min(340px, calc(100vw - 314px));
+    height: auto;
+    border-left: 1px solid var(--border-subtle);
+    border-top: none;
+  }
+}
+
+/* MENU AU DOIGT : des boutons de 36px dont la zone tactile (::after) déborde de 4px de
+   chaque côté, soit 44px, toute la hauteur de la barre. L'écart entre deux boutons
+   étant de 8px, ces zones se touchent sans se recouvrir. */
+@media (max-width: 600px), (hover: none) {
+  .app-menu .menu-btn,
+  .help-tools .menu-btn {
+    position: relative;
+    min-width: 36px;
+    height: 36px;
+  }
+
+  .app-menu .menu-btn::after,
+  .help-tools .menu-btn::after {
+    content: "";
+    position: absolute;
+    inset: -5px; /* les 4px, plus la bordure du bouton */
+  }
+}
+
 @media (max-width: 600px) {
-  .app-menu {
-    gap: 3px;
-  }
-
-  .menu-btn--icon {
-    width: 32px;
-    height: 32px;
-    padding: 6px;
-  }
-
   .menu-btn:not(.menu-btn--icon) {
     padding: 8px 7px;
     font-size: 12px;
-  }
-
-  .menu-btn.menu-btn--reset {
-    padding: 6px;
   }
 }
 
@@ -2308,10 +2352,8 @@ html[data-theme="light"] .help-link {
  * Très petit écran (téléphone en portrait) : le nom "StreamWall" est masqué
  * (il ne reste que l'icône du logo, comme avant l'ajout du logo, où le nom
  * était déjà masqué ici pour gagner de la place) et l'en-tête est resserré.
- * Avec le menu compact du bloc précédent, l'icône et les sept éléments du menu
- * tiennent à partir de 360px de large, la largeur de téléphone la plus
- * courante ; en dessous, le menu défile (règle du bloc 800px). En dessous de
- * 520px, le nom et le menu ne tiendraient de toute façon pas ensemble.
+ * L'icône et le menu tiennent ainsi sur un téléphone de 320px de large ; si la
+ * place manque malgré tout, le menu défile (règle du bloc 800px).
  */
 @media (max-width: 520px) {
   .brand-name {

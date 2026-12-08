@@ -104,8 +104,12 @@ Python.
 
 **Le mur de streams**
 - Nombre de streams illimité, disposition calculée en JavaScript pour occuper toute la zone, s'adaptant à la
-  fenêtre (ordinateur comme téléphone).
+  fenêtre (ordinateur comme téléphone). La hauteur des rangées suit le format 16:9, pour limiter les bandes noires.
+- Avec 3 streams, le principal est en grand à gauche et les deux autres à droite.
+- Quand la place manque, le stream principal (et le plus d'autres possible) garde la taille minimale qu'exige Twitch
+  pour lire une vidéo.
 - Un seul stream démarre avec le son (le premier stream mis en avant, sinon le premier affiché) : pas de cacophonie.
+  Si on retire le stream qui a le son, le principal le prend.
 - Lecteurs officiels Twitch : pause, volume, qualité et plein écran comme d'habitude.
 - **Dans le coin en haut à droite de chaque tuile**, deux boutons, sans rien à activer (modèle de disposition ou non) :
   - **⟳ Recharger** relance le lecteur de ce seul stream (figé, en retard sur le direct…) ; les autres continuent, et il
@@ -158,14 +162,15 @@ Python.
 - Panneau de **chat Twitch** (masqué par défaut ; bouton bulle du menu, barrée quand il est affiché) avec choix de la
   chaîne. Le masquer ne le recharge pas, et la case
   **« Garder chargé »** garde les chats de votre choix connectés en arrière-plan quand vous passez à un autre.
-- Bouton **« Synchroniser les chats »**, en haut de ce panneau, actif par défaut : le chat affiché suit le stream
+- Bouton **« Synchroniser / Désynchroniser les chats »**, en haut de ce panneau, actif par défaut : le chat affiché suit le stream
   principal (couronne).
-- **Site bilingue, français et anglais** : le bouton **EN / FR** du menu traduit toute l'interface, aide et captures
+- **Site bilingue, français et anglais** : le bouton **EN / FR**, en haut de l'aide (ⓘ), traduit toute l'interface, aide et captures
   comprises. Le choix est mémorisé, et `?lang=en` dans l'adresse ouvre le site en anglais.
-- **Thème sombre ou clair**, avec un logo adapté à chacun.
-- **Barre du haut masquée pour le plein écran (F11)** : un bouton du menu (entre le thème et GitHub, violet quand il
+- **Thème sombre ou clair** (bouton soleil / lune, en haut de l'aide), avec un logo adapté à chacun.
+- **Barre du haut masquée pour le plein écran (F11)** : un bouton du menu (entre le chat et l'aide, violet quand il
   est actif) la fait disparaître ; elle revient dès que la souris touche le haut de l'écran.
 - Lien vers le **code source** (logo GitHub, tout à droite du menu).
+- **Sur téléphone**, des boutons faciles à toucher.
 - **Fenêtre d'aide intégrée** (bouton ⓘ) avec captures d'écran : toutes les options du site y sont expliquées, ainsi
   que l'historique des versions (version actuelle : **v1.3.3**).
 - Utilisable **au clavier**, avec gestion du focus dans les fenêtres.
@@ -204,7 +209,7 @@ Ouvrez ensuite **http://localhost:8080**.
 | **Réutiliser une forme de mur** | Mode **Réorganiser** → **Modèles de disposition** : une disposition conseillée ou vos réglages, un nom, **Enregistrer le modèle** |
 | **Passer un stream en principal** | Souris dans le coin en haut à droite de sa tuile, puis la **couronne** (avec ou sans modèle) |
 | **Relancer un stream figé** | Souris dans le coin en haut à droite de sa tuile, puis **⟳** : seul ce lecteur est rechargé |
-| **Voir le chat du stream principal** | Ouvrez le chat (**bulle** du menu) : **Synchroniser les chats** est actif par défaut |
+| **Voir le chat du stream principal** | Ouvrez le chat (**bulle** du menu) : la synchronisation des chats est active par défaut |
 | **Partager mes streams** | Copiez l'adresse de la page (`…#chaine1/chaine2`) ou le lien d'une disposition favorite (tailles et favoris compris) |
 | **Partager une forme de mur** | Le bouton de partage d'un *modèle de disposition* |
 | **Profiter du plein écran (F11)** | Le bouton **flèche vers le haut** du menu masque la barre ; survolez le haut de l'écran pour la retrouver |

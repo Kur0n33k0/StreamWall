@@ -35,7 +35,7 @@
  *      EXACTEMENT un quart de la zone vidéo, en haut (le premier à gauche, le
  *      second à sa droite), et tous les autres streams se redisposent
  *      automatiquement autour (voir `getDefaultPins` et `solveLayout`).
- *   6. Bascule de thème sombre/clair (bouton tout à droite du menu),
+ *   6. Bascule de thème sombre/clair (bouton en haut de l'aide),
  *      sombre par défaut.
  *   7. Disposition des lecteurs calculée DYNAMIQUEMENT en JavaScript, sous
  *      forme d'un pavage de cellules (voir l'en-tête de la section 5) : les
@@ -81,7 +81,7 @@
  *      fermeture, le focus clavier et le sommaire (voir la section 14).
  *  13. Deux langues, français et anglais : tous les textes de l'interface
  *      passent par i18n.js (dictionnaires + moteur, chargé avant ce fichier) ;
- *      le bouton "EN / FR" du menu change la langue, qui est mémorisée et
+ *      le bouton "EN / FR" de l'aide change la langue, qui est mémorisée et
  *      peut aussi venir de l'adresse (`?lang=en`). Voir la section 15.
  *  14. Modèles de disposition (fin de la section 11, onglet à côté des
  *      dispositions favorites) : une FORME de tuiles sans chaînes, dont une
@@ -184,6 +184,12 @@
    *  applicable : il laisserait du vide autour de l'unique autre tuile. */
   const FEATURED_SOLO_RATIO = 0.6;
 
+  /** Avec 3 streams, le principal est à gauche et les deux autres l'un sous
+   *  l'autre à droite, si la zone est au moins dans ce rapport largeur/hauteur
+   *  (voir `getMainLeftPin()`). Dans une zone plus carrée, le principal est plus
+   *  grand en haut. */
+  const MAIN_LEFT_MIN_RATIO = 4 / 3;
+
   /** Taille minimale (en pixels) que TOUTES les tuiles gardent lors d'un
    *  redimensionnement manuel : on refuse d'agrandir une tuile au point de
    *  réduire une autre en dessous (voir `isValidSlotCell()`), de sorte
@@ -249,7 +255,7 @@
    *                 et `isFeatureSplitActive()`, section 3). L'ordre
    *                 importe : la première occupe le quart supérieur
    *                 gauche (et démarre avec le son, voir
-   *                 `renderPlayersGrid()`), la seconde (s'il y en a une)
+   *                 `mountPlayer()`), la seconde (s'il y en a une)
    *                 le quart supérieur droit, juste à côté.
    * - templates   : modèles de disposition, sous la forme
    *                 `{ id: string, name: string, cells: Pin[], main: number }[]`
@@ -291,6 +297,7 @@
     chatSelect: document.getElementById("chat-channel-select"),
     chatKeepLoaded: document.getElementById("chat-keep-loaded"),
     btnChatSync: document.getElementById("btn-chat-sync"),
+    chatSyncLabel: document.getElementById("chat-sync-label"),
     chatEmbedContainer: document.getElementById("chat-embed-container"),
     emptyState: document.getElementById("empty-state"),
     // Bouton "+" du menu, TOUJOURS affiché (mode Réorganiser ou non) : il
@@ -306,11 +313,8 @@
     // applyGridLayout() et resetManualLayout(), section 5).
     btnResetLayout: document.getElementById("btn-reset-layout"),
     btnToggleChat: document.getElementById("btn-toggle-chat"),
-    btnToggleTheme: document.getElementById("btn-toggle-theme"),
     // Masquage automatique de l'en-tête (plein écran), voir la section 9.
     btnToggleHeader: document.getElementById("btn-toggle-header"),
-    // Bouton de langue (« EN » / « FR »), voir la section 15.
-    btnLang: document.getElementById("btn-lang"),
     btnEmptyAdd: document.getElementById("btn-empty-add"),
     toast: document.getElementById("toast"),
     modalOverlay: document.getElementById("modal-overlay"),
@@ -352,6 +356,9 @@
     btnHelp: document.getElementById("btn-help"),
     helpOverlay: document.getElementById("help-overlay"),
     helpDialog: document.getElementById("help-dialog"),
+    // Bouton de langue (« EN » / « FR »), voir la section 15.
+    helpLang: document.getElementById("help-lang"),
+    helpToggleTheme: document.getElementById("help-toggle-theme"),
     helpClose: document.getElementById("help-close"),
     // Zone de l'aide qui défile, ses sections, et les rubriques du sommaire
     // (chacune porte `data-help-target` = l'id de la section visée).
@@ -396,8 +403,10 @@
    * de créer un lecteur, plutôt que de le laisser découvrir le problème via
    * l'écran d'erreur générique de Twitch.
    *
-   * Règles Twitch (noms d'utilisateur) : 4 à 25 caractères, lettres,
-   * chiffres et underscore uniquement.
+   * Règles Twitch (noms d'utilisateur) : lettres, chiffres et underscore
+   * uniquement, 25 caractères au plus. Un nouveau compte en demande au moins 4,
+   * mais des chaînes existantes sont plus courtes ("xqc", "ea") : on accepte
+   * donc dès 2 caractères.
    * Voir https://help.twitch.tv/s/article/username-faq
    *
    * @param {string} raw texte saisi (nom simple ou URL twitch.tv/...)
@@ -424,7 +433,7 @@
         message: t("error.channel.chars"),
       };
     }
-    if (value.length < 4 || value.length > 25) {
+    if (value.length < 2 || value.length > 25) {
       return {
         ok: false,
         message: t("error.channel.length"),
@@ -537,12 +546,9 @@
    * uniquement les chaînes encore VISIBLES, dans le même ordre (l'ordre
    * décide qui occupe le quart supérieur gauche vs droit, voir
    * `applyGridLayout()`, et qui démarre avec le son, voir
-   * `renderPlayersGrid()`). Une chaîne mise en avant puis décochée (ou
-   * oubliée) reste dans `state.featuredChannels` tant qu'elle n'est pas
-   * explicitement retirée (bouton étoile) — SAUF via `forgetChannelEntry()`
-   * qui la retire définitivement — mais n'a plus d'effet visuel tant
-   * qu'elle n'est pas re-visible : ce filtre est ce qui l'exclut du calcul
-   * à chaque rendu, sans avoir à la retirer activement de l'état.
+   * `mountPlayer()`). Une chaîne décochée ou oubliée PERD son étoile :
+   * `applyEntriesChange()` et `init()` enregistrent ce sous-ensemble. Recochée,
+   * elle revient donc comme une nouvelle chaîne.
    * @param {string[]} [visibleChannels] - voir `getVisibleChannels()`.
    * @returns {string[]}
    */
@@ -572,6 +578,16 @@
     const visible = visibleChannels || getVisibleChannels();
     const active = getActiveFeaturedChannels(visible);
     return active.length > 0 && visible.length > active.length;
+  }
+
+  /**
+   * Le stream principal (emplacement 0) : le premier mis en avant si la mise en
+   * avant est active, sinon le premier affiché.
+   * @returns {string|undefined} `undefined` sans aucun stream affiché
+   */
+  function getMainChannel() {
+    const visible = getVisibleChannels();
+    return isFeatureSplitActive(visible) ? getActiveFeaturedChannels(visible)[0] : visible[0];
   }
 
   /* ==========================================================================
@@ -826,6 +842,10 @@
    * étroite ou aplatie dont la vidéo 16:9 est minuscule) alors que les autres
    * rangées gardent de grandes tuiles.
    *
+   * TAILLE MINIMALE DE TWITCH. Si la disposition par défaut donne des tuiles trop
+   * petites pour que Twitch les lise, une autre la remplace quand elle garde le
+   * stream principal, ou plus de streams, en lecture (`getPlayableCells()`).
+   *
    * DISPOSITION PAR DÉFAUT OU MANUELLE. Tant que l'utilisateur n'a rien
    * redimensionné, les épingles sont celles par défaut (aucune sans mise en
    * avant : tout est libre) et la disposition est recalculée à chaque fois
@@ -1035,12 +1055,13 @@
   }
 
   /**
-   * Pave `region` avec `count` cellules régulières : des rangées de hauteur
-   * égale, chacune découpée en cellules de largeur égale. Le nombre de
-   * rangées vient de `computeBestGrid()` (la grille qui donnerait les plus
+   * Pave `region` avec `count` cellules régulières : des rangées, chacune
+   * découpée en cellules de largeur égale, dont la hauteur suit le format vidéo
+   * (voir `getRowHeights()`). Le nombre de rangées vient de `computeBestGrid()` (la grille qui donnerait les plus
    * grandes tuiles 16:9 pour cet espace). Les `count` cellules sont réparties
-   * aussi également que possible sur les rangées (5 sur 2 rangées : 3 + 2 ;
-   * 7 sur 3 : 3 + 2 + 2), et chaque rangée occupe toute la largeur — d'où les
+   * aussi également que possible sur les rangées (5 sur 2 rangées : 2 + 3 ;
+   * 7 sur 3 : 2 + 2 + 3 : les grandes vidéos en haut, où se trouve le stream
+   * principal), et chaque rangée occupe toute la largeur — d'où les
    * 100% de l'espace, même quand `count` n'est pas un produit rond.
    * @param {Rect} region
    * @param {number} count nombre de cellules (≥ 1)
@@ -1051,23 +1072,158 @@
     // Repli (région minuscule où aucune grille ne tient) : à peu près carrée.
     const rows = grid ? grid.rows : Math.ceil(Math.sqrt(count));
 
-    // Les `extra` premières rangées reçoivent une cellule de plus. `base`
+    // Les `extra` dernières rangées reçoivent une cellule de plus. `base`
     // vaut toujours au moins 1, car `rows` = ceil(count / cols) ≤ count.
     const base = Math.floor(count / rows);
     const extra = count % rows;
 
+    const rowCounts = Array.from({ length: rows }, (_, row) => base + (row >= rows - extra ? 1 : 0));
+    return rowsToCells(region, rowCounts, getRowHeights(region, rowCounts));
+  }
+
+  /** Écran tactile : les boutons du coin y occupent une bande à côté de la vidéo
+   *  (voir `updateVideoInsets()`). */
+  const touchScreen = window.matchMedia("(hover: none)");
+
+  /**
+   * Hauteur de chaque rangée d'une grille : celle qu'il faut à ses vidéos 16:9,
+   * pas plus, tant que les autres rangées en manquent. Une rangée de 3 tuiles
+   * laisse ainsi sa hauteur inutile (des bandes noires) à la rangée de 2
+   * au-dessus, dont les vidéos grandissent. Aucune vidéo n'est plus petite
+   * qu'avec des rangées égales : une rangée n'est jamais réduite sous ce qu'il
+   * lui faut, boutons tactiles compris. La hauteur qui reste quand toutes sont
+   * servies est partagée également.
+   * @param {Rect} region
+   * @param {number[]} rowCounts nombre de tuiles de chaque rangée
+   * @returns {number[]}
+   */
+  function getRowHeights(region, rowCounts) {
+    // Jamais sous la hauteur où le mode Réorganiser (barre et poignées autour de
+    // la vidéo) ferait passer celle-ci sous le minimum de Twitch.
+    const floor = TWITCH_MIN_HEIGHT + CARD_HEADER_SIZE + CARD_GRIP_SIZE + 2 + GRID_GAP;
+    const tools = touchScreen.matches ? CARD_TOOLS_SIZE : 0;
+    const needs = rowCounts.map((count) =>
+      Math.max(floor, region.w / count / TILE_ASPECT_RATIO + GRID_GAP + tools)
+    );
+
+    // Des moins exigeantes aux plus exigeantes : chacune prend ce qu'il lui
+    // faut, dans la limite d'une part égale de ce qui reste.
+    const heights = new Array(rowCounts.length);
+    let left = region.h;
+    let remaining = rowCounts.length;
+    [...needs.keys()]
+      .sort((a, b) => needs[a] - needs[b])
+      .forEach((row) => {
+        heights[row] = Math.min(needs[row], left / remaining);
+        left -= heights[row];
+        remaining--;
+      });
+    return heights.map((height) => height + left / rowCounts.length);
+  }
+
+  /**
+   * Les cellules de rangées pleine largeur, découpées en parts égales.
+   * @param {Rect} region
+   * @param {number[]} rowCounts nombre de tuiles de chaque rangée
+   * @param {number[]} heights hauteur de chaque rangée (somme : `region.h`)
+   * @returns {Rect[]} dans l'ordre de lecture
+   */
+  function rowsToCells(region, rowCounts, heights) {
     const cells = [];
-    for (let row = 0; row < rows; row++) {
-      const inRow = base + (row < extra ? 1 : 0);
-      const top = region.y + (region.h * row) / rows;
-      const bottom = region.y + (region.h * (row + 1)) / rows;
-      for (let col = 0; col < inRow; col++) {
-        const left = region.x + (region.w * col) / inRow;
-        const right = region.x + (region.w * (col + 1)) / inRow;
-        cells.push({ x: left, y: top, w: right - left, h: bottom - top });
+    let top = region.y;
+    rowCounts.forEach((count, row) => {
+      for (let col = 0; col < count; col++) {
+        cells.push({ x: region.x + (region.w * col) / count, y: top, w: region.w / count, h: heights[row] });
+      }
+      top += heights[row];
+    });
+    return cells;
+  }
+
+  /* ---- Garder le stream principal en lecture ---- */
+
+  /** Taille d'une cellule dont la vidéo atteint le minimum de Twitch, où qu'elle
+   *  soit : la bordure de la tuile (2px) et l'écart en plus. */
+  const PLAYABLE_CELL_WIDTH = TWITCH_MIN_WIDTH + 2 + GRID_GAP;
+  const PLAYABLE_CELL_HEIGHT = TWITCH_MIN_HEIGHT + 2 + GRID_GAP;
+
+  /** La tuile de cette cellule est-elle assez grande pour que Twitch lise la vidéo ? */
+  function isPlayableCell(cell, width, height) {
+    const tile = cellToTile(cell, width, height);
+    return tile.w - 2 >= TWITCH_MIN_WIDTH && tile.h - 2 >= TWITCH_MIN_HEIGHT;
+  }
+
+  /**
+   * Disposition de secours quand la disposition par défaut donnerait des tuiles
+   * trop petites pour que Twitch les lise (téléphone en paysage avec le chat, très
+   * nombreux streams) : égales, elles seraient souvent toutes en pause. Les premiers streams ont alors des rangées à leur taille
+   * minimale ou plus, les derniers se partagent des rangées plus serrées en
+   * dessous. On garde la répartition qui laisse le plus de streams en lecture,
+   * puis celle dont la plus petite vidéo est la plus grande.
+   * @param {number} width
+   * @param {number} height
+   * @param {number} count nombre de streams
+   * @returns {Rect[]|null} `null` si la zone est trop petite, même pour un seul
+   */
+  function getPlayableCells(width, height, count) {
+    const region = { x: 0, y: 0, w: width, h: height };
+    const maxColumns = Math.floor((width + GRID_GAP) / PLAYABLE_CELL_WIDTH);
+    const maxRows = Math.floor((height + GRID_GAP) / PLAYABLE_CELL_HEIGHT);
+    const isPlayable = (cell) => isPlayableCell(cell, width, height);
+    // `total` tuiles sur `rows` rangées ; les rangées les moins remplies d'abord,
+    // pour que le principal ait la plus grande tuile.
+    const spread = (total, rows) => Array.from({ length: rows }, (_, row) => Math.floor((total + row) / rows));
+
+    let best = null;
+    const consider = (cells) => {
+      if (!isPlayable(cells[0])) return;
+      if (cells.some((cell) => cell.w < MIN_CELL_WIDTH || cell.h < MIN_CELL_HEIGHT)) return;
+      const playing = cells.filter(isPlayable).length;
+      const quality = getFreeVideoQuality(cells, [], width, height);
+      if (!best || playing > best.playing || (playing === best.playing && quality > best.quality)) {
+        best = { cells, playing, quality };
+      }
+    };
+
+    for (let bigRows = 1; maxColumns > 0 && bigRows <= Math.min(maxRows, count); bigRows++) {
+      const capacity = bigRows * maxColumns;
+      if (count <= capacity) {
+        const rowCounts = spread(count, bigRows);
+        consider(rowsToCells(region, rowCounts, getRowHeights(region, rowCounts)));
+      }
+      for (let smallRows = 1; smallRows <= count - bigRows; smallRows++) {
+        const bigCount = Math.min(capacity, count - smallRows);
+        const bigHeight = Math.max(PLAYABLE_CELL_HEIGHT, height / (bigRows + smallRows));
+        const smallHeight = (height - bigRows * bigHeight) / smallRows;
+        if (smallHeight < MIN_CELL_HEIGHT) break;
+        const rowCounts = [...spread(bigCount, bigRows), ...spread(count - bigCount, smallRows)];
+        const heights = rowCounts.map((_, row) => (row < bigRows ? bigHeight : smallHeight));
+        const cells = rowsToCells(region, rowCounts, heights);
+        consider(cells);
+
+        // Variante : dans la première rangée serrée, une tuile juste assez large
+        // pour être lue (avec la bande des boutons tactiles si elle tient), les
+        // autres à sa droite, chacune au moins moitié moins large.
+        const inRow = rowCounts[bigRows];
+        if (inRow === 1) continue;
+        const narrowBeside = (wide) => (width - wide) / (inRow - 1);
+        const withTools = PLAYABLE_CELL_WIDTH + (touchScreen.matches ? CARD_TOOLS_SIZE : 0);
+        const wide = narrowBeside(withTools) >= PLAYABLE_CELL_WIDTH / 2 ? withTools : PLAYABLE_CELL_WIDTH;
+        const narrow = narrowBeside(wide);
+        if (narrow >= PLAYABLE_CELL_WIDTH / 2) {
+          consider(
+            cells.map((cell, slot) => {
+              const col = slot - bigCount;
+              if (col < 0 || col >= inRow) return cell;
+              return col === 0
+                ? { ...cell, w: wide }
+                : { ...cell, x: wide + (col - 1) * narrow, w: narrow };
+            })
+          );
+        }
       }
     }
-    return cells;
+    return best && best.cells;
   }
 
   /* ---- Le solveur ---- */
@@ -1569,7 +1725,9 @@
    *  - un favori et un seul autre stream : `FEATURED_SOLO_RATIO` de la
    *    largeur, sur toute la hauteur (un quart laisserait du vide autour de
    *    l'unique autre tuile, alors que la zone doit être remplie à 100%) ;
-   *  - aucun favori : aucune épingle, tout est libre.
+   *  - 3 streams, dont un favori au plus : le principal à gauche, les deux autres à
+   *    droite, si la zone s'y prête (`getMainLeftPin()`) ;
+   *  - sinon, aucun favori : aucune épingle, tout est libre.
    * Le solveur en déduit le reste : par exemple, autour du quart supérieur
    * gauche, une région à droite (un quart de la surface) et une en dessous
    * (une moitié), entre lesquelles les autres streams sont répartis au
@@ -1577,9 +1735,15 @@
    *
    * @param {number} featuredCount nombre de streams mis en avant (0, 1 ou 2)
    * @param {number} slotCount nombre total d'emplacements
+   * @param {number} width largeur de la zone
+   * @param {number} height hauteur de la zone
    * @returns {Record<number, Pin>} épingles par numéro d'emplacement
    */
-  function getDefaultPins(featuredCount, slotCount) {
+  function getDefaultPins(featuredCount, slotCount, width, height) {
+    if (slotCount === 3 && featuredCount < 2) {
+      const main = getMainLeftPin(width, height);
+      if (main) return { 0: main };
+    }
     if (featuredCount === 2) {
       return {
         0: { x0: 0, y0: 0, x1: 0.5, y1: 0.5 },
@@ -1593,6 +1757,24 @@
         : { 0: { x0: 0, y0: 0, x1: 0.5, y1: 0.5 } };
     }
     return {};
+  }
+
+  /**
+   * Avec 3 streams : l'épingle du principal, sur toute la hauteur à gauche. Il
+   * prend deux tiers de la largeur, ou moins s'il le faut pour que les deux
+   * autres, à droite, atteignent la taille minimale de Twitch (avec la bande des
+   * boutons tactiles si elle tient).
+   * @param {number} width largeur de la zone
+   * @param {number} height hauteur de la zone
+   * @returns {Pin|null} `null` si la zone est trop carrée, en portrait ou trop petite
+   */
+  function getMainLeftPin(width, height) {
+    if (width < height * MAIN_LEFT_MIN_RATIO || height < 2 * PLAYABLE_CELL_HEIGHT) return null;
+    const tools = touchScreen.matches ? CARD_TOOLS_SIZE : 0;
+    const side = [PLAYABLE_CELL_WIDTH + tools, PLAYABLE_CELL_WIDTH]
+      .map((needed) => Math.max(width / 3, needed))
+      .find((candidate) => candidate <= width / 2);
+    return side ? { x0: 0, y0: 0, x1: 1 - side / width, y1: 1 } : null;
   }
 
   /**
@@ -1900,7 +2082,7 @@
     const signature = getLayoutSignature(activeFeatured.length, slotCount);
     const manual = manualLayouts.get(signature);
     const isManual = Boolean(manual);
-    const pins = manual || getDefaultPins(activeFeatured.length, slotCount);
+    const pins = manual || getDefaultPins(activeFeatured.length, slotCount, width, height);
 
     // 2. Les cellules, puis les chaînes dans les emplacements : les favoris
     // (dans l'ordre de `state.featuredChannels`) d'abord, les autres ensuite
@@ -1908,7 +2090,20 @@
     // Une disposition ajustée à la main compare plusieurs stratégies pour éviter
     // les tuiles réduites à une lamelle ; la disposition par défaut garde la
     // première (voir solveLayout()).
-    const { cells, keptSlots } = solveLayout(pinsToArray(pins, slotCount), width, height, isManual);
+    const solved = solveLayout(pinsToArray(pins, slotCount), width, height, isManual);
+    const keptSlots = solved.keptSlots;
+    let cells = solved.cells;
+    // Disposition par défaut : jamais de stream principal figé faute de place et,
+    // sans mise en avant, le plus de streams possible en lecture. Des tailles
+    // choisies à la main, elles, sont respectées.
+    if (!isManual) {
+      const countPlayable = (list) => list.filter((cell) => isPlayableCell(cell, width, height)).length;
+      const isMainStuck = countPlayable(cells.slice(0, 1)) === 0;
+      if (isMainStuck || (activeFeatured.length === 0 && countPlayable(cells) < slotCount)) {
+        const playable = getPlayableCells(width, height, slotCount);
+        if (playable && (isMainStuck || countPlayable(playable) > countPlayable(cells))) cells = playable;
+      }
+    }
     const tiles = cells.map((cell) => cellToTile(cell, width, height));
     const channelsBySlot = [
       ...activeFeatured,
@@ -2743,32 +2938,32 @@
 
   /**
    * Crée le lecteur Twitch pour une chaîne, une fois le SDK prêt.
+   *
+   * Par défaut, seul le stream principal démarre avec le son : avec deux
+   * streams mis en avant, on n'entend que le premier. Le principal est cherché
+   * à la CRÉATION du lecteur : il a pu changer pendant que le SDK chargeait.
    * @param {string} channel
-   * @param {boolean} startsUnmuted - vrai si ce lecteur doit démarrer avec
-   *   le son actif (le stream mis en avant s'il y en a un, sinon le
-   *   premier stream visible — voir `renderPlayersGrid()`). Passé
-   *   explicitement par l'appelant (plutôt que recalculé ici) pour éviter
-   *   un décalage si l'état change entre l'appel et l'exécution effective
-   *   du callback `whenTwitchReady` (qui peut être différée).
+   * @param {boolean} [startsMuted] - son imposé par `reloadPlayer()`
    */
-  function mountPlayer(channel, startsUnmuted) {
+  function mountPlayer(channel, startsMuted) {
     whenTwitchReady(() => {
       if (state.players.has(channel)) return;
 
       const containerId = `player-video-${channel}`;
       if (!document.getElementById(containerId)) return;
 
+      const muted = startsMuted === undefined ? channel !== getMainChannel() : startsMuted;
       const player = new window.Twitch.Player(containerId, {
         channel: channel,
         parent: [getParentDomain()],
         width: "100%",
         height: "100%",
         autoplay: true,
-        muted: !startsUnmuted,
+        muted,
       });
 
       state.players.set(channel, player);
-      watchPlayer(channel, player, document.getElementById(containerId));
+      watchPlayer(channel, player, document.getElementById(containerId), muted);
     });
   }
 
@@ -2814,9 +3009,10 @@
   /**
    * Suivi de chaque lecteur : conteneur observé, visibilité (`covered`),
    * `blocked` (ne remplit plus les conditions de Twitch) et depuis quand, date
-   * de la dernière pause, et `autoPaused` si cette pause vient de Twitch.
+   * de la dernière pause, et `autoPaused` si cette pause vient de Twitch. `ready`
+   * et `muted` servent au son pendant le chargement (voir `isPlayerMuted()`).
    * @type {Map<string, {player: object, container: HTMLElement, covered: boolean, blocked: boolean,
-   *   blockedAt: number, pausedAt: number, autoPaused: boolean, timer: number}>}
+   *   blockedAt: number, pausedAt: number, autoPaused: boolean, timer: number, ready: boolean, muted: boolean}>}
    */
   const playerWatches = new Map();
 
@@ -2847,7 +3043,7 @@
     return Array.from(playerWatches.values()).find((watch) => watch.container === container);
   }
 
-  function watchPlayer(channel, player, container) {
+  function watchPlayer(channel, player, container, startsMuted) {
     const watch = {
       player,
       container,
@@ -2857,8 +3053,16 @@
       pausedAt: -Infinity,
       autoPaused: false,
       timer: 0,
+      ready: false,
+      muted: startsMuted,
     };
     playerWatches.set(channel, watch);
+    player.addEventListener(window.Twitch.Player.READY, () => {
+      if (watch.ready) return;
+      watch.ready = true;
+      // Seulement si le son a changé de stream pendant le chargement.
+      if (watch.muted !== startsMuted) player.setMuted(watch.muted);
+    });
     player.addEventListener(window.Twitch.Player.PAUSE, () => {
       watch.pausedAt = performance.now();
       updateWatch(watch);
@@ -2921,9 +3125,8 @@
    * iframe à coup sûr.
    *
    * Le son est conservé : un lecteur qui avait le son le retrouve, un lecteur
-   * coupé reste coupé. Si l'état du lecteur est illisible (lecteur pas encore
-   * prêt, SDK jamais chargé), on applique la règle du premier affichage : seul
-   * le stream principal (emplacement 0, voir `applyGridLayout()`) a le son.
+   * coupé reste coupé. Sans lecteur (SDK jamais chargé), on applique la règle du
+   * premier affichage : seul le stream principal a le son.
    * @param {string} channel
    */
   function reloadPlayer(channel) {
@@ -2931,20 +3134,32 @@
     const video = card && card.querySelector(".player-card-video");
     if (!video) return;
 
-    let startsUnmuted = Boolean(currentLayout && currentLayout.slotByChannel.get(channel) === 0);
-    const player = state.players.get(channel);
-    if (player) {
-      try {
-        const muted = player.getMuted();
-        if (typeof muted === "boolean") startsUnmuted = !muted;
-      } catch (err) {
-        // Lecteur pas encore prêt : on garde la règle du premier affichage.
-      }
-    }
-
+    const startsMuted = state.players.has(channel) ? isPlayerMuted(channel) : undefined;
     unmountPlayer(channel);
     video.replaceWith(video.cloneNode(false));
-    mountPlayer(channel, startsUnmuted);
+    mountPlayer(channel, startsMuted);
+  }
+
+  /**
+   * Indique si un stream est coupé ; sans lecteur, il l'est. Tant qu'un lecteur
+   * charge (avant READY), le SDK Twitch répond toujours « pas coupé » et ignore
+   * `setMuted()` : on s'en remet alors au son voulu, `watch.muted`, appliqué
+   * quand le lecteur est prêt (`watchPlayer()`).
+   * @param {string} channel
+   * @returns {boolean}
+   */
+  function isPlayerMuted(channel) {
+    const watch = playerWatches.get(channel);
+    if (!watch) return true;
+    return watch.ready ? watch.player.getMuted() : watch.muted;
+  }
+
+  /** Coupe ou remet le son d'un stream, même si son lecteur charge encore. */
+  function setPlayerMuted(channel, muted) {
+    const watch = playerWatches.get(channel);
+    if (!watch) return;
+    if (watch.ready) watch.player.setMuted(muted);
+    else watch.muted = muted;
   }
 
   /**
@@ -2957,25 +3172,12 @@
    *
    * Jusqu'à la v1.3.1, les deux lecteurs ÉCHANGEAIENT leur état : si le
    * principal avait été coupé à la main, le stream promu restait muet.
-   *
-   * Chaque lecteur est traité à part (le SDK Twitch peut lever une erreur sur
-   * un lecteur pas encore prêt) : l'un peut être réglé même si l'autre ne l'est
-   * pas.
    * @param {string} promoted le stream qui devient principal
    * @param {string} previousMain l'ancien principal
    */
   function givePromotedStreamAudio(promoted, previousMain) {
-    const setMuted = (channel, muted) => {
-      const player = state.players.get(channel);
-      if (!player) return;
-      try {
-        player.setMuted(muted);
-      } catch (err) {
-        // Lecteur pas encore prêt : on laisse son son tel quel.
-      }
-    };
-    setMuted(previousMain, true);
-    setMuted(promoted, false);
+    setPlayerMuted(previousMain, true);
+    setPlayerMuted(promoted, false);
   }
 
   /**
@@ -3001,7 +3203,7 @@
   function promoteToMain(channel) {
     const visible = getVisibleChannels();
     const activeFeatured = isFeatureSplitActive(visible) ? getActiveFeaturedChannels(visible) : [];
-    const main = activeFeatured.length > 0 ? activeFeatured[0] : visible[0];
+    const main = getMainChannel();
     if (!main || main === channel || !visible.includes(channel)) return;
 
     if (activeFeatured.length > 0) {
@@ -3041,7 +3243,7 @@
    */
   function renderPlayersGrid() {
     const visible = getVisibleChannels();
-    const activeFeatured = isFeatureSplitActive(visible) ? getActiveFeaturedChannels(visible) : [];
+    const main = getMainChannel();
 
     const existingCards = new Map(
       Array.from(el.playersGrid.children)
@@ -3049,29 +3251,30 @@
         .map((card) => [card.dataset.channel, card])
     );
 
+    let isSoundRemoved = false;
     existingCards.forEach((card, channel) => {
       if (!visible.includes(channel)) {
+        if (!isPlayerMuted(channel)) isSoundRemoved = true;
         card.remove();
         unmountPlayer(channel);
       }
     });
 
-    visible.forEach((channel, index) => {
+    // Le stream retiré avait le son : le principal le prend, sauf si un autre
+    // stream affiché l'a déjà. Si tout était coupé, tout le reste.
+    if (isSoundRemoved && visible.every(isPlayerMuted)) setPlayerMuted(main, false);
+    // Un nouveau principal (disposition favorite) démarre avec le son : on coupe
+    // les streams déjà affichés, pour ne pas en entendre deux à la fois.
+    if (!state.players.has(main)) visible.forEach((channel) => setPlayerMuted(channel, true));
+
+    visible.forEach((channel) => {
       let card = existingCards.get(channel);
       if (!card) {
         card = createPlayerCard(channel);
         el.playersGrid.append(card);
       }
       updateFeatureButtonUI(card, channel);
-
-      // Le PREMIER stream mis en avant (state.featuredChannels[0], pas
-      // n'importe lequel des deux) démarre avec le son : avec deux
-      // streams mis en avant, laisser le son actif sur les DEUX serait
-      // très perturbant (deux flux audio superposés) — un seul à la fois,
-      // toujours le même par convention (le "principal", en haut). Sans
-      // mise en avant, comme avant : le premier stream visible.
-      const startsUnmuted = activeFeatured.length > 0 ? channel === activeFeatured[0] : index === 0;
-      mountPlayer(channel, startsUnmuted);
+      mountPlayer(channel);
     });
 
     // Bascule entre la zone de lecteurs et le message "aucun stream", dans
@@ -3402,7 +3605,7 @@
   }
 
   /**
-   * Bouton "Synchroniser les chats" enfoncé : affiche le chat du stream
+   * Chats synchronisés : affiche le chat du stream
    * PRINCIPAL (couronne, emplacement 0). Appelée à chaque calcul de la
    * disposition (`applyGridLayout()`), donc dès que le principal change. Avec
    * deux streams mis en avant, c'est le premier, celui qui a le son.
@@ -3418,9 +3621,22 @@
 
   function setChatSync(enabled) {
     state.chatSync = enabled;
-    el.btnChatSync.setAttribute("aria-pressed", String(enabled));
+    updateChatSyncButton();
     persistState();
     applyGridLayout();
+  }
+
+  /**
+   * Le bouton dit ce que fera un clic : "Désynchroniser les chats" (violet) tant
+   * que la synchronisation est active, "Synchroniser les chats" sinon. Pas
+   * d'`aria-pressed` : le texte porte déjà l'état. Appelée aussi au chargement et
+   * au changement de langue.
+   */
+  function updateChatSyncButton() {
+    const key = state.chatSync ? "chat.unsync" : "chat.sync";
+    el.btnChatSync.classList.toggle("is-synced", state.chatSync);
+    el.btnChatSync.title = t(`${key}.title`);
+    el.chatSyncLabel.textContent = t(`${key}.label`);
   }
 
   /**
@@ -3450,7 +3666,7 @@
    */
   function applyTheme() {
     document.documentElement.dataset.theme = state.theme;
-    el.btnToggleTheme.setAttribute("aria-pressed", String(state.theme === "light"));
+    el.helpToggleTheme.setAttribute("aria-pressed", String(state.theme === "light"));
   }
 
   function toggleTheme() {
@@ -3491,6 +3707,8 @@
    * ========================================================================== */
 
   function applyEntriesChange() {
+    // Une chaîne qui n'est plus affichée perd son étoile.
+    state.featuredChannels = getActiveFeaturedChannels();
     writeChannelsToHash();
     persistState();
     renderPlayersGrid();
@@ -3511,30 +3729,35 @@
     const name = sanitizeChannelName(rawName);
     if (!name) return false;
 
-    const existing = state.entries.find((e) => e.name === name);
-    if (existing) {
-      existing.visible = true;
-    } else {
-      state.entries.push({ name, visible: true });
-    }
-
+    showChannelLast(name);
     applyEntriesChange();
     return true;
+  }
+
+  /**
+   * Affiche une chaîne APRÈS les streams déjà affichés, qu'elle soit nouvelle ou
+   * déjà connue : recochée à son ancienne place, elle décalerait les autres et
+   * pourrait prendre celle du stream principal. Déjà affichée, elle ne bouge pas.
+   * @param {string} name
+   */
+  function showChannelLast(name) {
+    if (state.entries.some((entry) => entry.name === name && entry.visible)) return;
+    state.entries = [...state.entries.filter((entry) => entry.name !== name), { name, visible: true }];
   }
 
   function setChannelVisibility(name, visible) {
     const entry = state.entries.find((e) => e.name === name);
     if (!entry) return;
-    entry.visible = visible;
+    if (visible) showChannelLast(name);
+    else entry.visible = false;
     applyEntriesChange();
   }
 
   function forgetChannelEntry(name) {
     state.entries = state.entries.filter((e) => e.name !== name);
-    // Une chaîne oubliée ne peut plus rester "mise en avant".
-    state.featuredChannels = state.featuredChannels.filter((channel) => channel !== name);
-    // Ni rester "gardée chargée" : si elle est rajoutée plus tard, son chat
-    // repart du comportement par défaut (rechargé à chaque affichage).
+    // Une chaîne oubliée ne peut plus rester "gardée chargée" : si elle est
+    // rajoutée plus tard, son chat repart du comportement par défaut (rechargé
+    // à chaque affichage).
     state.keptChats = state.keptChats.filter((channel) => channel !== name);
     applyEntriesChange();
     renderModalChannelsList();
@@ -4596,8 +4819,8 @@
     // stream à côté ne compte pas.
     const featuredCount = featured.length > 0 && count > featured.length ? featured.length : 0;
     const isManual = Object.keys(layout.pins).length > 0;
-    const pins = isManual ? layout.pins : getDefaultPins(featuredCount, count);
     const { width, height } = getTemplateZoneSize();
+    const pins = isManual ? layout.pins : getDefaultPins(featuredCount, count, width, height);
     const { cells } = solveLayout(pinsToArray(pins, count), width, height, isManual);
     return shapeFromSlotCells(cells, width, height);
   }
@@ -5615,7 +5838,7 @@
     updateHelpToc();
     // Le focus va sur la boîte elle-même (tabindex="-1") : un lecteur
     // d'écran annonce alors son titre, et le premier Tab tombe sur le
-    // bouton « × », ce qui est bien l'ordre de lecture.
+    // bouton de langue, ce qui est bien l'ordre de lecture.
     el.helpDialog.focus();
   }
 
@@ -5627,9 +5850,7 @@
     if (!isHelpOpen()) return;
 
     el.helpOverlay.hidden = true;
-    if (helpReturnFocusTo && document.contains(helpReturnFocusTo)) {
-      helpReturnFocusTo.focus();
-    }
+    if (helpReturnFocusTo && document.contains(helpReturnFocusTo)) helpReturnFocusTo.focus();
     helpReturnFocusTo = null;
   }
 
@@ -5653,22 +5874,26 @@
   }
 
   /**
-   * Met en évidence dans le sommaire la rubrique de la section actuellement
-   * lue : la dernière dont le haut a atteint le haut de la zone de lecture.
-   * Tout en bas du contenu, c'est la dernière section qui l'emporte : les
-   * dernières sections sont trop courtes pour jamais atteindre le haut.
+   * Section actuellement lue : la dernière dont le haut a atteint le haut de la
+   * zone de lecture. Tout en bas du contenu, c'est la dernière section qui
+   * l'emporte : les dernières sont trop courtes pour jamais atteindre le haut.
+   * @returns {HTMLElement}
    */
-  function updateHelpToc() {
-    if (el.helpSections.length === 0) return;
-
+  function getCurrentHelpSection() {
     const bodyTop = el.helpBody.getBoundingClientRect().top;
     let current = el.helpSections[0];
     el.helpSections.forEach((section) => {
       if (section.getBoundingClientRect().top - bodyTop <= HELP_TOC_OFFSET) current = section;
     });
     const atBottom = el.helpBody.scrollTop + el.helpBody.clientHeight >= el.helpBody.scrollHeight - 2;
-    if (atBottom) current = el.helpSections[el.helpSections.length - 1];
+    return atBottom ? el.helpSections[el.helpSections.length - 1] : current;
+  }
 
+  /** Met en évidence dans le sommaire la rubrique de la section actuellement lue. */
+  function updateHelpToc() {
+    if (el.helpSections.length === 0) return;
+
+    const current = getCurrentHelpSection();
     el.helpTocLinks.forEach((link) => {
       if (link.dataset.helpTarget === current.id) {
         link.setAttribute("aria-current", "true");
@@ -5746,8 +5971,8 @@
    *  - au CHANGEMENT de langue, il refait les textes déjà affichés qui ne
    *    sont pas statiques (`onLanguageChange()`) : libellés des cartes de
    *    streams, listes de la fenêtre "Changer les streams", titre du chat.
-   * Le bouton de langue (#btn-lang) montre l'AUTRE langue : « EN » quand le
-   * site est en français, « FR » quand il est en anglais.
+   * Le bouton de langue (#help-lang, en haut de l'aide) montre l'AUTRE langue :
+   * « EN » quand le site est en français, « FR » quand il est en anglais.
    */
 
   /**
@@ -5756,7 +5981,7 @@
    * lecteur d'écran le prononcerait avec l'accent de la langue de la page.
    */
   function updateLanguageButton() {
-    el.btnLang.lang = i18n.getAlternateLanguage();
+    el.helpLang.lang = i18n.getAlternateLanguage();
   }
 
   /**
@@ -5766,6 +5991,7 @@
    */
   function onLanguageChange() {
     updateLanguageButton();
+    updateChatSyncButton();
 
     el.playersGrid.querySelectorAll(".player-card[data-channel]").forEach((card) => {
       localizePlayerCard(card, card.dataset.channel);
@@ -5798,9 +6024,19 @@
   /**
    * Bouton de langue : bascule vers l'autre langue (voir i18n.js, qui met
    * aussi à jour l'adresse `?lang=`, la mémoire et les textes statiques).
+   *
+   * On reste au même endroit du texte de l'aide : ses deux versions n'ont pas la
+   * même hauteur, donc on retrouve la même section, défilée d'autant.
    */
   function toggleLanguage() {
+    const section = getCurrentHelpSection();
+    const bodyTop = el.helpBody.getBoundingClientRect().top;
+    const before = section.getBoundingClientRect();
+    const progress = (bodyTop - before.top) / before.height;
     i18n.setLanguage(i18n.getAlternateLanguage());
+    const after = section.getBoundingClientRect();
+    const newBodyTop = el.helpBody.getBoundingClientRect().top;
+    el.helpBody.scrollBy({ top: after.top + progress * after.height - newBodyTop, behavior: "instant" });
   }
 
   /* ==========================================================================
@@ -5829,13 +6065,13 @@
       persistState();
     });
 
-    el.btnToggleTheme.addEventListener("click", toggleTheme);
+    el.helpToggleTheme.addEventListener("click", toggleTheme);
     el.btnToggleHeader.addEventListener("click", toggleHeaderAutoHide);
 
     // Langue (section 15) : le bouton bascule français <-> anglais ; après
     // chaque changement, i18n.js rappelle onLanguageChange(), qui refait les
     // textes construits par ce fichier (les textes statiques sont déjà faits).
-    el.btnLang.addEventListener("click", toggleLanguage);
+    el.helpLang.addEventListener("click", toggleLanguage);
     i18n.onChange(onLanguageChange);
 
     // Fenêtre d'aide (section 14) : ouverture par le bouton « i », fermeture
@@ -5991,6 +6227,8 @@
     // étoiles d'une disposition favorite) s'applique avant le premier rendu ;
     // un modèle a pu changer les streams affichés, d'où la mise à jour du hash.
     importSharedLayoutFromUrl();
+    // Le lien a pu masquer des chaînes : elles perdent leur étoile.
+    state.featuredChannels = getActiveFeaturedChannels();
     writeChannelsToHash();
     bindGlobalEvents();
     // Le texte statique a déjà été traduit par i18n.js ; reste l'attribut
@@ -5999,7 +6237,7 @@
     applyTheme();
     applyHeaderAutoHide();
     updateChatPanelVisibility();
-    el.btnChatSync.setAttribute("aria-pressed", String(state.chatSync));
+    updateChatSyncButton();
     updateReorderModeUI(); // applique aussi renderPlayersGrid() + applyGridLayout()
     renderChatSelect();
     renderChatOnly();

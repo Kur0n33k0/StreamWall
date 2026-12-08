@@ -59,7 +59,7 @@
    * d'indexation se présentent en anglais, ils verraient donc la version
    * anglaise à la place de la française sur l'adresse principale, et tout le
    * travail de référencement en français (titre, description…) serait perdu.
-   * Un visiteur anglophone choisit sa langue avec le bouton "FR / EN" du menu.
+   * Un visiteur anglophone choisit sa langue avec le bouton "FR / EN" de l'aide.
    * Passer à `true` pour détecter la langue du navigateur (français si elle
    * commence par "fr", anglais sinon).
    */
@@ -120,6 +120,8 @@
 
       /* ---- Chat ---- */
       "chat.sync.label": "Synchroniser les chats",
+      "chat.unsync.label": "Désynchroniser les chats",
+      "chat.unsync.title": "Le chat affiché suit le stream principal (couronne). Cliquez pour qu'il ne le suive plus.",
       "chat.sync.title": "Affiche le chat du stream principal (couronne), et le suit quand vous en changez.",
       "chat.label": "Chat de :",
       "chat.iframeTitle": "Chat Twitch de {channel}",
@@ -246,7 +248,7 @@
       /* ---- Validation d'un nom de chaîne ---- */
       "error.channel.empty": "Entrez un nom de chaîne.",
       "error.channel.chars": "Nom invalide : uniquement lettres, chiffres et underscore.",
-      "error.channel.length": "Nom invalide : les noms Twitch font entre 4 et 25 caractères.",
+      "error.channel.length": "Nom invalide : les noms Twitch font entre 2 et 25 caractères.",
 
       /* ---- Messages passagers (toast) ---- */
       "toast.featuredMax":
@@ -317,6 +319,8 @@
 
       /* ---- Chat ---- */
       "chat.sync.label": "Sync chats",
+      "chat.unsync.label": "Unsync chats",
+      "chat.unsync.title": "The displayed chat follows the main stream (crown). Click to stop following it.",
       "chat.sync.title": "Shows the chat of the main stream (crown), and follows it when you change it.",
       "chat.label": "Chat for:",
       "chat.iframeTitle": "Twitch chat of {channel}",
@@ -443,7 +447,7 @@
       /* ---- Channel name validation ---- */
       "error.channel.empty": "Enter a channel name.",
       "error.channel.chars": "Invalid name: letters, digits and underscores only.",
-      "error.channel.length": "Invalid name: Twitch names are 4 to 25 characters long.",
+      "error.channel.length": "Invalid name: Twitch names are 2 to 25 characters long.",
 
       /* ---- Transient messages (toast) ---- */
       "toast.featuredMax": "At most {max} streams can be featured — unfeature one first.",

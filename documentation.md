@@ -100,7 +100,7 @@ données ni processus serveur.
   les streams à sa valeur par défaut. Les tailles sont mémorisées dans ce
   navigateur pour chaque combinaison « nombre de favoris + nombre de
   streams » (voir section 15).
-- **Bascule thème sombre / clair**, via l'icône soleil / lune du menu
+- **Bascule thème sombre / clair**, via l'icône soleil / lune en haut de l'aide
   (thème sombre par défaut). Le **logo StreamWall** de l'en-tête (l'icône,
   suivie du nom écrit en texte) change avec le thème — une variante de
   l'icône à contour clair pour le sombre, une à contour foncé pour le
@@ -179,8 +179,8 @@ données ni processus serveur.
   l'ouverture de la fenêtre puis chaque minute, sans clé ni backend. La liste
   est **triée** : chaînes en direct d'abord, puis les autres, par ordre
   alphabétique (voir section 21).
-- Menu **« + » / "Réorganiser" / "Afficher-Masquer le chat" / aide « i » /
-  langue « EN » / thème / masquage de la barre / logo GitHub**, positionné en haut à droite de la page (pas de
+- Menu **« + » / "Réorganiser" / "Afficher-Masquer le chat" /
+  masquage de la barre / aide « i » / logo GitHub**, positionné en haut à droite de la page (pas de
   bouton "Changer les streams" séparé dans le menu : voir le point sur le
   bouton « + » ci-dessus ; pas de bouton "Copier le lien" non plus : voir le
   point sur les dispositions favorites). Le **logo GitHub**, tout à droite,
@@ -192,7 +192,7 @@ données ni processus serveur.
   disposition » apparaissent **à gauche** du « + » : les autres boutons ne
   bougent pas.
 - **En-tête masqué automatiquement**, pour le plein écran (touche F11) : le
-  bouton **flèche vers le haut** du menu, entre le thème et GitHub (violet tant
+  bouton **flèche vers le haut** du menu, entre le chat et l'aide (violet tant
   qu'il est actif), fait remonter
   l'en-tête hors de l'écran et donne sa hauteur au mur de streams. L'en-tête
   redescend par-dessus les vidéos dès que la souris touche le haut de
@@ -205,8 +205,8 @@ données ni processus serveur.
   redimensionnement, chat, dispositions favorites, modèles de disposition,
   thème, clavier et écran tactile, données mémorisées. Elle se ferme avec « × », un clic à côté ou la
   touche Échap, et son focus clavier est géré (voir section 16).
-- **Site bilingue, français et anglais** : le bouton **« EN » / « FR »** du
-  menu change la langue de TOUTE l'interface (menus, messages, fenêtre d'aide et
+- **Site bilingue, français et anglais** : le bouton **« EN » / « FR »**, en
+  haut de l'aide, change la langue de TOUTE l'interface (menus, messages, fenêtre d'aide et
   ses captures d'écran) sans recharger les lecteurs. Le choix est mémorisé ;
   `?lang=en` dans l'adresse ouvre le site en anglais, et les liens de partage le
   conservent. Le français reste la langue par défaut (voir section 17).
@@ -236,8 +236,9 @@ streamwall/
 ├── sitemap.xml         Plan du site pour les moteurs de recherche
 ├── CNAME               Domaine personnalisé de GitHub Pages : streamwall.fr (dépôt github.com/Kur0n33k0/Streamwall)
 ├── assets/
-│   ├── logo_mode_sombre.png   Icône du logo pour le thème sombre (contour clair)
-│   ├── logo_mode_clair0.png   Icône du logo pour le thème clair (contour foncé)
+│   ├── logo_mode_sombre.webp  Icône du logo pour le thème sombre (contour clair), 110 x 120
+│   ├── logo_mode_clair0.webp  Icône du logo pour le thème clair (contour foncé), 110 x 120
+│   ├── logo_mode_*.png        Les originaux (415 x 453), utilisés par le README
 │   ├── favicon.ico            Favicon (fichier ICO : 16, 32 et 48 px)
 │   ├── og-image.jpg           Image d'aperçu pour les réseaux sociaux (1200 x 630)
 │   └── help/                  Captures d'écran de la fenêtre d'aide : 12 PNG en français, 12 dans en/ en anglais (section 16)
@@ -313,12 +314,16 @@ chaque élément a la forme :
 ```
 
 - **Ajouter** une chaîne (champ + bouton "Ajouter" de la modale) crée une
-  nouvelle entrée avec `visible: true`, ou repasse à `true` une entrée
-  existante qui avait été décochée.
+  nouvelle entrée avec `visible: true`, ou réaffiche une entrée existante qui
+  avait été décochée.
 - **Cocher / décocher** une case dans la modale (ou cliquer sur le « × »
   d'une carte en mode Réorganiser, qui décoche silencieusement) modifie
-  uniquement le champ `visible` de l'entrée correspondante — l'entrée
-  elle-même n'est jamais supprimée.
+  le champ `visible` de l'entrée correspondante — l'entrée elle-même n'est
+  jamais supprimée.
+- Ajoutée ou recochée, une chaîne s'affiche **après les streams déjà affichés** :
+  son entrée passe à la fin du tableau (`showChannelLast()`). Elle ne reprend donc
+  pas son ancienne place, qui pouvait être celle du stream principal, ni son
+  étoile (★), perdue quand elle a été décochée (section 5).
 - **Oublier** une chaîne (bouton « × » à côté de son nom dans la modale)
   supprime définitivement son entrée du tableau.
 
@@ -488,8 +493,13 @@ guillotine") :
 - **Une région sans épingle** est remplie par une grille régulière
   (`evenGridCells()`) : `computeBestGrid()` (voir plus bas) en choisit le
   nombre de rangées, puis les tuiles sont réparties le plus également
-  possible (5 tuiles sur 2 rangées : 3 + 2 ; 7 sur 3 : 3 + 2 + 2), chaque
-  rangée occupant toute la largeur.
+  possible (5 tuiles sur 2 rangées : 2 + 3 ; 7 sur 3 : 2 + 2 + 3), chaque
+  rangée occupant toute la largeur : les grandes vidéos sont en haut, où se trouve
+  le stream principal. La **hauteur des rangées** suit le format
+  vidéo (`getRowHeights()`) : une rangée ne prend que la hauteur qu'il faut à ses
+  vidéos 16:9, et laisse le reste à celles qui en manquent. Avec 5 streams sur
+  1440 × 810, les deux du haut gagnent ainsi environ 18 % de surface, sans que les
+  trois du bas rétrécissent.
 - **Une marge trop fine pour une tuile** (moins d'une cellule minimale,
   soit environ 124 × 72 px) entre une épingle et le bord de sa région est
   absorbée : l'épingle est "aimantée" au bord (`fitPinnedCell()`), plutôt
@@ -540,6 +550,25 @@ function computeBestGrid(containerWidth, containerHeight, itemCount, gap, aspect
 Tant que l'utilisateur n'a rien redimensionné, cette disposition est
 recalculée à chaque fois d'après la taille de la zone : elle suit ainsi le
 format de la fenêtre (paysage, portrait…).
+
+**Trois streams.** Le principal est à gauche, sur toute la hauteur (deux tiers de
+la largeur), et les deux autres l'un sous l'autre à droite (`getMainLeftPin()`).
+Il cède de la largeur si les deux autres en ont besoin pour atteindre la taille
+minimale de Twitch. Dans une zone presque carrée ou en portrait (moins de
+`MAIN_LEFT_MIN_RATIO`, soit 4:3) ou trop petite, la grille habituelle s'applique :
+le principal en haut. Un favori (★) parmi les trois ne change rien à ce dessin ;
+deux favoris ont chacun leur quart (section 5).
+
+**Garder le stream principal en lecture.** Twitch ne lit pas une vidéo de moins
+de 300 × 150 px (section 22). Si la disposition par défaut donne au stream
+principal une tuile plus petite (ou, sans mise en avant, à d'autres streams qu'on
+pourrait garder en lecture), `getPlayableCells()` la remplace : les premiers
+streams ont des rangées à cette taille ou plus, les derniers se partagent des
+rangées plus serrées en dessous. Elle retient la répartition qui laisse le plus de
+streams en lecture. Exemples : téléphone en paysage avec le chat et 3 streams,
+2 en lecture (le principal sur toute la largeur) ; 20 streams sur 1440 × 810, 16 en
+lecture au lieu d'aucun. Une disposition ajustée à la main, ou un modèle, est
+respectée telle quelle.
 
 **Des cellules aux pixels.** `cellToTile()` réduit chaque cellule d'un
 demi-écart sur les côtés qui touchent une autre tuile, puis
@@ -606,6 +635,9 @@ défaut**, **exactement un quart** de la zone, ancré en haut :
   occupe le **quart supérieur gauche**, et tous les autres streams se
   redisposent automatiquement autour de lui (à sa droite, puis en dessous
   sur toute la largeur) ;
+- **un seul stream mis en avant, deux autres streams**, dans une zone plus large
+  que haute : il est à gauche sur toute la hauteur, les deux autres à droite
+  (section 4) ;
 - **un seul stream mis en avant, un seul autre stream** : les deux côte à
   côte, le stream mis en avant prenant 60 % de la largeur (voir plus bas
   pourquoi le quart n'y est pas applicable) ;
@@ -689,9 +721,10 @@ le quart exact ne peut pas s'appliquer.
 **Jusqu'à deux à la fois, et seulement si ça a un sens.**
 `state.featuredChannels` mémorise les chaînes mises en avant, dans
 l'ordre (tableau vide si aucune). `getActiveFeaturedChannels()` filtre ce
-tableau sur les chaînes encore VISIBLES (une chaîne mise en avant puis
-décochée n'a plus d'effet tant qu'elle n'est pas revisible, sans avoir
-besoin d'être activement retirée de l'état) ; `isFeatureSplitActive()`
+tableau sur les chaînes encore VISIBLES, et `applyEntriesChange()` (comme
+`init()`) enregistre le résultat : **une chaîne décochée perd son étoile**.
+Recochée, elle revient comme une nouvelle chaîne, et elle ne compte plus dans
+la limite de deux. `isFeatureSplitActive()`
 détermine ensuite si le découpage en quarts doit réellement s'appliquer :
 
 ```js
@@ -712,8 +745,21 @@ avant (aucune épingle : une grille régulière).
 (`state.featuredChannels[0]`, pas n'importe lequel des deux) démarre
 avec le son : avec deux streams mis en avant, laisser le son actif sur
 les DEUX serait très perturbant (deux flux audio superposés). Sans mise
-en avant, comme avant : le premier stream visible (voir
-`renderPlayersGrid()`).
+en avant, comme avant : le premier stream visible (`getMainChannel()`, lu par
+`mountPlayer()`).
+
+Quand les streams affichés changent, `renderPlayersGrid()` garde un stream avec
+le son, et un seul :
+
+- le stream **retiré** avait le son : le principal le prend, sauf si un autre
+  stream affiché l'a déjà. Si tout était coupé, tout le reste ;
+- le principal est un **nouveau** lecteur (disposition favorite) : il démarre avec
+  le son, les streams déjà affichés sont coupés.
+
+Tant qu'un lecteur charge (avant `READY`), le SDK Twitch répond toujours « pas
+coupé » à `getMuted()` et ignore `setMuted()`. `isPlayerMuted()` et
+`setPlayerMuted()` passent donc par le son voulu, retenu dans `playerWatches` et
+appliqué quand le lecteur est prêt.
 
 **Interaction avec le glisser-déposer.** Les streams mis en avant
 occupent toujours les premiers emplacements, quelle que soit leur position
@@ -843,7 +889,7 @@ chargement de la feuille de style : il relit la préférence en
 `localStorage` et positionne l'attribut `data-theme` immédiatement.
 `app.js` (fonction `applyTheme()`) relit ensuite la même valeur pour
 garder `state.theme` synchronisé et gérer le clic sur le bouton de bascule
-(icône soleil/lune du menu).
+(icône soleil/lune, en haut de l'aide).
 
 L'**icône du logo de l'en-tête** suit le même attribut : deux images sont
 dans le DOM et le CSS n'affiche que celle du thème courant (voir "Logo et favicon"
@@ -950,7 +996,8 @@ c'est pourquoi ce n'est pas le comportement par défaut.
 **Bouton « Synchroniser les chats » : le chat suit le stream principal.**
 `#btn-chat-sync`, au-dessus du menu déroulant, bascule `state.chatSync`
 (`setChatSync()`, mémorisé sous `streamwall:chatFollowsMain`). C'est **actif par
-défaut**, et le bouton est violet tant que ça l'est. `applyGridLayout()` appelle alors `syncChatToMain()` avec le stream
+défaut** ; tant que ça l'est, le bouton est violet et indique « Désynchroniser les
+chats » (`updateChatSyncButton()`). `applyGridLayout()` appelle alors `syncChatToMain()` avec le stream
 de l'emplacement 0, donc à chaque changement de principal (couronne, étoile,
 ordre, ajout, retrait, modèle) : le panneau affiche son chat. Avec deux streams
 mis en avant, c'est le premier, celui qui a le son. La synchronisation ne va que
@@ -1013,9 +1060,11 @@ depuis `localStorage`.
 ### 12. Validation du nom de chaîne à l'ajout
 
 `validateChannelName()` (dans `app.js`) vérifie, **avant** tout appel à
-`addChannelEntry()`, que la saisie correspond aux règles Twitch (4 à 25
-caractères, lettres/chiffres/underscore uniquement — voir
-https://help.twitch.tv/s/article/username-faq) et affiche un message
+`addChannelEntry()`, que la saisie correspond aux règles Twitch (lettres,
+chiffres et underscore uniquement, 25 caractères au plus — voir
+https://help.twitch.tv/s/article/username-faq ; un nouveau compte en demande au
+moins 4, mais des chaînes plus courtes existent, comme « xqc » ou « ea » : le
+minimum accepté est 2) et affiche un message
 d'erreur précis sous le champ (`#modal-add-error`) sinon, sans jamais
 tenter la création d'un lecteur pour un nom manifestement invalide.
 
@@ -1251,7 +1300,8 @@ tuiles sur une zone de 1592 × 836 px, en agrandissant la première à 60 % ×
 60 % :
 
 ```
-avant  : 531×418  531×418  531×418  796×418  796×418   (rangées 3 + 2)
+avant  : 531×418  531×418  531×418  796×418  796×418   (rangées 3 + 2, inversées
+                                                         depuis : 2 + 3)
 après  : 953×500  635×249  635×247  794×332  794×332   (la 1re tuile agrandie ; les 4 autres
                                                          se répartissent autour, à surfaces
                                                          comparables)
@@ -1463,7 +1513,7 @@ cas.
 
 ### 16. Fenêtre d'aide (bouton « i »)
 
-Le bouton **« i »** du menu (`#btn-help`, à gauche du bouton de langue)
+Le bouton **« i »** du menu (`#btn-help`, à gauche du logo GitHub)
 ouvre une fenêtre qui explique **toutes les options du site, avec des
 captures d'écran** : le menu, l'ajout de streams, le son, le mode
 Réorganiser, la mise en avant, le redimensionnement par les coins, le chat,
@@ -1504,10 +1554,13 @@ seule peut donc être atteinte à la fois. Échap ferme l'une comme l'autre
   `hidden`, comme la modale des streams) ; on la ferme avec le bouton « × »,
   un clic sur le fond assombri, ou la touche **Échap** (`onHelpKeyDown()`).
   À l'ouverture, le contenu repart toujours du haut.
+- **Langue et thème**, en haut de la fenêtre (`#help-lang`, `#help-toggle-theme`) :
+  c'est le seul endroit où on les change. Changer de langue garde
+  l'endroit du texte où l'on est (`toggleLanguage()`).
 - **Focus clavier.** À l'ouverture, le focus va sur la boîte
   (`#help-dialog`, `role="dialog"`, `aria-modal="true"`,
   `aria-labelledby="help-title"`) : un lecteur d'écran annonce son titre, et le
-  premier Tab tombe sur le bouton « × ». Tab et Maj+Tab **bouclent** à
+  premier Tab tombe sur le bouton de langue. Tab et Maj+Tab **bouclent** à
   l'intérieur de la fenêtre (piège à focus : `aria-modal` seul n'empêche pas
   tous les navigateurs de tabuler dans la page cachée derrière), et à la
   fermeture le focus est **rendu** à l'élément qui l'avait avant l'ouverture
@@ -1543,13 +1596,13 @@ arrive, et pour que les sauts du sommaire tombent au bon endroit.
 
 | Fichier | Ce qu'il montre | Pastilles |
 | --- | --- | --- |
-| `help-header.png` | le menu du haut : « + », Réorganiser, chat, aide, langue, thème, masquage de la barre, logo GitHub (2× pour rester net) | 8 |
+| `help-header.png` | le menu du haut : « + », Réorganiser, chat, masquage de la barre, aide, logo GitHub (2× pour rester net) | 6 |
 | `help-add-streams.png` | le haut de la fenêtre "Changer les streams" : saisie, liste, badges LIVE / HORS LIGNE (2×) | 4 |
 | `help-wall.png` | le mur de streams, sans rien d'autre | — |
 | `help-reorder.png` | le mode Réorganiser : barre d'outils et poignées des tuiles, couronne du stream principal, bouton « Modèles de disposition » du menu, bouton « Recharger » d'une tuile | 7 |
 | `help-favorites.png` | deux streams mis en avant | 2 |
 | `help-resize.png` | un stream agrandi par un coin, les autres réorganisés | 3 |
-| `help-chat.png` | le panneau de chat ouvert : bouton « Synchroniser les chats » actif, case « Garder chargé » | 4 |
+| `help-chat.png` | le panneau de chat ouvert : bouton « Désynchroniser les chats » (synchronisation active), case « Garder chargé » | 4 |
 | `help-presets.png` | l'onglet « Dispositions favorites » de la fenêtre "Changer les streams" : enregistrement, nom, icône des tailles mémorisées, « Créer un modèle », partage (2×) | 5 |
 | `help-templates.png` | l'onglet « Modèles de disposition » : un modèle enregistré, « Modifier », partage, « Créer un modèle » (2×) | 5 |
 | `help-templates-panel.png` | le mode Réorganiser, panneau des modèles ouvert : bouton du menu, dispositions conseillées, enregistrement, couronne du stream principal | 4 |
@@ -1589,7 +1642,7 @@ cas, si la taille d'une capture change, mettez à jour les attributs
 `width`/`height` de son `<img>` dans `index.html`.
 
 Les **vingt-quatre captures** (les deux jeux) ont été refaites le 8 décembre
-2026, pour la v1.3.3 (icônes du menu, bulle du chat barrée ou non, « Synchroniser les chats »), par un script
+2026, pour la v1.3.3 (icônes du menu, « Synchroniser les chats », barre du haut réduite, hauteur des rangées), par un script
 réécrit sur ce principe et gardé hors du dépôt : un Chrome sans fenêtre piloté
 directement par le protocole DevTools (aucune dépendance), tout domaine externe
 bloqué, qui définit un faux `Twitch.Player` avant le chargement de la page et
@@ -1643,30 +1696,29 @@ réglages, pour rester cohérent d'une capture à l'autre :
   va dans le coin de leur tuile, et un seul pointeur n'en survole qu'un. Le script
   force donc leur affichage (`opacity: 1` sur `.player-card-tools`).
 
-**Le menu sur téléphone.** Avec le bouton « + », le bouton « i », le bouton de
-langue et le lien GitHub, le menu compte sept éléments sur écran tactile (six
-boutons — +, Réorganiser, chat, aide, langue, thème — et le lien ; le bouton de
-masquage de la barre n'y existe pas, voir section 20) et huit dans une fenêtre
-étroite d'ordinateur ; pour qu'ils tiennent tous
-sur un écran de 360 px sans faire défiler le menu, le menu devient **compact**
-jusqu'à 600 px de large : l'écart entre deux éléments passe de 8 à
-3 px, les boutons d'icône de 36 à 32 px (largement au-dessus des 24 px minimum
-recommandés pour une cible tactile) et les boutons à texte sont plus serrés.
-Sous 520 px, le nom « StreamWall » est en plus masqué et l'en-tête resserré.
+**Le menu sur téléphone.** La barre du haut fait 44 px, ses boutons 32 px. Sur
+écran tactile, et dans toute fenêtre de 600 px de large au plus, ils font 36 px et
+leur **zone tactile 44 px** (un `::after` invisible qui déborde). Tous
+les boutons tiennent dans la barre ; seul le masquage de la barre n'existe pas sur
+écran tactile. Sous 520 px, le nom « StreamWall » est masqué et l'en-tête resserré.
+
+**Le chat sur téléphone.** Jusqu'à 800 px de large, il passe sous les vidéos, sauf
+en paysage (560 px de large au moins, 500 px de haut au plus) : il reste alors à
+droite et cède au mur la largeur d'une tuile de 300 px.
 
 **Les deux boutons du mode Réorganiser** (« Réinitialiser la vue », « Modèles de
 disposition ») sont les premiers du menu, qui est aligné à droite : ils
 apparaissent à gauche des autres, qui restent en place. Pour que cela tienne,
 « Réinitialiser la vue » se réduit à une icône jusqu'à 800 px, et le logo
 s'efface dans ce mode jusqu'à 520 px. Tout tient ainsi sur un téléphone de
-360 px ; en dessous, le menu défile, et `updateReorderModeUI()` garde sa
+320 px ; si la place manque malgré tout, le menu défile, et `updateReorderModeUI()` garde sa
 distance à la fin pour que les autres boutons ne bougent pas non plus.
 
 ### 17. Langues (français / anglais)
 
 Le site existe en **français** (langue par défaut) et en **anglais**. Le
-bouton de langue du menu (`#btn-lang`, entre l'aide « i » et la bascule de
-thème) montre **l'autre** langue — « EN » quand le site est en français, « FR »
+bouton de langue (`#help-lang`, en haut de la fenêtre d'aide)
+montre **l'autre** langue — « EN » quand le site est en français, « FR »
 quand il est en anglais — et la bascule au clic. Rien n'est rechargé : les
 lecteurs vidéo et le chat gardent leur session. Tout passe par **`i18n.js`**
 (dictionnaires et moteur de traduction, sans dépendance), chargé dans `<head>`
@@ -1684,7 +1736,7 @@ avant le CSS et `app.js`, et exposé par `window.StreamWallI18n`.
    désactivée volontairement, car les robots d'indexation se présentent en
    anglais et verraient donc la version anglaise à la place de la française sur
    l'adresse principale (voir "Référencement (SEO)"). Un visiteur anglophone
-   utilise le bouton « EN ».
+   utilise le bouton « EN » de l'aide.
 
 Une valeur inconnue (`?lang=de`, choix mémorisé corrompu) est ignorée. Un clic
 sur le bouton (`setLanguage()`) pose `<html lang>`, traduit la page, mémorise le
@@ -1734,7 +1786,9 @@ d'erreur ou de confirmation encore affiché, écrit dans l'ancienne langue, est
 effacé plutôt que traduit. L'attribut `lang` du bouton de langue (posé par
 `updateLanguageButton()`) est celui de la langue **cible** : son texte « EN » /
 « FR » est dans l'autre langue que la page, et un lecteur d'écran le prononce
-ainsi correctement.
+ainsi correctement. C'est aussi lui qui choisit le **drapeau** en fond du bouton
+(`#help-lang[lang="…"]` dans `style.css`, sans fichier image) : une langue
+ajoutée demande donc le sien.
 
 **Les liens de partage** gardent la langue : `buildShareUrl()` (utilisée par
 `buildPresetShareUrl()` et `buildTemplateShareUrl()`) ajoute `?lang=en` en tête
@@ -1749,9 +1803,6 @@ tuiles, modèle : sections 13 et 18) sont retirés de l'adresse une fois lus ;
 dans les attributs `aria-label`) : le gabarit ne contient que de la structure
 fixe, et le nom comme tous les libellés sont posés par `textContent` et
 `setAttribute`, qui n'interprètent jamais de HTML.
-
-**Le menu.** Avec le bouton de langue, le menu compte sept éléments ; les
-règles de compaction sous 600 px sont décrites en section 16.
 
 ### 18. Modèles de disposition (vignette principale, application, partage)
 
@@ -2018,8 +2069,8 @@ portant le même `id`, puis un nouveau lecteur y est créé (`mountPlayer()`).
 Remplacer le conteneur plutôt que le vider garantit que l'ancienne iframe
 disparaît : toutes les versions du SDK n'exposent pas `destroy()`, et le nouveau
 lecteur s'ajouterait sinon à côté de l'ancien. Le **son est conservé** : l'état
-coupé ou non du lecteur (`getMuted()`) est repris par le nouveau ; s'il est
-illisible (lecteur pas encore prêt), la règle du premier affichage s'applique —
+coupé ou non du lecteur (`isPlayerMuted()`, section 5) est repris par le nouveau ;
+sans lecteur (SDK jamais chargé), la règle du premier affichage s'applique —
 seul le stream principal a le son. Rien d'autre ne bouge : ni la tuile, ni
 l'ordre des streams, ni les autres lecteurs, et le bouton cliqué garde le focus
 (il n'est pas recréé).
@@ -2034,8 +2085,8 @@ streams entre les deux. Les tailles appartenant aux emplacements (section 15),
 autres restent en place. Les cartes ne bougent pas dans le DOM (section 7) :
 **aucune vidéo n'est interrompue**. Le
 **stream promu prend le son** : `givePromotedStreamAudio()` remet son lecteur
-en son et coupe celui de l'ancien principal (`setMuted()` du SDK Twitch, chaque
-lecteur à part pour qu'une erreur sur l'un n'empêche pas de régler l'autre).
+en son et coupe celui de l'ancien principal (`setPlayerMuted()`, section 5), même
+si l'un des deux charge encore.
 On n'écoute donc jamais deux streams à la fois après un clic sur la couronne,
 et recliquer sur la couronne de l'ancien principal fait l'inverse. Jusqu'à la
 v1.3.1, les deux lecteurs **échangeaient** leur état coupé/non coupé : si le
@@ -2054,8 +2105,8 @@ plus. Les icônes ★/☆ des deux tuiles sont mises à jour aussitôt
 
 ### 20. En-tête masqué automatiquement (plein écran F11)
 
-Le bouton `#btn-toggle-header` du menu (flèche vers une barre, entre la bascule
-de thème et le lien GitHub) bascule `state.headerAutoHide`.
+Le bouton `#btn-toggle-header` du menu (flèche vers une barre, entre le chat
+et l'aide) bascule `state.headerAutoHide`.
 `applyHeaderAutoHide()` (section 9 d'`app.js`) ne fait que poser ou retirer
 l'attribut `data-header-autohide` sur `<html>` et mettre à jour `aria-pressed` —
 le bouton prend alors un **fond violet** (icône blanche), plus visible que la
@@ -2071,7 +2122,7 @@ sans avoir à deviner qu'il faut survoler le haut de l'écran.
 Tout le reste est en CSS (bloc "EN-TÊTE MASQUÉ AUTOMATIQUEMENT" de `style.css`) :
 
 - l'en-tête passe en `position: fixed` et sort du flux : `.app-main` récupère
-  ses 56px, et le `ResizeObserver` de la zone des lecteurs (section 4)
+  ses 44px, et le `ResizeObserver` de la zone des lecteurs (section 4)
   recalcule la disposition des tuiles, sans code spécifique ;
 - il est remonté hors de l'écran (`transform: translateY(-100%)`) et redescend
   **par-dessus** les vidéos (ombre portée, `z-index: 50`, sous la modale) : les
@@ -2354,10 +2405,6 @@ depuis le dépôt) :
 - **Une page dédiée en anglais** (`/en/`) et une **page de guide** au contenu
   riche : le seul moyen de viser des recherches longues comme « comment regarder
   plusieurs streams Twitch » ou « watch multiple Twitch streams ».
-- **Alléger les logos** : `logo_mode_sombre.png` et `logo_mode_clair0.png` pèsent
-  220 à 270 Ko pour une icône affichée à 40 px de haut ; des versions d'environ
-  120 px (ou en WebP) coûteraient 10 à 20 fois moins et amélioreraient les Core
-  Web Vitals.
 - `apple-touch-icon` et manifeste web (installation sur mobile), balise
   `theme-color`.
 - Une **page par combinaison de streams** n'est volontairement pas prévue : le
@@ -2400,6 +2447,7 @@ disposition, le redimensionnement manuel et les boutons des tuiles :
 ```js
 const GRID_GAP = 4;                 // écart entre tuiles (px)
 const TILE_ASPECT_RATIO = 16 / 9;   // ratio cible : sert à choisir le nombre de rangées par défaut
+const MAIN_LEFT_MIN_RATIO = 4 / 3;  // 3 streams : principal à gauche si la zone est au moins aussi large que ce rapport
 const FEATURED_SOLO_RATIO = 0.6;    // part de largeur d'un favori qui n'a qu'UN autre stream à côté
 const MIN_TILE_WIDTH = 120;         // taille minimale de toute tuile lors d'un redimensionnement (px)
 const MIN_TILE_HEIGHT = 68;
@@ -2437,8 +2485,9 @@ fichiers sont dans `assets/` :
 
 | Fichier | Rôle |
 |---|---|
-| `assets/logo_mode_sombre.png` | icône du logo affichée avec le **thème sombre** (contour clair) |
-| `assets/logo_mode_clair0.png` | icône du logo affichée avec le **thème clair** (contour foncé) |
+| `assets/logo_mode_sombre.webp` | icône du logo affichée avec le **thème sombre** (contour clair) |
+| `assets/logo_mode_clair0.webp` | icône du logo affichée avec le **thème clair** (contour foncé) |
+| `assets/logo_mode_sombre.png`, `assets/logo_mode_clair0.png` | les originaux (415 × 453 px), affichés plus grands dans le README |
 | `assets/favicon.ico` | favicon : un fichier ICO qui embarque trois tailles (16, 32 et 48 px) |
 
 **Une icône par thème.** Le contour de l'icône est clair pour le thème
@@ -2446,8 +2495,8 @@ sombre et foncé pour le clair (sinon il se fondrait dans le fond de l'un des
 deux). `index.html` contient donc les deux images dans `.brand` :
 
 ```html
-<img class="brand-logo brand-logo--dark"  src="assets/logo_mode_sombre.png" alt="" ... />
-<img class="brand-logo brand-logo--light" src="assets/logo_mode_clair0.png" alt="" ... />
+<img class="brand-logo brand-logo--dark"  src="assets/logo_mode_sombre.webp" alt="" ... />
+<img class="brand-logo brand-logo--light" src="assets/logo_mode_clair0.webp" alt="" ... />
 <span class="brand-name">StreamWall</span>
 ```
 
@@ -2466,7 +2515,7 @@ La variante sombre est celle par défaut, comme le thème : sans JavaScript
 `loading="lazy"` : un navigateur ne télécharge pas une image qui n'est pas
 affichée, donc **seule la variante du thème en cours est chargée** ; l'autre
 ne l'est qu'au premier passage à l'autre thème. Les attributs `width` et
-`height` sont les dimensions d'origine des fichiers, qui servent uniquement
+`height` sont les dimensions des fichiers, qui servent uniquement
 à réserver la bonne place avant le chargement (pas de décalage de la
 page) ; la taille affichée est fixée en CSS.
 
@@ -2479,26 +2528,21 @@ sont décoratives (`alt=""`) : un lecteur d'écran ne l'annonce pas deux fois.
 
 **Taille.** Chaque fichier est déjà **recadré au plus juste** : il n'a aucune
 marge transparente autour du dessin. On ne fixe donc que la hauteur
-(`--brand-logo-height`, 40 px dans l'en-tête de 56 px, soit 8 px de marge en
+(`--brand-logo-height`, 32 px dans l'en-tête de 44 px, soit 6 px de marge en
 haut et en bas), la largeur suit ses proportions. Si vous remplacez une
 icône, gardez cette absence de marge : des marges transparentes
-rétréciraient le dessin visible à hauteur égale. Les fichiers font environ
-220 à 270 Ko (415 × 453 px) alors que l'icône s'affiche à 40 px de haut : un
-export plus léger (par exemple 160 px de haut) accélérerait le premier
-chargement, sans rien changer d'autre.
+rétréciraient le dessin visible à hauteur égale. Les fichiers WebP font 120 px de
+haut (net jusqu'à trois pixels d'écran par pixel CSS) et environ 6 Ko, contre 220
+à 270 Ko pour les originaux PNG dont ils sont tirés.
 
-**Petit écran.** Jusqu'à 800 px de large, l'icône passe à 32 px et le nom à
-16 px. Sous 520 px, le nom est masqué et il ne reste que l'icône (comme
+**Petit écran.** Jusqu'à 800 px de large, le nom passe à 16 px. Sous 520 px, le nom est masqué et il ne reste que l'icône (comme
 avant l'ajout du logo, où le nom était déjà masqué sur petit écran pour
 gagner de la place) : le nom et le menu ne tiendraient de toute façon pas
 ensemble.
 
 **Le menu de l'en-tête sur téléphone.** Pour que le logo ne fasse jamais
-déborder la page, l'en-tête et les boutons sont un peu plus compacts sous
-600 px (à partir de 360 px de large, l'icône et les sept éléments du menu
-+ / Réorganiser / chat / aide / langue / thème / GitHub tiennent sans défiler :
-voir section 16) ; et quand le menu a
-plus de boutons que la largeur ne le permet (moins de 360 px), c'est le menu qui
+déborder la page, quand le menu a
+plus de boutons que la largeur ne le permet, c'est le menu qui
 **défile horizontalement** (au doigt, sans barre visible) au lieu de faire
 déborder la page.
 
@@ -2545,10 +2589,7 @@ JavaScript :
   (« Code source de StreamWall sur GitHub (s'ouvre dans un nouvel onglet) »)
   qui nomme le lien, `title` fournit l'infobulle (les deux sont traduits :
   clés `menu.github.*` d'i18n.js), et il est atteignable au clavier (Tab, juste
-  après la bascule de thème).
-- Il fait partie du menu : sur téléphone, l'écart entre les éléments du menu
-  est réduit (4 px sous 520 px) pour que tout tienne encore sans faire défiler
-  le menu (voir section 16).
+  après l'aide).
 
 **Pointer vers un autre dépôt** (un fork, par exemple) : changez l'attribut
 `href` de `#github-link`. **Le retirer** : supprimez le `<a id="github-link">`
@@ -2632,12 +2673,12 @@ l'`<img>` un `alt` descriptif, `loading="lazy"` et les `width`/`height`
 réels du fichier.
 
 **Après avoir refait une capture, changez le `?v=` de son adresse** (par exemple
-`assets/help/help-header.png?v=1.3.3` → `?v=1.4`, le numéro de la version
+`assets/help/help-header.png?v=1.3.3b` → `?v=1.4`, le numéro de la version
 publiée) : sinon le navigateur, qui a déjà l'image en cache sous la même adresse,
 continue d'afficher l'ancienne — un serveur sans consigne de cache (comme
 `python -m http.server`) la garde même plusieurs jours sans la revérifier, et
 l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
-`?v=1.3.3`.
+`?v=1.3.3b` (refaites une seconde fois pour la v1.3.3).
 
 ## Limitations connues
 
@@ -2648,7 +2689,7 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   le projet d'origine), sélectionnable via le menu déroulant du panneau de
   chat.
 - Les noms de chaînes ne sont validés côté client que sur leur **format**
-  (4 à 25 caractères, alphanumériques et underscore — voir section 12) ;
+  (2 à 25 caractères, alphanumériques et underscore — voir section 12) ;
   un nom bien formé mais correspondant à une chaîne inexistante ou hors
   ligne affichera tout de même l'écran d'erreur standard du lecteur
   Twitch, faute de pouvoir vérifier une existence réelle sans backend
@@ -2686,8 +2727,9 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   ne fait jamais. Et il ne s'applique à l'écran que tant que celui-ci a sa
   forme : ajouter un stream ou en mettre un en avant le suspend (section 18).
 - **Tuiles de moins de 300 × 150 px** : Twitch n'y lance pas la vidéo tout seul
-  (section 22). Avec beaucoup de streams sur un petit écran, il faut cliquer sur
-  lecture dans ces tuiles.
+  (section 22). Avec trop de streams pour l'écran, les derniers restent donc en
+  pause ; le principal est préservé (section 4), sauf si la zone entière est trop
+  petite ou si les tailles ont été choisies à la main.
 - **Streams recouverts** : fenêtre "Changer les streams", aide, panneau des
   modèles, toast, en-tête en plein écran et boutons du coin passent par-dessus les
   vidéos ; dans les navigateurs basés sur Chromium, Twitch met en pause celles
@@ -2716,8 +2758,9 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   mis en avant), sinon le premier stream visible ; il n'y a pas de
   contrôle individuel du son/volume dans l'interface pour l'ajuster
   ensuite sans passer par les commandes du lecteur Twitch lui-même. Seules
-  exceptions : « Mettre en principal » échange aussi le son des deux streams,
-  et « Recharger » garde celui du lecteur rechargé (section 19).
+  exceptions : « Mettre en principal » donne le son au stream promu,
+  « Recharger » garde celui du lecteur rechargé (section 19), et retirer le
+  stream qui a le son le donne au principal (section 5).
 - La mise en avant (section 5) est, comme les presets, un état local à ce
   navigateur (`localStorage`), non incluse dans le hash d'URL : copier
   l'adresse de la page ne la partage pas. Seul le lien de partage d'une
@@ -2782,9 +2825,7 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   soignée sur iOS/Android.
 - Sur très petit écran (moins de 520 px de large), le nom "StreamWall" est
   masqué et il ne reste que l'icône du logo, elle-même masquée en mode
-  Réorganiser (section 16). Jusqu'à 600 px, le menu est compact : les boutons d'icône font
-  32 px (section 16). Sous ~340 px de large, même sans le mode Réorganiser, le
-  menu défile.
+  Réorganiser (section 16).
 - **La fenêtre d'aide** (section 16) existe en **deux versions**, française et
   anglaise, écrites à la main : toute modification de texte est à faire DEUX
   fois, et les deux versions d'une rubrique doivent rester de même structure.
