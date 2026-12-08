@@ -45,7 +45,7 @@ une soirée entre amis ou plusieurs points de vue d'un même événement.
   tuiles) et retrouvez-la en un clic, ou partagez-la par un lien.
 - **Des modèles de disposition** : arrangez votre mur (ou partez d'une disposition conseillée comme « Principal + 5 ») et
   enregistrez sa forme ; vos streams s'y répartissent ensuite.
-- **Des boutons sur chaque tuile, au survol** : ⟳ recharge ce seul stream s'il est figé, et un clic sur la couronne bascule
+- **Des boutons dans le coin de chaque tuile** : ⟳ recharge ce seul stream s'il est figé, et un clic sur la couronne bascule
   son stream en principal, qui prend le son, sans rien déranger — avec ou sans modèle.
 - **Rien à installer, rien à créer** : c'est un simple site statique. Aucun compte, aucun serveur — vos réglages
   restent dans votre navigateur.
@@ -90,7 +90,7 @@ Python.
   <tr>
     <td align="center">
       <img src="assets/help/help-templates-wall.png" alt="Six streams disposés selon le modèle Principal + 5, chaque tuile montrant ses boutons Recharger et couronne">
-      <br><sub><b>Boutons des tuiles</b> (au survol) : ⟳ recharge, la couronne bascule un stream en principal</sub>
+      <br><sub><b>Boutons des tuiles</b> (souris dans leur coin) : ⟳ recharge, la couronne bascule un stream en principal</sub>
     </td>
     <td align="center">
       <img src="assets/help/help-templates-panel.png" alt="Le panneau des modèles ouvert en mode Réorganiser : dispositions conseillées et enregistrement">
@@ -107,14 +107,17 @@ Python.
   fenêtre (ordinateur comme téléphone).
 - Un seul stream démarre avec le son (le premier stream mis en avant, sinon le premier affiché) : pas de cacophonie.
 - Lecteurs officiels Twitch : pause, volume, qualité et plein écran comme d'habitude.
-- **Au survol d'une tuile**, deux boutons en haut à droite, sans rien à activer (modèle de disposition ou non) :
+- **Dans le coin en haut à droite de chaque tuile**, deux boutons, sans rien à activer (modèle de disposition ou non) :
   - **⟳ Recharger** relance le lecteur de ce seul stream (figé, en retard sur le direct…) ; les autres continuent, et il
     garde son son ;
   - **la couronne** : pleine sur le stream principal ; sur les autres tuiles, **« Mettre en principal »** échange ce
     stream avec le principal, **sans changer la disposition** ni recharger les vidéos ; le stream promu **prend le son**
     et l'ancien principal est coupé (avec une mise en avant, l'étoile du principal passe au stream promu).
-- Rien ne reste sur la vidéo : ces boutons n'apparaissent qu'au survol de leur tuile (au focus clavier aussi, et en
-  permanence sur écran tactile).
+- Rien ne reste sur la vidéo : ces boutons n'apparaissent que quand la souris va dans ce coin, et s'effacent si elle en
+  sort ou n'y bouge plus pendant 2 secondes (au focus clavier aussi, et en permanence sur écran tactile, à côté de la
+  vidéo).
+- **Lecture continue** : Twitch met en pause un lecteur dès que quelque chose le recouvre (fenêtre, panneau…) ou que
+  l'onglet passe en arrière-plan. StreamWall le relance tout seul ensuite, sauf si c'est vous qui l'avez mis en pause.
 
 **Ajouter et gérer ses streams**
 - Bouton **＋** toujours visible dans le menu : saisissez un nom de chaîne ou collez son adresse `twitch.tv/…`.
@@ -123,7 +126,9 @@ Python.
 - Badge **LIVE** (ou **HORS LIGNE**) à côté de chaque chaîne de la liste : vous voyez qui est en direct, même parmi
   les chaînes que vous n'affichez pas. La liste est triée : les chaînes en direct d'abord, puis par ordre alphabétique.
 
-**Mode Réorganiser**
+**Mode Réorganiser** (bouton aux quatre flèches)
+- Ses deux boutons, « Réinitialiser la vue » et « Modèles de disposition », apparaissent à gauche du menu : les autres
+  ne bougent pas.
 - **Glisser-déposer** de n'importe quel point d'une tuile, ou **flèches du clavier**.
 - **Mise en avant** (★) de deux streams au maximum, qui occupent chacun un quart de l'écran, en haut.
 - **Redimensionnement par les quatre coins** de chaque tuile, avec aimantation aux bords et bouton
@@ -150,8 +155,11 @@ Python.
 - Chaque modèle se **partage** par un lien : le destinataire le retrouve dans ses modèles, appliqué à ses streams.
 
 **Confort**
-- Panneau de **chat Twitch** (masqué par défaut) avec choix de la chaîne. Le masquer ne le recharge pas, et la case
+- Panneau de **chat Twitch** (masqué par défaut ; bouton bulle du menu, barrée quand il est affiché) avec choix de la
+  chaîne. Le masquer ne le recharge pas, et la case
   **« Garder chargé »** garde les chats de votre choix connectés en arrière-plan quand vous passez à un autre.
+- Bouton **« Synchroniser les chats »**, en haut de ce panneau, actif par défaut : le chat affiché suit le stream
+  principal (couronne).
 - **Site bilingue, français et anglais** : le bouton **EN / FR** du menu traduit toute l'interface, aide et captures
   comprises. Le choix est mémorisé, et `?lang=en` dans l'adresse ouvre le site en anglais.
 - **Thème sombre ou clair**, avec un logo adapté à chacun.
@@ -159,7 +167,7 @@ Python.
   est actif) la fait disparaître ; elle revient dès que la souris touche le haut de l'écran.
 - Lien vers le **code source** (logo GitHub, tout à droite du menu).
 - **Fenêtre d'aide intégrée** (bouton ⓘ) avec captures d'écran : toutes les options du site y sont expliquées, ainsi
-  que l'historique des versions (version actuelle : **v1.3.2**).
+  que l'historique des versions (version actuelle : **v1.3.3**).
 - Utilisable **au clavier**, avec gestion du focus dans les fenêtres.
 
 ## 🚀 Installation rapide
@@ -188,14 +196,15 @@ Ouvrez ensuite **http://localhost:8080**.
 | --- | --- |
 | **Ajouter un stream** | Bouton **＋** du menu, puis le nom de la chaîne et *Entrée* |
 | **Retirer un stream** | Mode **Réorganiser**, puis **×** sur la tuile (ou décocher la chaîne dans la fenêtre ＋) |
-| **Changer des tuiles de place** | Mode **Réorganiser**, puis glisser une tuile sur une autre (ou les flèches du clavier sur sa barre) |
+| **Changer des tuiles de place** | Mode **Réorganiser** (bouton aux **quatre flèches**), puis glisser une tuile sur une autre (ou les flèches du clavier sur sa barre) |
 | **Mettre un stream en avant** | Mode **Réorganiser**, puis l'étoile **☆** de la tuile (deux au maximum) |
 | **Agrandir une tuile** | Mode **Réorganiser**, puis tirer un de ses **quatre coins** |
 | **Revenir aux tailles par défaut** | Mode **Réorganiser**, puis **Réinitialiser la vue** |
 | **Retrouver une composition** | Enregistrez une *disposition favorite* dans la fenêtre ＋, puis cliquez sur son nom |
 | **Réutiliser une forme de mur** | Mode **Réorganiser** → **Modèles de disposition** : une disposition conseillée ou vos réglages, un nom, **Enregistrer le modèle** |
-| **Passer un stream en principal** | Survolez sa tuile, puis la **couronne** en haut à droite (avec ou sans modèle) |
-| **Relancer un stream figé** | Survolez sa tuile, puis **⟳** en haut à droite : seul ce lecteur est rechargé |
+| **Passer un stream en principal** | Souris dans le coin en haut à droite de sa tuile, puis la **couronne** (avec ou sans modèle) |
+| **Relancer un stream figé** | Souris dans le coin en haut à droite de sa tuile, puis **⟳** : seul ce lecteur est rechargé |
+| **Voir le chat du stream principal** | Ouvrez le chat (**bulle** du menu) : **Synchroniser les chats** est actif par défaut |
 | **Partager mes streams** | Copiez l'adresse de la page (`…#chaine1/chaine2`) ou le lien d'une disposition favorite (tailles et favoris compris) |
 | **Partager une forme de mur** | Le bouton de partage d'un *modèle de disposition* |
 | **Profiter du plein écran (F11)** | Le bouton **flèche vers le haut** du menu masque la barre ; survolez le haut de l'écran pour la retrouver |

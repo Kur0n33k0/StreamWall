@@ -100,7 +100,7 @@ données ni processus serveur.
   les streams à sa valeur par défaut. Les tailles sont mémorisées dans ce
   navigateur pour chaque combinaison « nombre de favoris + nombre de
   streams » (voir section 15).
-- **Bascule thème sombre / clair**, via une icône tout à droite du menu
+- **Bascule thème sombre / clair**, via l'icône soleil / lune du menu
   (thème sombre par défaut). Le **logo StreamWall** de l'en-tête (l'icône,
   suivie du nom écrit en texte) change avec le thème — une variante de
   l'icône à contour clair pour le sombre, une à contour foncé pour le
@@ -114,7 +114,9 @@ données ni processus serveur.
   Twitch n'importe où dans ce navigateur — y compris via le lien "Se
   connecter" affiché directement dans le panneau de chat lui-même : aucun
   compte ni jeton n'est géré par StreamWall, le panneau étant une iframe
-  Twitch à part entière qui partage automatiquement la session.
+  Twitch à part entière qui partage automatiquement la session. Le bouton
+  **« Synchroniser les chats »**, en haut du panneau et actif par défaut, affiche le chat du stream
+  principal et le suit quand il change (voir section 10).
 - **Validation à l'ajout** : un nom de chaîne vide, contenant des
   caractères invalides, ou de longueur incorrecte est refusé immédiatement
   dans la modale, avec un message explicite — sans attendre l'écran
@@ -154,7 +156,7 @@ données ni processus serveur.
   "mode" à part, le mur s'utilise ensuite exactement comme d'habitude (point
   suivant). Chaque modèle se **partage** par un lien qui porte sa forme (voir
   section 18).
-- **Boutons de chaque tuile, au survol** (en haut à droite, hors mode
+- **Boutons de chaque tuile, dans son coin en haut à droite** (hors mode
   Réorganiser), **modèle appliqué ou non** : **« Recharger »** relance le
   lecteur de ce seul stream (figé, en retard sur le direct…) en gardant son
   son ; à partir de deux streams, une **couronne** pleine signale le stream
@@ -163,9 +165,14 @@ données ni processus serveur.
   recharger les vidéos ; le stream promu **prend le son** et l'ancien principal
   est coupé — avec une mise en avant, l'étoile du principal passe au stream
   promu. Rien ne reste sur la vidéo : les boutons
-  n'apparaissent qu'au survol de leur tuile (au focus clavier aussi, et en
-  permanence sur écran tactile). En mode Réorganiser, les mêmes boutons sont
+  n'apparaissent que quand la souris va dans ce coin, et s'effacent quand elle en
+  sort ou n'y bouge plus pendant 2 s, stream en direct ou hors ligne (au focus
+  clavier aussi, et en permanence sur écran tactile, à côté de la vidéo). En mode Réorganiser, les mêmes boutons sont
   dans la barre de la tuile (voir section 19).
+- **Lecture continue** : Twitch met en pause les lecteurs recouverts (fenêtre,
+  panneau, message…) ou dont l'onglet passe en arrière-plan ; StreamWall les
+  relance seul ensuite, sauf ceux que l'utilisateur a mis en pause (voir
+  section 22).
 - **Badge LIVE dans la liste des chaînes** (fenêtre "Changer les streams") :
   à gauche de la croix, « LIVE » en rouge si la chaîne est en direct, « HORS
   LIGNE » sinon — pour toutes les chaînes connues, affichées ou non. Vérifié à
@@ -178,8 +185,12 @@ données ni processus serveur.
   bouton « + » ci-dessus ; pas de bouton "Copier le lien" non plus : voir le
   point sur les dispositions favorites). Le **logo GitHub**, tout à droite,
   ouvre le dépôt du projet dans un nouvel onglet (voir "Lien GitHub du menu"
-  dans la Personnalisation). Sur téléphone, « Afficher/Masquer le chat » se
-  réduit à « Chat » pour que tout tienne.
+  dans la Personnalisation). « Réorganiser » (quatre flèches) et
+  « Afficher/Masquer le chat » (bulle, **barrée** quand le chat est affiché, en
+  CSS d'après `aria-pressed`) sont des icônes, dont le nom est dans `title` et
+  `aria-label`. En mode Réorganiser, « Réinitialiser la vue » et « Modèles de
+  disposition » apparaissent **à gauche** du « + » : les autres boutons ne
+  bougent pas.
 - **En-tête masqué automatiquement**, pour le plein écran (touche F11) : le
   bouton **flèche vers le haut** du menu, entre le thème et GitHub (violet tant
   qu'il est actif), fait remonter
@@ -210,7 +221,7 @@ données ni processus serveur.
   une composition de streams précise.
 - La disposition complète (chaînes connues et leur statut, mode
   Réorganiser, thème, langue, visibilité du chat, chaîne de chat sélectionnée,
-  dispositions favorites, modèles de disposition) est sauvegardée en
+  synchronisation des chats, dispositions favorites, modèles de disposition) est sauvegardée en
   `localStorage` pour être restaurée à la prochaine visite.
 
 ## Structure du projet
@@ -325,17 +336,19 @@ simple icône sur la tuile du stream principal, le bouton « Mettre en principal
 sur les autres : section 19), le bouton "mettre en avant" (☆/★, voir
 section 5) et le bouton « × », ainsi qu'un overlay `.player-card-dragzone`
 couvrant toute la tuile (voir section 7 ci-dessous pour son rôle). Ces
-deux éléments sont positionnés en **overlay absolu par-dessus la vidéo**
-(`position: absolute` dans `style.css`) et **masqués par défaut**,
-pour une expérience de visionnage sans distraction et sans jamais changer
-la taille de la tuile (voir aussi la section sur la disposition dynamique
-ci-dessous : les afficher ne doit jamais faire "pousser" la vidéo ni
-casser le calcul de mise en page). Hors de ce mode, « Recharger » et la
-couronne sont dans le coin de la tuile, au survol (`.player-card-tools`,
+deux éléments sont en `position: absolute` (`style.css`) et **masqués par
+défaut**, pour une expérience de visionnage sans distraction et sans jamais
+changer la taille de la tuile (voir aussi la section sur la disposition
+dynamique ci-dessous). Dans ce mode, c'est la vidéo qui se resserre à
+l'intérieur de la tuile : elle commence sous la barre et s'arrête avant les
+poignées, sans quoi Twitch la mettrait en pause (section 22) ; l'overlay
+`.player-card-dragzone`, lui, la couvre sans conséquence car il est en
+`opacity: 0`. Hors de ce mode, « Recharger » et la
+couronne sont dans le coin en haut à droite de la tuile (`.player-card-tools`,
 section 19), et ce coin est masqué en mode Réorganiser : chaque commande
 n'est visible qu'à un seul endroit à la fois.
 
-Le bouton **"Réorganiser"** du menu bascule un booléen
+Le bouton **"Réorganiser"** du menu (icône à quatre flèches) bascule un booléen
 `state.reorderMode`, qui ajoute/retire la classe CSS `reorder-mode` sur la
 zone de lecteurs (`#players-grid`) :
 
@@ -739,14 +752,13 @@ les lit au chargement, applique la disposition, puis les retire de l'adresse.
 
 Le réordonnancement utilise l'**API HTML5 Drag and Drop native du
 navigateur**, sans dépendance externe (voir `attachDragEvents()` et
-`reorderChannels()`). Seul le **nœud DOM** de la carte est déplacé lors
-d'un réordonnancement : les lecteurs vidéo ne sont jamais recréés, pour
-éviter de recharger les flux. Ce déplacement passe par `moveCardBefore()` :
-retirer une `<iframe>` du document puis la réinsérer (ce que fait
-`insertBefore()`) la RECHARGE, donc la vidéo déplacée redémarrait ; là où
-le navigateur connaît `moveBefore()` (Chrome et Edge 133+…), qui déplace un
-élément en conservant son état, la vidéo continue sans interruption. Ailleurs,
-`insertBefore()` reste le repli (voir "Limitations connues"). Le nombre de tuiles ne changeant pas, les
+`reorderChannels()`). Seul l'ordre des chaînes (`state.entries`) change : les
+cartes ne sont **jamais déplacées dans le DOM**, leur place à l'écran étant
+posée par `applyGridLayout()`. Déplacer une `<iframe>` la recharge
+(`insertBefore()`) ou, avec `moveBefore()`, la rend invisible un instant, ce qui
+suffit à Twitch pour la mettre en pause (section 22). L'ordre de tabulation suit
+celui des streams grâce aux propriétés CSS `reading-flow` / `reading-order`.
+Le nombre de tuiles ne changeant pas, les
 TAILLES (les épingles, section 4) ne changent pas non plus : seul
 l'emplacement de chaque chaîne est recalculé par `applyGridLayout()`, les
 deux chaînes échangeant leurs emplacements.
@@ -831,7 +843,7 @@ chargement de la feuille de style : il relit la préférence en
 `localStorage` et positionne l'attribut `data-theme` immédiatement.
 `app.js` (fonction `applyTheme()`) relit ensuite la même valeur pour
 garder `state.theme` synchronisé et gérer le clic sur le bouton de bascule
-(icône soleil/lune, tout à droite du menu).
+(icône soleil/lune du menu).
 
 L'**icône du logo de l'en-tête** suit le même attribut : deux images sont
 dans le DOM et le CSS n'affiche que celle du thème courant (voir "Logo et favicon"
@@ -844,7 +856,8 @@ s'affiche d'emblée, sans flash, et `applyTheme()` n'a rien à faire pour lui.
 En plus du hash d'URL (qui ne porte que les chaînes visibles), l'état
 complet — chaînes connues et leur statut, mode Réorganiser, thème, langue
 (clé `streamwall:lang`, écrite par i18n.js : section 17),
-visibilité du chat, chaîne de chat sélectionnée, chaînes mises en avant
+visibilité du chat, chaîne de chat sélectionnée, synchronisation des chats (clé
+`streamwall:chatFollowsMain` : section 10), chaînes mises en avant
 (section 5), tailles ajustées à la main (section 15), dispositions
 favorites (avec, pour chacune, ses favoris et ses tailles : section 13),
 modèles de disposition (clé `streamwall:templates`) et modèle appliqué (clé
@@ -933,6 +946,17 @@ moyen de le changer.
 
 Chaque chat gardé consomme de la mémoire et une connexion au chat Twitch :
 c'est pourquoi ce n'est pas le comportement par défaut.
+
+**Bouton « Synchroniser les chats » : le chat suit le stream principal.**
+`#btn-chat-sync`, au-dessus du menu déroulant, bascule `state.chatSync`
+(`setChatSync()`, mémorisé sous `streamwall:chatFollowsMain`). C'est **actif par
+défaut**, et le bouton est violet tant que ça l'est. `applyGridLayout()` appelle alors `syncChatToMain()` avec le stream
+de l'emplacement 0, donc à chaque changement de principal (couronne, étoile,
+ordre, ajout, retrait, modèle) : le panneau affiche son chat. Avec deux streams
+mis en avant, c'est le premier, celui qui a le son. La synchronisation ne va que
+dans ce sens : choisir un chat dans la liste ne change pas le mur, mais
+**l'arrête**. Un chat « Gardé chargé » est retrouvé sans rechargement, comme
+lors d'un changement à la main.
 
 **Se connecter pour écrire dans le chat.** Comme l'iframe pointe
 directement vers `www.twitch.tv`, avec **ses propres cookies de
@@ -1365,7 +1389,7 @@ de `RESIZE_KEYBOARD_STEP` (2 %) de la zone, 10 % avec Maj, avec les mêmes
 garde-fous que la souris. C'est l'équivalent, pour le redimensionnement, de
 l'alternative clavier du glisser-déposer (section 7).
 
-**Le bouton « Réinitialiser la vue ».** `#btn-reset-layout` (dans le menu)
+**Le bouton « Réinitialiser la vue ».** `#btn-reset-layout` (tout à gauche du menu)
 n'apparaît qu'en mode Réorganiser, et n'est actif que lorsque la
 disposition affichée a été modifiée à la main (rien à réinitialiser
 sinon). `resetManualLayout()` oublie les épingles de la combinaison
@@ -1445,7 +1469,7 @@ captures d'écran** : le menu, l'ajout de streams, le son, le mode
 Réorganiser, la mise en avant, le redimensionnement par les coins, le chat,
 les dispositions favorites, les modèles de disposition, le thème, le clavier
 et l'écran tactile, ce qui est mémorisé, et enfin l'historique des versions
-(rubrique `#help-versions`, la plus récente en haut, actuellement la v1.3.2). Un sommaire à gauche permet d'aller directement à une
+(rubrique `#help-versions`, la plus récente en haut, actuellement la v1.3.3). Un sommaire à gauche permet d'aller directement à une
 rubrique ; sur un écran étroit (≤ 720 px), il passe au-dessus du texte sous
 forme d'une rangée de boutons qui défile horizontalement.
 
@@ -1512,7 +1536,7 @@ seule peut donc être atteinte à la fois. Échap ferme l'une comme l'autre
 `<img loading="lazy">` : la fenêtre étant masquée tant qu'elle n'est pas
 ouverte, **aucune capture n'est téléchargée avant que l'utilisateur ne fasse
 défiler l'aide jusque-là**, et seul le jeu de la langue affichée l'est (elles
-pèsent de 29 à 530 Ko chacune, environ 2,7 Mo par langue). Les attributs
+pèsent de 25 à 520 Ko chacune, environ 2,7 Mo par langue). Les attributs
 `width`/`height` de chaque `<img>` sont les dimensions réelles du fichier :
 ils réservent la place, pour que le texte ne "saute" pas quand une capture
 arrive, et pour que les sauts du sommaire tombent au bon endroit.
@@ -1525,7 +1549,7 @@ arrive, et pour que les sauts du sommaire tombent au bon endroit.
 | `help-reorder.png` | le mode Réorganiser : barre d'outils et poignées des tuiles, couronne du stream principal, bouton « Modèles de disposition » du menu, bouton « Recharger » d'une tuile | 7 |
 | `help-favorites.png` | deux streams mis en avant | 2 |
 | `help-resize.png` | un stream agrandi par un coin, les autres réorganisés | 3 |
-| `help-chat.png` | le panneau de chat ouvert, avec la case « Garder chargé » | 3 |
+| `help-chat.png` | le panneau de chat ouvert : bouton « Synchroniser les chats » actif, case « Garder chargé » | 4 |
 | `help-presets.png` | l'onglet « Dispositions favorites » de la fenêtre "Changer les streams" : enregistrement, nom, icône des tailles mémorisées, « Créer un modèle », partage (2×) | 5 |
 | `help-templates.png` | l'onglet « Modèles de disposition » : un modèle enregistré, « Modifier », partage, « Créer un modèle » (2×) | 5 |
 | `help-templates-panel.png` | le mode Réorganiser, panneau des modèles ouvert : bouton du menu, dispositions conseillées, enregistrement, couronne du stream principal | 4 |
@@ -1564,13 +1588,14 @@ avec les mêmes noms de chaînes fictifs. Dans les deux
 cas, si la taille d'une capture change, mettez à jour les attributs
 `width`/`height` de son `<img>` dans `index.html`.
 
-Les **vingt-quatre captures** (les deux jeux) ont été refaites le 10 novembre
-2026, pour la v1.3.1 (bouton de masquage de la barre dans le menu), par un script
+Les **vingt-quatre captures** (les deux jeux) ont été refaites le 8 décembre
+2026, pour la v1.3.3 (icônes du menu, bulle du chat barrée ou non, « Synchroniser les chats »), par un script
 réécrit sur ce principe et gardé hors du dépôt : un Chrome sans fenêtre piloté
-directement par le protocole DevTools (aucune dépendance), qui intercepte les
-requêtes (SDK Twitch et chat remplacés, tout autre domaine externe bloqué). Les
-tailles sont restées les mêmes, sauf `help-presets.png` (936 × 440, 936 × 470 en
-anglais) et `help-templates.png` (936 × 526), dont le texte a changé. Ses
+directement par le protocole DevTools (aucune dépendance), tout domaine externe
+bloqué, qui définit un faux `Twitch.Player` avant le chargement de la page et
+remplace le contenu de l'iframe du chat. Le faux lecteur doit fournir `PAUSE` et
+`PLAYING` (statiques), `addEventListener()` et `play()` : la « lecture continue »
+s'en sert (section 22). Les tailles sont restées les mêmes. Ses
 réglages, pour rester cohérent d'une capture à l'autre :
 
 - **états** (thème sombre sauf `help-light-theme.png`, en-tête affiché,
@@ -1584,13 +1609,13 @@ réglages, pour rester cohérent d'une capture à l'autre :
     `help-resize.png` : cinq streams, le premier agrandi (épingle
     `{x0: 0, y0: 0, x1: 0.58, y1: 0.66}` sous la signature `0:5` de
     `streamwall:layouts`) ;
-  - `help-chat.png` : trois streams, chat affiché sur la première chaîne ;
+  - `help-chat.png` : trois streams, chat affiché sur la première chaîne,
+    synchronisation active (par défaut) ;
   - fenêtre "Changer les streams" (1100 × 800, 2×, rognée autour de la fenêtre) :
     `help-add-streams.png` avec trois chaînes cochées et une décochée, champ de
     saisie au focus, les deux premières en direct (badge LIVE) et les deux
-    autres hors ligne, liste triée (en direct d'abord) — refaite pour la v1.3.2 (24 novembre 2026, adresse
-    `?v=1.3.2`), le script répondant lui-même aux requêtes du CDN de Twitch
-    (section 21) ; `help-presets.png` après l'enregistrement, par la fenêtre
+    autres hors ligne, liste triée (en direct d'abord), le script répondant lui-même aux requêtes du
+    CDN de Twitch (section 21) ; `help-presets.png` après l'enregistrement, par la fenêtre
     elle-même, de « Soirée entre amis » / « Friends night » (trois streams, le
     premier élargi) ; `help-templates.png` après l'enregistrement de
     « Principal + 5 » / « Main + 5 » depuis le panneau des modèles. Messages de
@@ -1614,10 +1639,9 @@ réglages, pour rester cohérent d'une capture à l'autre :
   (sous un bouton, sur l'angle d'une vignette de la galerie, en retrait d'une
   poignée de coin) ;
 - **`help-templates-wall.png`** montre les boutons du coin de TOUTES les tuiles à
-  la fois, ce que dit l'aide sous la capture : ils n'apparaissent qu'au survol,
-  et un seul pointeur ne survole qu'une tuile. Le script force donc leur
-  affichage (`opacity: 0.7` sur `.player-card-tool`, `1` sur
-  `.player-card-main-floating`, sans transition).
+  la fois, ce que dit l'aide sous la capture : ils n'apparaissent que quand la souris
+  va dans le coin de leur tuile, et un seul pointeur n'en survole qu'un. Le script
+  force donc leur affichage (`opacity: 1` sur `.player-card-tools`).
 
 **Le menu sur téléphone.** Avec le bouton « + », le bouton « i », le bouton de
 langue et le lien GitHub, le menu compte sept éléments sur écran tactile (six
@@ -1625,14 +1649,18 @@ boutons — +, Réorganiser, chat, aide, langue, thème — et le lien ; le bout
 masquage de la barre n'y existe pas, voir section 20) et huit dans une fenêtre
 étroite d'ordinateur ; pour qu'ils tiennent tous
 sur un écran de 360 px sans faire défiler le menu, le menu devient **compact**
-jusqu'à 600 px de large : le libellé « Afficher/Masquer le chat » se réduit à
-**« Chat »** (`.menu-btn-extra`, une partie du libellé masquée en CSS ;
-`aria-label` garde le nom complet pour les lecteurs d'écran ; en anglais,
-« Show/Hide chat » se réduit de même), l'écart entre deux éléments passe de 8 à
+jusqu'à 600 px de large : l'écart entre deux éléments passe de 8 à
 3 px, les boutons d'icône de 36 à 32 px (largement au-dessus des 24 px minimum
 recommandés pour une cible tactile) et les boutons à texte sont plus serrés.
 Sous 520 px, le nom « StreamWall » est en plus masqué et l'en-tête resserré.
-Au-delà de 600 px, rien ne change.
+
+**Les deux boutons du mode Réorganiser** (« Réinitialiser la vue », « Modèles de
+disposition ») sont les premiers du menu, qui est aligné à droite : ils
+apparaissent à gauche des autres, qui restent en place. Pour que cela tienne,
+« Réinitialiser la vue » se réduit à une icône jusqu'à 800 px, et le logo
+s'efface dans ce mode jusqu'à 520 px. Tout tient ainsi sur un téléphone de
+360 px ; en dessous, le menu défile, et `updateReorderModeUI()` garde sa
+distance à la fin pour que les autres boutons ne bougent pas non plus.
 
 ### 17. Langues (français / anglais)
 
@@ -1938,7 +1966,7 @@ communes (`CROWN_ICON_SVG`, `RELOAD_ICON_SVG`).
   « Recharger » (`.player-card-reload`), puis, dans l'angle, la couronne pleine
   (`.player-card-main-floating`) ou « Mettre en principal »
   (`.player-card-promote`). Les deux boutons partagent la classe
-  `.player-card-tool` : discrets (opacité 0,7) quand la tuile est survolée,
+  `.player-card-tool` : discrets (opacité 0,7) quand le coin est survolé,
   pleins au survol du bouton lui-même ou au focus clavier.
 
 **Qui s'affiche où.** « Recharger » est sur toutes les tuiles. Les couronnes
@@ -1948,31 +1976,41 @@ classe `has-several` sur `#players-grid` (avec un seul stream, il n'y a rien à
 couronnes du coin dépendaient d'une classe `has-template`, posée seulement
 quand un modèle s'appliquait : elle n'existe plus.
 
-**Au survol seulement.** Les pastilles du coin n'apparaissent **qu'au survol de
-leur tuile** (`.player-card:hover`), pour ne rien laisser par-dessus la vidéo le
-reste du temps ; au repos, elles sont invisibles (`opacity: 0`) et laissent
-passer les clics vers le lecteur (`pointer-events: none`, sur la rangée
-elle-même aussi : l'écart entre deux pastilles ne bloque rien). Le lecteur
-Twitch est une iframe d'un autre site, mais le navigateur considère quand même
-la tuile qui la contient comme survolée. Deux exceptions les gardent visibles
-sans survol :
+**Au survol du coin seulement.** Les pastilles n'apparaissent que lorsque la
+souris bouge dans la **rangée** elle-même (classe `is-active`), dont la
+marge intérieure agrandit un peu la zone sensible ; au repos, la rangée est en
+`opacity: 0`. Jusqu'à la v1.3.2, elles apparaissaient au survol de toute la
+tuile : posées sur la vidéo, elles la faisaient mettre en pause par Twitch en
+moins d'une demi-seconde (section 22), donc promener la souris sur un stream le
+coupait. Aller dans le coin le coupe encore, mais il reprend dès que la souris en
+sort. Revers : cette petite zone du coin ne transmet plus les clics au lecteur.
+
+`attachToolsVisibility()` pose cette classe, et la retire quand la souris sort ou
+n'a plus bougé depuis 2 s (`CARD_TOOLS_IDLE_DELAY`). `:hover` ne suffisait pas :
+la souris sort du coin en entrant dans l'iframe de Twitch, qui capte ses
+évènements, et la page pouvait croire le coin toujours survolé ; les boutons
+restaient alors affichés. Tant qu'ils sont invisibles, ils ne se cliquent pas
+(`pointer-events: none`) : toucher le coin ne fait que les afficher.
+
+Deux exceptions gardent les pastilles visibles sans survol :
 
 - au **clavier**, les boutons restent dans l'ordre de tabulation, et toute la
-  rangée apparaît dès que l'un d'eux a le focus (`:focus-within` sur la
+  rangée apparaît dès que l'un d'eux a le focus (`:focus-visible` dans la
   RANGÉE : sur la tuile, il resterait vrai après un clic dans la vidéo, dont
   l'iframe garde alors le focus, et la rangée resterait affichée) ;
 - sur un écran **sans survol** (tactile, `@media (hover: none)`), elles restent
-  affichées : sinon, on ne pourrait jamais les atteindre.
-
-Tout est en CSS (`style.css`, section « Boutons du coin des tuiles ») : aucun
-JavaScript ne suit la souris.
+  affichées : sinon, on ne pourrait jamais les atteindre. Elles sont alors dans
+  une bande noire **à côté** de la vidéo (côté choisi par `updateVideoInsets()`),
+  faute de quoi Twitch ne la lancerait jamais. Si cette bande faisait passer la
+  vidéo sous 300 × 150 px (`tools-none`), elles ne restent que dans le mode
+  Réorganiser.
 
 > **Pour tester.** Chrome piloté par un outil d'automatisation (Puppeteer,
 > Playwright : protocole DevTools) envoie ses mouvements de souris
-> directement à l'iframe d'un autre site, sans passer par la page : la tuile
-> n'y paraît alors survolée que si le pointeur est d'abord passé sur un
-> élément de la page (bord de la tuile, écart entre deux tuiles). Une vraie
-> souris n'a pas ce défaut ; Firefox piloté non plus.
+> directement à l'iframe d'un autre site, sans passer par la page : le coin
+> n'y paraît alors survolé que si le pointeur est d'abord passé sur un
+> élément de la page (bord de la tuile, écart entre deux tuiles), et reste
+> survolé quand le pointeur passe dans l'iframe.
 
 **« Recharger » : `reloadPlayer()`.** Le lecteur de la chaîne est détruit
 (`unmountPlayer()`), son conteneur vidéo est remplacé par une copie **vide**
@@ -1989,12 +2027,12 @@ l'ordre des streams, ni les autres lecteurs, et le bouton cliqué garde le focus
 **« Mettre en principal » : `promoteToMain()`.** Le stream principal est celui
 de l'emplacement 0 : le premier mis en avant, sinon le premier affiché. Un clic
 **échange** le stream de la tuile avec lui (`swapChannels()`) : chacun prend
-exactement la place de l'autre dans l'ordre d'affichage et dans le DOM —
+exactement la place de l'autre dans l'ordre d'affichage —
 contrairement à `reorderChannels()` (section 7), qui insère et décale les
 streams entre les deux. Les tailles appartenant aux emplacements (section 15),
 **la disposition ne bouge pas** : seules les deux vidéos changent de tuile, les
-autres restent en place. Les cartes sont déplacées par `moveCardBefore()`
-(section 7) : avec `moveBefore()`, **aucune vidéo n'est rechargée**. Le
+autres restent en place. Les cartes ne bougent pas dans le DOM (section 7) :
+**aucune vidéo n'est interrompue**. Le
 **stream promu prend le son** : `givePromotedStreamAudio()` remet son lecteur
 en son et coupe celui de l'ancien principal (`setMuted()` du SDK Twitch, chaque
 lecteur à part pour qu'une erreur sur l'un n'empêche pas de régler l'autre).
@@ -2036,14 +2074,16 @@ Tout le reste est en CSS (bloc "EN-TÊTE MASQUÉ AUTOMATIQUEMENT" de `style.css`
   ses 56px, et le `ResizeObserver` de la zone des lecteurs (section 4)
   recalcule la disposition des tuiles, sans code spécifique ;
 - il est remonté hors de l'écran (`transform: translateY(-100%)`) et redescend
-  **par-dessus** les vidéos (ombre portée, `z-index: 50`, sous la modale) ;
+  **par-dessus** les vidéos (ombre portée, `z-index: 50`, sous la modale) : les
+  tuiles du haut sont alors en pause le temps qu'il est affiché (section 22) ;
 - **détection du survol** : les iframes Twitch captent les évènements de la
   souris, la page ne voit donc jamais le curseur arriver en haut de l'écran.
   Le pseudo-élément `.app-header::after` est une bande transparente de 6px
   accrochée sous l'en-tête — donc tout en haut de l'écran quand il est remonté —
   posée au-dessus des iframes ; elle fait partie de l'en-tête, donc la survoler
-  déclenche `.app-header:hover`. Revers : ces 6px du haut des tuiles et du chat
-  ne reçoivent plus les clics pendant que le mode est actif ;
+  déclenche `.app-header:hover`. Elle est en `opacity: 0`, sans quoi Twitch
+  mettrait en pause les tuiles du haut (section 22). Revers : ces 6px du haut des
+  tuiles et du chat ne reçoivent plus les clics pendant que le mode est actif ;
 - l'en-tête reste aussi affiché au **focus clavier** (`:has(:focus-visible)` —
   pas `:focus-within`, qui le garderait affiché après un simple clic sur l'un de
   ses boutons) et tant que le **panneau des modèles** est ouvert ;
@@ -2101,6 +2141,40 @@ effet. Twitch ne rafraîchit l'aperçu que toutes les quelques minutes : un live
 qui vient de commencer ou de s'arrêter peut mettre un peu de temps à être
 signalé. Hors ligne et chaîne inexistante ne sont pas distingués.
 
+### 22. Lecture continue : les pauses imposées par Twitch
+
+Le lecteur Twitch **se met lui-même en pause**, ou refuse de démarrer, quand il
+n'est pas bien visible. Constaté dans son code en décembre 2026, il suffit :
+
+- qu'un élément de la page le **recouvre**, même en partie, même transparent
+  (ombres portées comprises), ou qu'un parent soit semi-transparent. Seul un
+  élément en `opacity: 0` est ignoré. Détecté par `IntersectionObserver`
+  (`trackVisibility`), donc dans les navigateurs basés sur Chromium seulement ;
+- qu'il mesure **moins de 300 × 150 px** ;
+- que moins de la moitié en soit visible, ou que l'onglet passe en arrière-plan.
+
+Un lecteur lancé par un **clic dans le lecteur** échappe à cette règle : pour
+tester, il faut donc laisser les streams démarrer seuls.
+
+**Ce qui ne recouvre jamais la vidéo.** Tout ce qui reste affiché pendant qu'on
+regarde le mur doit s'en tenir à l'écart, ou être en `opacity: 0` :
+
+- les éléments invisibles posés dessus (rangée de boutons du coin au repos, bande
+  de 6px de l'en-tête masqué, overlay de glisser-déposer) sont en `opacity: 0`,
+  pas seulement transparents ;
+- en mode Réorganiser, la vidéo s'arrête sous la barre de la tuile et avant ses
+  poignées (`updateVideoInsets()` choisit le côté des poignées : classe
+  `grips-sides`) ; sur écran tactile, les boutons du coin ont leur bande
+  (section 19) ;
+- les cartes ne sont jamais déplacées dans le DOM (section 7).
+
+**Ce qui la recouvre un moment.** Fenêtres, panneau des modèles, toast, en-tête
+en plein écran et boutons du coin passent par-dessus : les streams recouverts
+sont en pause pendant ce temps. Le filet de sécurité (`watchPlayer()`) les
+relance ensuite : un lecteur mis en pause au moment où il cessait d'être visible
+(ou qui n'avait pas pu démarrer) reçoit `play()` environ une seconde après être
+redevenu bien visible (`RESUME_DELAY`), quelques fois si besoin. Une pause
+demandée par l'utilisateur n'est pas touchée.
 
 ## Lancer le projet en local
 
@@ -2321,7 +2395,7 @@ Il suffit de modifier ces valeurs pour adapter l'un ou l'autre thème.
 ### Réglages de la disposition dynamique
 
 Quelques constantes en haut de `app.js` contrôlent le calcul de
-disposition et le redimensionnement manuel :
+disposition, le redimensionnement manuel et les boutons des tuiles :
 
 ```js
 const GRID_GAP = 4;                 // écart entre tuiles (px)
@@ -2334,6 +2408,7 @@ const RESIZE_KEYBOARD_STEP = 0.02;  // pas d'une flèche du clavier sur une poig
 const MAX_STORED_LAYOUTS = 20;      // dispositions manuelles conservées en localStorage
 const MIN_TEMPLATE_SLOTS = 2;       // vignettes d'un modèle de disposition : au moins…
 const MAX_TEMPLATE_SLOTS = 25;      // …et au plus (borne de sécurité)
+const CARD_TOOLS_IDLE_DELAY = 2000; // boutons du coin d'une tuile : effacés après ce temps sans mouvement (ms)
 ```
 
 (Le solveur a aussi deux bornes internes, `MAX_ALLOCATION_OPTIONS` et
@@ -2421,14 +2496,11 @@ ensemble.
 **Le menu de l'en-tête sur téléphone.** Pour que le logo ne fasse jamais
 déborder la page, l'en-tête et les boutons sont un peu plus compacts sous
 600 px (à partir de 360 px de large, l'icône et les sept éléments du menu
-+ / Réorganiser / chat / aide / langue / thème / GitHub tiennent sans défiler, le libellé du bouton
-de chat étant alors réduit à « Chat » : voir section 16) ; et quand le menu a
-plus de boutons que la largeur ne le permet — typiquement le mode
-Réorganiser, qui ajoute "Réinitialiser la vue" — c'est le menu qui **défile
-horizontalement** (au doigt, sans barre visible) au lieu de faire déborder la
-page. Les boutons « + » et "Réorganiser", les deux premiers du menu (il défile
-depuis la gauche), restent toujours visibles : on peut donc toujours ajouter
-un stream et quitter le mode.
++ / Réorganiser / chat / aide / langue / thème / GitHub tiennent sans défiler :
+voir section 16) ; et quand le menu a
+plus de boutons que la largeur ne le permet (moins de 360 px), c'est le menu qui
+**défile horizontalement** (au doigt, sans barre visible) au lieu de faire
+déborder la page.
 
 **Favicon.** `index.html` le déclare dans `<head>` :
 
@@ -2560,12 +2632,12 @@ l'`<img>` un `alt` descriptif, `loading="lazy"` et les `width`/`height`
 réels du fichier.
 
 **Après avoir refait une capture, changez le `?v=` de son adresse** (par exemple
-`assets/help/help-header.png?v=1.3.1` → `?v=1.4`, le numéro de la version
+`assets/help/help-header.png?v=1.3.3` → `?v=1.4`, le numéro de la version
 publiée) : sinon le navigateur, qui a déjà l'image en cache sous la même adresse,
 continue d'afficher l'ancienne — un serveur sans consigne de cache (comme
 `python -m http.server`) la garde même plusieurs jours sans la revérifier, et
 l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
-`?v=1.3.1`, sauf `help-add-streams.png` (`?v=1.3.2`, refaite pour le badge LIVE).
+`?v=1.3.3`.
 
 ## Limitations connues
 
@@ -2613,18 +2685,18 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   remplir toutes — une vignette vide laisserait un trou, ce que la zone vidéo
   ne fait jamais. Et il ne s'applique à l'écran que tant que celui-ci a sa
   forme : ajouter un stream ou en mettre un en avant le suspend (section 18).
-- Sur un téléphone, en mode Réorganiser, le menu du haut compte deux boutons de
-  plus (« Réinitialiser la vue » et « Modèles de disposition », réduit à son
-  icône) et ne tient plus en largeur : il défile alors au doigt (section 16),
-  ses derniers boutons étant hors de vue jusqu'à ce qu'on le fasse défiler. Le
-  panneau des modèles, lui, tient dans l'écran.
-- **Échanger deux streams sans recharger leurs vidéos** (couronne « Mettre en
-  principal », section 19, et aussi le glisser-déposer, section 7) repose sur
-  `moveBefore()`, qui déplace un élément du document en conservant l'état de
-  son `<iframe>` (Chrome et Edge 133+, et les navigateurs qui l'ont adopté
-  depuis). Ailleurs, le déplacement retombe sur `insertBefore()` et la vidéo
-  déplacée est **rechargée** (comme avant) ; elle repart alors avec son réglage
-  de son d'origine, que l'échange de son ne peut pas corriger.
+- **Tuiles de moins de 300 × 150 px** : Twitch n'y lance pas la vidéo tout seul
+  (section 22). Avec beaucoup de streams sur un petit écran, il faut cliquer sur
+  lecture dans ces tuiles.
+- **Streams recouverts** : fenêtre "Changer les streams", aide, panneau des
+  modèles, toast, en-tête en plein écran et boutons du coin passent par-dessus les
+  vidéos ; dans les navigateurs basés sur Chromium, Twitch met en pause celles
+  qu'ils recouvrent, jusqu'à ce qu'ils disparaissent (section 22).
+- **Onglet en arrière-plan** : Twitch y met les streams en pause, son compris, sauf
+  ceux lancés par un clic dans le lecteur. Ils reprennent au retour (section 22).
+- Hors des navigateurs qui connaissent `reading-flow` (Chrome et Edge 137+),
+  l'ordre de tabulation des tuiles reste celui de leur ajout, même après les avoir
+  déplacées.
 - Appliquer une disposition favorite qui retient des tailles **remplace** les
   tailles et les favoris actuels : les tailles mémorisées pour la
   combinaison obtenue (nombre de streams et de favoris) sont écrasées, ou
@@ -2709,11 +2781,8 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   dans `<head>` si vous voulez que le site s'installe avec une icône
   soignée sur iOS/Android.
 - Sur très petit écran (moins de 520 px de large), le nom "StreamWall" est
-  masqué et il ne reste que l'icône du logo ; et en mode Réorganiser (8
-  éléments dans le menu, avec "Réinitialiser la vue") le menu défile
-  horizontalement au lieu de tout afficher d'un coup (voir "Logo et
-  favicon"). Jusqu'à 600 px, le menu est compact : le bouton de chat s'écrit
-  « Chat » au lieu de « Afficher/Masquer le chat », et les boutons d'icône font
+  masqué et il ne reste que l'icône du logo, elle-même masquée en mode
+  Réorganiser (section 16). Jusqu'à 600 px, le menu est compact : les boutons d'icône font
   32 px (section 16). Sous ~340 px de large, même sans le mode Réorganiser, le
   menu défile.
 - **La fenêtre d'aide** (section 16) existe en **deux versions**, française et

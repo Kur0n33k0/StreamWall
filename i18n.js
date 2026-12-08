@@ -93,8 +93,6 @@
       "menu.reset": "Réinitialiser la vue",
       "menu.reset.title": "Remet la taille de tous les streams à sa valeur par défaut",
       "menu.templates": "Modèles de disposition",
-      "menu.chat.extra": "Afficher/Masquer le ",
-      "menu.chat.word": "chat",
       "menu.chat.label": "Afficher/Masquer le chat",
       "menu.autohide.label": "Masquer automatiquement la barre du haut (elle réapparaît au survol)",
       "menu.autohide.title": "Masquer la barre (réapparaît au survol du haut de l'écran)",
@@ -121,6 +119,8 @@
       "empty.button": "Ajouter des streams",
 
       /* ---- Chat ---- */
+      "chat.sync.label": "Synchroniser les chats",
+      "chat.sync.title": "Affiche le chat du stream principal (couronne), et le suit quand vous en changez.",
       "chat.label": "Chat de :",
       "chat.iframeTitle": "Chat Twitch de {channel}",
       "chat.keep.label": "Garder chargé",
@@ -160,7 +160,7 @@
       "modal.presets.save": "Enregistrer",
       "modal.templates.title": "Modèles de disposition",
       "modal.templates.help":
-        "Un modèle ne retient que la forme des tuiles, avec une vignette principale. Appliqué, il répartit vos streams sur ses vignettes — le stream principal dans la principale — et désactive ceux en trop. La couronne qui apparaît en haut à droite d'une tuile survolée la bascule ensuite en principal, sans changer la disposition.",
+        "Un modèle ne retient que la forme des tuiles, avec une vignette principale. Appliqué, il répartit vos streams sur ses vignettes — le stream principal dans la principale — et désactive ceux en trop. La couronne, dans le coin en haut à droite d'une tuile, la bascule ensuite en principal, sans changer la disposition.",
       "modal.templates.create": "Créer un modèle",
       "modal.templates.createHelp": "Passe en mode Réorganiser et ouvre le panneau des modèles : arrangez le mur, puis enregistrez-le.",
       "modal.tabs.aria": "Dispositions",
@@ -291,8 +291,6 @@
       "menu.reset": "Reset view",
       "menu.reset.title": "Resets every stream to its default size",
       "menu.templates": "Layout templates",
-      "menu.chat.extra": "Show/Hide ",
-      "menu.chat.word": "chat",
       "menu.chat.label": "Show/Hide chat",
       "menu.autohide.label": "Auto-hide the top bar (it reappears on hover)",
       "menu.autohide.title": "Hide the bar (reappears when hovering the top of the screen)",
@@ -318,6 +316,8 @@
       "empty.button": "Add streams",
 
       /* ---- Chat ---- */
+      "chat.sync.label": "Sync chats",
+      "chat.sync.title": "Shows the chat of the main stream (crown), and follows it when you change it.",
       "chat.label": "Chat for:",
       "chat.iframeTitle": "Twitch chat of {channel}",
       "chat.keep.label": "Keep loaded",
@@ -357,7 +357,7 @@
       "modal.presets.save": "Save",
       "modal.templates.title": "Layout templates",
       "modal.templates.help":
-        "A template only remembers the shape of the tiles, with one main tile. Applied, it spreads your streams over its tiles — the main stream in the main tile — and turns off the extra ones. The crown that appears at the top right of a hovered tile then makes it the main stream, without changing the layout.",
+        "A template only remembers the shape of the tiles, with one main tile. Applied, it spreads your streams over its tiles — the main stream in the main tile — and turns off the extra ones. The crown, in a tile's top-right corner, then makes it the main stream, without changing the layout.",
       "modal.templates.create": "Create a template",
       "modal.templates.createHelp": "Switches to Rearrange mode and opens the templates panel: arrange the wall, then save it.",
       "modal.tabs.aria": "Layouts",

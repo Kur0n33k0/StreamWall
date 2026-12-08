@@ -97,7 +97,7 @@
  *      part, le mur s'utilise ensuite exactement comme d'habitude (point 15).
  *      Chaque modèle se partage par un lien qui porte sa forme.
  *  15. Boutons de chaque tuile (section 6), modèle appliqué ou non : au
- *      survol d'une tuile (hors mode Réorganiser), "Recharger" relance son
+ *      survol de son coin (hors mode Réorganiser), "Recharger" relance son
  *      seul lecteur (`reloadPlayer()`) et la couronne "Mettre en principal"
  *      échange ce stream avec le principal, sans changer la disposition
  *      (`promoteToMain()`) : le stream promu prend le son, l'ancien principal
@@ -134,6 +134,8 @@
   const STORAGE_KEY_CHAT_CHANNEL = "streamwall:chatChannel";
   /** Chaînes dont le chat reste chargé en arrière-plan (case "Garder chargé"). */
   const STORAGE_KEY_KEPT_CHATS = "streamwall:keptChats";
+  /** Le chat suit-il le stream principal (bouton "Synchroniser les chats") ? */
+  const STORAGE_KEY_CHAT_SYNC = "streamwall:chatFollowsMain";
   const STORAGE_KEY_REORDER_MODE = "streamwall:reorderMode";
   const STORAGE_KEY_THEME = "streamwall:theme";
   const STORAGE_KEY_PRESETS = "streamwall:presets";
@@ -154,6 +156,22 @@
 
   /** Ratio largeur/hauteur cible pour chaque tuile (format vidéo standard). */
   const TILE_ASPECT_RATIO = 16 / 9;
+
+  /** Taille (en pixels) sous laquelle Twitch met en pause un lecteur démarré
+   *  automatiquement (voir "Lecture continue", section 6). */
+  const TWITCH_MIN_WIDTH = 300;
+  const TWITCH_MIN_HEIGHT = 150;
+
+  /** Bandes réservées AUTOUR de la vidéo pour que rien ne la recouvre (voir
+   *  `updateVideoInsets()`). À garder en phase avec les variables
+   *  `--card-*` de style.css. */
+  const CARD_TOOLS_SIZE = 36;
+  const CARD_HEADER_SIZE = 34;
+  const CARD_GRIP_SIZE = 20;
+
+  /** Durée (ms) sans mouvement de souris après laquelle les boutons du coin d'une
+   *  tuile s'effacent (voir `attachToolsVisibility()`). */
+  const CARD_TOOLS_IDLE_DELAY = 2000;
 
   /** Nombre maximum de streams pouvant être mis en avant simultanément —
    *  voir `toggleFeaturedChannel()` (section 6) et `getDefaultPins()`
@@ -207,6 +225,8 @@
    * - keptChats   : chaînes dont le chat reste chargé en arrière-plan même
    *                 quand une autre chaîne est affichée (case "Garder
    *                 chargé", voir `renderChatOnly()`).
+   * - chatSync    : booléen, le chat affiché suit-il le stream principal
+   *                 (voir `syncChatToMain()`) ? Actif par défaut.
    * - reorderMode : booléen, le mode "Réorganiser" est-il actif ? (affiche
    *                 les en-têtes de lecteurs et les poignées de
    *                 redimensionnement)
@@ -250,6 +270,7 @@
     chatVisible: false,
     chatChannel: null,
     keptChats: [],
+    chatSync: true,
     reorderMode: false,
     theme: "dark",
     headerAutoHide: false,
@@ -269,6 +290,7 @@
     chatPanel: document.getElementById("chat-panel"),
     chatSelect: document.getElementById("chat-channel-select"),
     chatKeepLoaded: document.getElementById("chat-keep-loaded"),
+    btnChatSync: document.getElementById("btn-chat-sync"),
     chatEmbedContainer: document.getElementById("chat-embed-container"),
     emptyState: document.getElementById("empty-state"),
     // Bouton "+" du menu, TOUJOURS affiché (mode Réorganiser ou non) : il
@@ -583,6 +605,7 @@
       localStorage.setItem(STORAGE_KEY_CHAT_VISIBLE, JSON.stringify(state.chatVisible));
       localStorage.setItem(STORAGE_KEY_CHAT_CHANNEL, state.chatChannel || "");
       localStorage.setItem(STORAGE_KEY_KEPT_CHATS, JSON.stringify(state.keptChats));
+      localStorage.setItem(STORAGE_KEY_CHAT_SYNC, JSON.stringify(state.chatSync));
       localStorage.setItem(STORAGE_KEY_REORDER_MODE, JSON.stringify(state.reorderMode));
       localStorage.setItem(STORAGE_KEY_THEME, state.theme);
       localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(state.presets));
@@ -654,6 +677,13 @@
     // Défense si le localStorage a été modifié à la main : un tableau de noms.
     if (!Array.isArray(state.keptChats)) state.keptChats = [];
     state.keptChats = state.keptChats.filter((channel) => typeof channel === "string");
+
+    try {
+      // Active par défaut : seul un arrêt explicite est retenu.
+      state.chatSync = localStorage.getItem(STORAGE_KEY_CHAT_SYNC) !== "false";
+    } catch (err) {
+      state.chatSync = true;
+    }
 
     try {
       const savedReorder = localStorage.getItem(STORAGE_KEY_REORDER_MODE);
@@ -1912,7 +1942,12 @@
       slotByChannel.set(channel, slot);
       const card = cardsByChannel.get(channel);
       if (!card) return;
-      placeBox(card, toPixelBox(tiles[slot], offsetX, offsetY));
+      const box = toPixelBox(tiles[slot], offsetX, offsetY);
+      placeBox(card, box);
+      updateVideoInsets(card, box);
+      // Ordre de tabulation et de lecture : celui des streams, pas celui du DOM
+      // (une carte n'y est jamais déplacée, voir renderPlayersGrid()).
+      card.style.setProperty("reading-order", String(visible.indexOf(channel)));
       card.classList.toggle("is-main", slot === 0);
       // 3. Seule la poignée qui regarde vers le centre est dans l'ordre de
       // tabulation (voir getKeyboardGripCorner()) ; on n'écrit `tabIndex`
@@ -1925,6 +1960,8 @@
       });
     });
     currentLayout = { signature, pins, isManual, cells, keptSlots, width, height, offsetX, offsetY, slotByChannel };
+    // Le stream principal a pu changer (couronne, étoile, ordre, ajout…).
+    syncChatToMain(channelsBySlot[0]);
 
     // Le bouton n'existe qu'en mode Réorganiser (comme le redimensionnement
     // lui-même) ; inutilisable tant qu'aucune taille n'a été modifiée.
@@ -1932,6 +1969,44 @@
       el.btnResetLayout.hidden = !state.reorderMode;
       el.btnResetLayout.disabled = !isManual;
     }
+  }
+
+  /**
+   * Choisit, pour une tuile de cette taille, de quel côté de la vidéo se
+   * placent les commandes qui ne doivent pas la recouvrir, sinon Twitch met le
+   * lecteur en pause (voir "Lecture continue", section 6) : le côté qui laisse la
+   * plus grande image 16:9, souvent celui où le lecteur a déjà une bande noire.
+   *  - `grips-sides` : en mode Réorganiser, les poignées du bas sont sur les
+   *    côtés de la vidéo plutôt qu'en dessous ;
+   *  - `tools-right` / `tools-top` : boutons du coin, sur écran TACTILE
+   *    seulement (style.css), où ils sont affichés en permanence ;
+   *  - `tools-none` : cette bande ferait passer la vidéo sous la taille
+   *    minimale de Twitch ; ces boutons restent alors dans le mode Réorganiser.
+   * @param {HTMLElement} card
+   * @param {{width: number, height: number}} box
+   */
+  function updateVideoInsets(card, box) {
+    // Bordure de 1px de chaque côté de la carte.
+    const width = box.width - 2;
+    const height = box.height - 2;
+    const imageWidth = (w, h) => Math.min(w, h * TILE_ASPECT_RATIO);
+    const isBigEnough = (w, h) => w >= TWITCH_MIN_WIDTH && h >= TWITCH_MIN_HEIGHT;
+    // Vrai si la première taille est préférable à la seconde.
+    const isBetter = (a, b) =>
+      isBigEnough(...a) === isBigEnough(...b) ? imageWidth(...a) > imageWidth(...b) : isBigEnough(...a);
+
+    const reorderHeight = height - CARD_HEADER_SIZE;
+    card.classList.toggle(
+      "grips-sides",
+      isBetter([width - 2 * CARD_GRIP_SIZE, reorderHeight], [width, reorderHeight - CARD_GRIP_SIZE])
+    );
+
+    const right = [width - CARD_TOOLS_SIZE, height];
+    const top = [width, height - CARD_TOOLS_SIZE];
+    const onRight = isBetter(right, top);
+    card.classList.toggle("tools-right", onRight);
+    card.classList.toggle("tools-top", !onRight);
+    card.classList.toggle("tools-none", isBigEnough(width, height) && !isBigEnough(...(onRight ? right : top)));
   }
 
   /**
@@ -2508,7 +2583,7 @@
    * principal" (`promoteToMain()`) existent en DEUX exemplaires, repérés par
    * leur attribut `data-action` : dans la barre d'en-tête (mode Réorganiser,
    * où cette barre porte toutes les commandes de la tuile) et dans le coin
-   * supérieur droit de la tuile (hors de ce mode, au survol). Le CSS n'en
+   * supérieur droit de la tuile (hors de ce mode, au survol du coin). Le CSS n'en
    * montre jamais qu'un à la fois.
    * @param {string} channel
    * @returns {HTMLElement}
@@ -2551,9 +2626,9 @@
          - sur les autres, "Mettre en principal", un bouton qui échange ce
            stream avec le principal (promoteToMain()).
         Les couronnes n'apparaissent qu'à partir de deux streams (classe
-        has-several de la zone). Le tout n'est visible qu'au survol de la
-        tuile (ou au focus clavier d'un bouton), et en permanence sur un écran
-        tactile : tout est en CSS.
+        has-several de la zone). Le tout n'est visible qu'au survol de ce
+        coin (attachToolsVisibility()) ou au focus clavier d'un bouton, et en
+        permanence sur un écran tactile (style.css).
       -->
       <div class="player-card-tools">
         <button class="player-card-tool player-card-reload" type="button" data-action="reload">${RELOAD_ICON_SVG}</button>
@@ -2636,7 +2711,34 @@
       setChannelVisibility(channel, false);
     });
 
+    attachToolsVisibility(card.querySelector(".player-card-tools"));
+
     return card;
+  }
+
+  /**
+   * Affiche les boutons du coin d'une tuile (classe `is-active`) quand la souris
+   * y bouge, et les efface quand elle en sort ou n'y bouge plus pendant
+   * `CARD_TOOLS_IDLE_DELAY` ms. `:hover` ne suffit pas : la souris sort du coin en
+   * entrant dans l'iframe de Twitch, qui capte ses évènements ; si la page n'est
+   * pas prévenue, elle croit le coin toujours survolé et les boutons restaient
+   * affichés. Une souris oubliée dans le coin ne laisse pas non plus le stream en
+   * pause ("Lecture continue").
+   * @param {HTMLElement} tools
+   */
+  function attachToolsVisibility(tools) {
+    let timer = 0;
+    const hide = () => {
+      clearTimeout(timer);
+      tools.classList.remove("is-active");
+    };
+    const show = () => {
+      clearTimeout(timer);
+      tools.classList.add("is-active");
+      timer = setTimeout(hide, CARD_TOOLS_IDLE_DELAY);
+    };
+    ["pointerenter", "pointermove", "pointerdown"].forEach((type) => tools.addEventListener(type, show));
+    tools.addEventListener("pointerleave", hide);
   }
 
   /**
@@ -2666,6 +2768,7 @@
       });
 
       state.players.set(channel, player);
+      watchPlayer(channel, player, document.getElementById(containerId));
     });
   }
 
@@ -2679,6 +2782,130 @@
       }
     }
     state.players.delete(channel);
+    unwatchPlayer(channel);
+  }
+
+  /* ---- Lecture continue ----
+   *
+   * Twitch met en pause un lecteur démarré AUTOMATIQUEMENT (pas par un clic
+   * dans le lecteur) dès que :
+   *  - un élément de la page le recouvre, même en partie et même transparent
+   *    (sauf `opacity: 0`), ou qu'un de ses parents est semi-transparent ;
+   *  - il mesure moins de 300 × 150 px ;
+   *  - moins de la moitié en est visible ;
+   *  - l'onglet passe en arrière-plan.
+   * Il ne reprend pas tout seul ensuite. Au repos et en mode Réorganiser, rien
+   * ne recouvre donc les vidéos (`updateVideoInsets()`, style.css). Le reste —
+   * une fenêtre, le menu ou un message posé sur le mur, un bouton de tuile
+   * affiché, une tuile trop petite, un autre onglet — les met en pause : ce qui
+   * suit les relance dès qu'elles sont de nouveau bien visibles, mais jamais un
+   * lecteur que l'utilisateur a mis en pause.
+   */
+
+  /** Écart maximal (ms) entre le moment où un lecteur cesse d'être bien visible
+   *  et sa mise en pause pour l'attribuer à Twitch, qui vérifie une fois par
+   *  seconde. */
+  const AUTO_PAUSE_WINDOW = 1800;
+  /** Délai (ms) avant chaque essai de reprise : Twitch doit d'abord constater
+   *  que le lecteur est de nouveau visible. */
+  const RESUME_DELAY = 1200;
+  const RESUME_MAX_ATTEMPTS = 5;
+
+  /**
+   * Suivi de chaque lecteur : conteneur observé, visibilité (`covered`),
+   * `blocked` (ne remplit plus les conditions de Twitch) et depuis quand, date
+   * de la dernière pause, et `autoPaused` si cette pause vient de Twitch.
+   * @type {Map<string, {player: object, container: HTMLElement, covered: boolean, blocked: boolean,
+   *   blockedAt: number, pausedAt: number, autoPaused: boolean, timer: number}>}
+   */
+  const playerWatches = new Map();
+
+  const playerVisibilityObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        const watch = findWatch(entry.target);
+        if (!watch) return;
+        // `isVisible` n'existe que dans les navigateurs basés sur Chromium, les
+        // seuls où Twitch détecte un recouvrement.
+        watch.covered = entry.isVisible === false || entry.intersectionRatio < 0.5;
+        updateWatch(watch);
+      });
+    },
+    { threshold: [0, 0.5, 1], trackVisibility: true, delay: 100 }
+  );
+
+  const playerSizeObserver = new ResizeObserver((entries) => {
+    entries.forEach((entry) => {
+      const watch = findWatch(entry.target);
+      if (watch) updateWatch(watch);
+    });
+  });
+
+  document.addEventListener("visibilitychange", () => playerWatches.forEach(updateWatch));
+
+  function findWatch(container) {
+    return Array.from(playerWatches.values()).find((watch) => watch.container === container);
+  }
+
+  function watchPlayer(channel, player, container) {
+    const watch = {
+      player,
+      container,
+      covered: false,
+      blocked: false,
+      blockedAt: -Infinity,
+      pausedAt: -Infinity,
+      autoPaused: false,
+      timer: 0,
+    };
+    playerWatches.set(channel, watch);
+    player.addEventListener(window.Twitch.Player.PAUSE, () => {
+      watch.pausedAt = performance.now();
+      updateWatch(watch);
+    });
+    player.addEventListener(window.Twitch.Player.PLAYING, () => {
+      watch.pausedAt = -Infinity;
+      watch.autoPaused = false;
+      clearTimeout(watch.timer);
+    });
+    playerVisibilityObserver.observe(container);
+    playerSizeObserver.observe(container);
+  }
+
+  function unwatchPlayer(channel) {
+    const watch = playerWatches.get(channel);
+    if (!watch) return;
+    clearTimeout(watch.timer);
+    playerVisibilityObserver.unobserve(watch.container);
+    playerSizeObserver.unobserve(watch.container);
+    playerWatches.delete(channel);
+  }
+
+  /**
+   * Met à jour l'état d'un lecteur suivi, et programme sa reprise si Twitch
+   * l'avait mis en pause et que plus rien ne s'y oppose.
+   */
+  function updateWatch(watch) {
+    const blocked =
+      document.hidden ||
+      watch.covered ||
+      watch.container.clientWidth < TWITCH_MIN_WIDTH ||
+      watch.container.clientHeight < TWITCH_MIN_HEIGHT;
+    if (blocked && !watch.blocked) watch.blockedAt = performance.now();
+    watch.blocked = blocked;
+    if (Math.abs(watch.pausedAt - watch.blockedAt) < AUTO_PAUSE_WINDOW) watch.autoPaused = true;
+
+    clearTimeout(watch.timer);
+    if (watch.autoPaused && !blocked) scheduleResume(watch, RESUME_MAX_ATTEMPTS);
+  }
+
+  function scheduleResume(watch, attempts) {
+    if (attempts === 0) return;
+    watch.timer = setTimeout(() => {
+      watch.player.play();
+      // L'évènement PLAYING annule l'essai suivant.
+      scheduleResume(watch, attempts - 1);
+    }, RESUME_DELAY);
   }
 
   /**
@@ -2803,16 +3030,14 @@
    * actuellement visibles, et recalcule la disposition (position et taille
    * de chaque tuile) via `applyGridLayout`.
    *
-   * Toutes les cartes — y compris celles des streams mis en avant — restent
-   * dans le MÊME conteneur (`#players-grid`) et gardent leur position dans
-   * le DOM dérivée de `state.entries`. Cet ordre ne décide plus de
-   * l'emplacement visuel d'une tuile (`applyGridLayout()` pose le rectangle
-   * de chacune explicitement, en `position: absolute`), mais il reste
-   * l'ordre de lecture et de tabulation au clavier — d'où le maintien de
-   * cet ordre dans le DOM. Il compte aussi ici : les cartes DOIVENT rester
-   * les premiers enfants du conteneur, dans l'ordre, pour que la recherche
-   * par index ci-dessous fonctionne (la zone ne contient plus d'autre
-   * enfant que les cartes).
+   * Toutes les cartes restent dans le MÊME conteneur (`#players-grid`), et une
+   * carte n'y est JAMAIS déplacée : `applyGridLayout()` pose le rectangle de
+   * chacune (`position: absolute`), l'ordre du DOM ne décide donc de rien à
+   * l'écran. Déplacer une iframe la recharge (`insertBefore()`) ou, même avec
+   * `moveBefore()`, la rend invisible un instant, ce qui suffit à Twitch pour
+   * mettre le lecteur en pause ("Lecture continue"). L'ordre de tabulation et
+   * de lecture suit l'ordre affiché grâce à `reading-order`, là où le
+   * navigateur le connaît (voir `applyGridLayout()`).
    */
   function renderPlayersGrid() {
     const visible = getVisibleChannels();
@@ -2835,13 +3060,10 @@
       let card = existingCards.get(channel);
       if (!card) {
         card = createPlayerCard(channel);
+        el.playersGrid.append(card);
       }
       updateFeatureButtonUI(card, channel);
 
-      const currentNodeAtIndex = el.playersGrid.children[index];
-      if (currentNodeAtIndex !== card) {
-        moveCardBefore(card, currentNodeAtIndex || null);
-      }
       // Le PREMIER stream mis en avant (state.featuredChannels[0], pas
       // n'importe lequel des deux) démarre avec le son : avec deux
       // streams mis en avant, laisser le son actif sur les DEUX serait
@@ -2882,11 +3104,18 @@
    * ensuite la zone : les en-têtes, les poignées de redimensionnement et le
    * bouton "Modèles de disposition" du menu apparaissent ou disparaissent,
    * sans changer la place ni la taille d'aucune tuile.
+   *
+   * Les boutons propres à ce mode sont à GAUCHE du menu, aligné à droite : les
+   * autres ne bougent pas. Si le menu défile (écran très étroit), on garde pour
+   * cela la même distance à sa fin.
    */
   function updateReorderModeUI() {
+    const menu = el.btnToggleReorder.parentElement;
+    const distanceToEnd = menu.scrollWidth - menu.clientWidth - menu.scrollLeft;
     el.playersGrid.classList.toggle("reorder-mode", state.reorderMode);
     el.btnToggleReorder.setAttribute("aria-pressed", String(state.reorderMode));
     renderPlayersGrid();
+    menu.scrollLeft = menu.scrollWidth - menu.clientWidth - distanceToEnd;
   }
 
   /* ==========================================================================
@@ -2955,11 +3184,8 @@
 
   /**
    * Déplace `sourceChannel` à la position de `targetChannel` dans
-   * `state.entries` et met à jour le DOM (déplacement de nœud, pas de
-   * recréation, pour ne pas recharger les iframes vidéo — sans même les
-   * interrompre là où `moveBefore()` existe, voir `moveCardBefore()`), puis
-   * recalcule la
-   * disposition : l'emplacement d'une tuile dépend de sa position dans
+   * `state.entries` (sans toucher au DOM, voir `renderPlayersGrid()` : aucune
+   * vidéo n'est interrompue), puis recalcule la disposition : l'emplacement d'une tuile dépend de sa position dans
    * l'ordre des chaînes visibles (les streams mis en avant mis à part, voir
    * `applyGridLayout()`), donc les deux chaînes échangent leurs
    * emplacements. Les TAILLES, elles, restent celles des emplacements
@@ -2977,53 +3203,14 @@
     const [moved] = state.entries.splice(fromIndex, 1);
     state.entries.splice(toIndex, 0, moved);
 
-    const sourceCard = el.playersGrid.querySelector(
-      `.player-card[data-channel="${CSS.escape(sourceChannel)}"]`
-    );
-    const targetCard = el.playersGrid.querySelector(
-      `.player-card[data-channel="${CSS.escape(targetChannel)}"]`
-    );
-    if (sourceCard && targetCard) {
-      moveCardBefore(sourceCard, fromIndex < toIndex ? targetCard.nextSibling : targetCard);
-    }
-
     applyGridLayout();
     writeChannelsToHash();
     persistState();
   }
 
   /**
-   * Déplace une carte de lecteur dans `#players-grid`, juste avant
-   * `reference` (`null` : à la fin), SANS recharger sa vidéo quand le
-   * navigateur le permet.
-   *
-   * Pourquoi : retirer une `<iframe>` du document puis la réinsérer — ce que
-   * fait `insertBefore()` pour déplacer un nœud déjà présent — la RECHARGE
-   * entièrement (le flux Twitch redémarre, publicité comprise, et repart avec
-   * son réglage de son d'origine). `moveBefore()` (Chrome et Edge 133+, et les
-   * navigateurs qui l'ont adopté depuis) déplace le nœud en conservant son
-   * état : la vidéo continue sans interruption. Ailleurs, on retombe sur
-   * `insertBefore()`, le comportement historique. Une carte qui vient d'être
-   * créée (pas encore dans le document) passe aussi par `insertBefore()` :
-   * `moveBefore()` n'accepte que des nœuds déjà en place.
-   * @param {HTMLElement} card
-   * @param {Node|null} reference
-   */
-  function moveCardBefore(card, reference) {
-    if (card.isConnected && typeof el.playersGrid.moveBefore === "function") {
-      try {
-        el.playersGrid.moveBefore(card, reference);
-        return;
-      } catch (err) {
-        // Déplacement conservateur refusé : repli classique ci-dessous.
-      }
-    }
-    el.playersGrid.insertBefore(card, reference);
-  }
-
-  /**
    * ÉCHANGE les places de deux chaînes dans l'ordre d'affichage
-   * (`state.entries`) et dans le DOM : chacune prend exactement la position
+   * (`state.entries`) : chacune prend exactement la position
    * de l'autre, les autres chaînes ne bougent pas — contrairement à
    * `reorderChannels()`, qui insère la chaîne déplacée et décale celles qui
    * sont entre les deux. Les tailles appartenant aux EMPLACEMENTS (section 5),
@@ -3039,21 +3226,6 @@
     if (indexA === -1 || indexB === -1 || indexA === indexB) return;
 
     [state.entries[indexA], state.entries[indexB]] = [state.entries[indexB], state.entries[indexA]];
-
-    const cardA = el.playersGrid.querySelector(`.player-card[data-channel="${CSS.escape(channelA)}"]`);
-    const cardB = el.playersGrid.querySelector(`.player-card[data-channel="${CSS.escape(channelB)}"]`);
-    if (cardA && cardB) {
-      const afterA = cardA.nextSibling;
-      if (afterA === cardB) {
-        // Cartes voisines (A puis B) : il suffit de passer B devant A.
-        moveCardBefore(cardB, cardA);
-      } else {
-        // A va juste avant B, puis B prend l'ancienne place de A, repérée par
-        // l'ancien voisin suivant de A (qui, lui, n'a pas bougé).
-        moveCardBefore(cardA, cardB);
-        moveCardBefore(cardB, afterA);
-      }
-    }
 
     applyGridLayout();
     writeChannelsToHash();
@@ -3227,6 +3399,28 @@
 
     el.chatKeepLoaded.disabled = !state.chatChannel;
     el.chatKeepLoaded.checked = state.keptChats.includes(state.chatChannel);
+  }
+
+  /**
+   * Bouton "Synchroniser les chats" enfoncé : affiche le chat du stream
+   * PRINCIPAL (couronne, emplacement 0). Appelée à chaque calcul de la
+   * disposition (`applyGridLayout()`), donc dès que le principal change. Avec
+   * deux streams mis en avant, c'est le premier, celui qui a le son.
+   * @param {string} main le stream principal
+   */
+  function syncChatToMain(main) {
+    if (!state.chatSync || state.chatChannel === main) return;
+    state.chatChannel = main;
+    el.chatSelect.value = main;
+    renderChatOnly();
+    persistState();
+  }
+
+  function setChatSync(enabled) {
+    state.chatSync = enabled;
+    el.btnChatSync.setAttribute("aria-pressed", String(enabled));
+    persistState();
+    applyGridLayout();
   }
 
   /**
@@ -5678,7 +5872,12 @@
     el.playersGrid.addEventListener("keydown", onGripKeyDown);
     el.btnResetLayout.addEventListener("click", resetManualLayout);
 
+    el.btnChatSync.addEventListener("click", () => setChatSync(!state.chatSync));
+
     el.chatSelect.addEventListener("change", (event) => {
+      // Choisir un chat à la main arrête la synchronisation, qui ramènerait
+      // sinon aussitôt celui du stream principal.
+      if (state.chatSync) setChatSync(false);
       state.chatChannel = event.target.value;
       persistState();
       renderChatOnly();
@@ -5800,6 +5999,7 @@
     applyTheme();
     applyHeaderAutoHide();
     updateChatPanelVisibility();
+    el.btnChatSync.setAttribute("aria-pressed", String(state.chatSync));
     updateReorderModeUI(); // applique aussi renderPlayersGrid() + applyGridLayout()
     renderChatSelect();
     renderChatOnly();

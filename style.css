@@ -57,6 +57,16 @@ html[data-theme="light"] {
 }
 
 /* Reset minimal */
+/* `--card-*` : bandes réservées autour de la vidéo d'une tuile à ses commandes
+   (barre et poignées du mode Réorganiser ; boutons du coin sur écran tactile), pour que rien ne
+   recouvre le lecteur Twitch. À garder en phase avec les constantes CARD_*
+   d'app.js (updateVideoInsets()). */
+:root {
+  --card-tools: 36px;
+  --card-header: 34px;
+  --card-grip: 20px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -239,7 +249,7 @@ html[data-theme="light"] .brand-logo--light {
   border-color: var(--twitch-purple);
 }
 
-/* Bouton icône seule (ajout « + », bascule de thème, aide, lien GitHub) :
+/* Bouton icône seule (ajout « + », Réorganiser, chat, bascule de thème, aide, lien GitHub) :
    carré, icône centrée */
 .menu-btn--icon {
   padding: 8px;
@@ -264,12 +274,29 @@ html[data-theme="light"] .brand-logo--light {
   color: var(--text-primary);
 }
 
-/* Icône « + » du bouton d'ajout de stream (#btn-add) : même taille et même
-   couleur que celles de la bascule de thème et du bouton d'aide. */
-.add-icon {
+/* Icônes des boutons d'ajout de stream (« + »), Réorganiser et chat : même
+   taille et même couleur que celles de la bascule de thème et du bouton d'aide. */
+.add-icon,
+.reorder-icon,
+.chat-icon {
   width: 18px;
   height: 18px;
   color: var(--text-primary);
+}
+
+/* Bulle du chat : barrée quand le chat est affiché (un clic le masque), et alors
+   sans ses lignes de texte, illisibles sous la barre ; normale quand il est masqué. */
+#btn-toggle-chat[aria-pressed="false"] .chat-icon-slash,
+#btn-toggle-chat[aria-pressed="true"] .chat-icon-text {
+  display: none;
+}
+
+/* "Réinitialiser la vue" : son icône ne remplace son libellé que sur un écran
+   étroit (bloc ≤ 800 px, en fin de fichier). */
+.reset-icon {
+  display: none;
+  width: 18px;
+  height: 18px;
 }
 
 /* Lien GitHub (#github-link, tout à droite du menu) : c'est un <a> habillé
@@ -331,6 +358,8 @@ html[data-theme="light"] .theme-icon--sun {
    l'écran (`translateY(-100%)`). Il redescend PAR-DESSUS les vidéos :
     - au survol. Les iframes Twitch captent la souris, la page ne verrait donc
       jamais le curseur arriver en haut de l'écran : le pseudo-élément ::after,
+      en `opacity: 0` (sinon il compterait comme recouvrant les vidéos du haut,
+      que Twitch mettrait en pause, voir "Lecture continue" dans app.js),
       une bande transparente de 6px accrochée SOUS l'en-tête (donc en haut de
       l'écran quand il est remonté), est posé au-dessus d'elles et fait partie
       de l'en-tête — le survoler, c'est survoler l'en-tête ;
@@ -366,6 +395,7 @@ html[data-theme="light"] .theme-icon--sun {
     left: 0;
     right: 0;
     height: 6px;
+    opacity: 0;
   }
 
   html[data-header-autohide] .app-header:hover,
@@ -424,6 +454,9 @@ html[data-theme="light"] .theme-icon--sun {
   overflow: hidden;
   min-width: 0;
   min-height: 0;
+  /* Tabulation et lecture dans l'ordre des streams (`reading-order`, posé par
+     applyGridLayout()) et non dans celui du DOM, qui ne change jamais. */
+  reading-flow: source-order;
 }
 
 /*
@@ -450,22 +483,28 @@ html[data-theme="light"] .theme-icon--sun {
 }
 
 /* Retour visuel pendant le glisser-déposer */
+/* Pas d'`opacity` sur la carte : un lecteur semi-transparent est mis en pause
+   par Twitch. */
 .player-card.dragging {
-  opacity: 0.35;
   outline: 2px dashed var(--twitch-purple);
+}
+
+.player-card.dragging .player-card-header {
+  opacity: 0.35;
 }
 
 .player-card.drag-over {
   outline: 2px solid var(--twitch-purple-light);
 }
 
-/* En-tête en overlay : masqué par défaut, affiché uniquement en mode
-   Réorganiser (voir .players-grid.reorder-mode plus bas). */
+/* En-tête, AU-DESSUS de la vidéo (pas dessus) : masqué par défaut, affiché
+   uniquement en mode Réorganiser (voir .players-grid.reorder-mode plus bas). */
 .player-card-header {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
+  height: var(--card-header);
   z-index: 2;
   display: none;
   align-items: center;
@@ -512,6 +551,9 @@ html[data-theme="light"] .theme-icon--sun {
   inset: 0;
   z-index: 1;
   display: none;
+  /* Rien n'y est dessiné. Déclaré en `opacity: 0`, sinon le navigateur compte
+     ce `<div>` comme recouvrant la vidéo, que Twitch met alors en pause. */
+  opacity: 0;
   cursor: grab;
 }
 
@@ -682,31 +724,49 @@ html[data-theme="light"] .player-card-main-icon {
    En mode Réorganiser, la rangée est masquée : les mêmes commandes sont dans
    la barre d'en-tête de la tuile (.player-card-header-btn, plus haut).
 
-   Ces pastilles n'apparaissent qu'AU SURVOL DE LEUR TUILE, pour ne rien
-   laisser par-dessus la vidéo le reste du temps : chaque tuile montre les
-   siennes quand le pointeur passe dessus, vidéo comprise. Le lecteur Twitch
-   est une iframe d'un autre site ; le navigateur considère néanmoins la
-   tuile qui la contient comme survolée (`:hover`). Deux exceptions les
+   Ces pastilles n'apparaissent que lorsque la souris va dans ce COIN de la
+   tuile, pas sur toute la tuile : posées sur la vidéo, elles la font mettre en
+   pause par Twitch en moins d'une demi-seconde ("Lecture continue", app.js), et
+   promener la souris sur un stream suffirait à le couper. La vidéo reprend
+   quand la souris quitte le coin, ou n'y bouge plus depuis 2 s (classe
+   `is-active`, attachToolsVisibility() dans app.js). Deux exceptions les
    laissent visibles sans survol :
     - au clavier, les boutons restent dans l'ordre de tabulation, et toute la
-      rangée apparaît dès que l'un d'eux a le focus (`:focus-within` sur la
+      rangée apparaît dès que l'un d'eux a le focus (`:focus-visible` dans la
       RANGÉE, pas sur la tuile : la tuile "contient le focus" aussi quand on
       a cliqué dans la vidéo, et la rangée resterait alors affichée) ;
     - sur un écran sans survol (tactile : `@media (hover: none)`), elles
       restent affichées, sans quoi elles seraient inaccessibles.
    ========================================================================== */
 
-/* La rangée : `z-index: 2`, au-dessus de la vidéo. Elle-même ne capte aucun
-   clic (`pointer-events: none`) : l'écart entre deux pastilles laisse passer
-   les clics vers le lecteur. */
+/* La rangée : `z-index: 2`, au-dessus de la vidéo. Sa marge intérieure est la zone
+   sensible du coin : y entrer affiche les pastilles. `opacity: 0` au repos, et
+   pas seulement des pastilles invisibles : même vide, la rangée compterait sinon
+   comme recouvrant la vidéo, que Twitch mettrait en pause. */
 .player-card-tools {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 0;
+  right: 0;
   z-index: 2;
   display: flex;
   gap: 6px;
+  padding: 8px 8px 20px 24px;
+  opacity: 0;
+}
+
+/* Invisibles, les boutons ne se cliquent pas : toucher le coin les affiche. */
+.player-card-tools > * {
   pointer-events: none;
+}
+
+.player-card-tools.is-active,
+.player-card-tools:has(:focus-visible) {
+  opacity: 1;
+}
+
+.player-card-tools.is-active > *,
+.player-card-tools:has(:focus-visible) > * {
+  pointer-events: auto;
 }
 
 .players-grid.reorder-mode .player-card-tools {
@@ -714,9 +774,8 @@ html[data-theme="light"] .player-card-main-icon {
 }
 
 /* Pastille ronde commune. Masquée par défaut (`display: none`, voir plus bas
-   qui s'affiche où) ; une fois affichée, encore invisible et transparente aux
-   clics (`pointer-events: none` : un clic à son emplacement va au lecteur)
-   tant que la tuile n'est pas survolée. */
+   qui s'affiche où) ; une fois affichée, encore invisible tant que le coin n'est
+   pas survolé (la rangée est alors en `opacity: 0`). */
 .player-card-tool,
 .player-card-main-floating {
   display: none;
@@ -726,9 +785,6 @@ html[data-theme="light"] .player-card-main-icon {
   height: 32px;
   padding: 0;
   border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease;
 }
 
 /* Qui s'affiche où : "Recharger" partout ; la couronne pleine sur la
@@ -743,31 +799,32 @@ html[data-theme="light"] .player-card-main-icon {
   display: flex;
 }
 
-/* Tuile survolée, ou un bouton de la rangée au focus clavier : les pastilles
-   apparaissent (la couronne pleine en entier, les boutons discrets, voir plus
-   bas). */
-.player-card:hover .player-card-main-floating,
-.player-card-tools:focus-within .player-card-main-floating {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.player-card:hover .player-card-tool,
-.player-card-tools:focus-within .player-card-tool {
-  opacity: 0.7;
-  pointer-events: auto;
-}
-
-/* Écran sans survol (tactile) : toujours affichées. */
+/* Écran sans survol (tactile) : toujours affichées, donc À CÔTÉ de la vidéo, dans
+   une bande noire (côté choisi par updateVideoInsets(), app.js) : posées dessus,
+   elles empêcheraient Twitch de la lancer. */
 @media (hover: none) {
-  .player-card-main-floating {
+  .player-card {
+    background: #000;
+  }
+
+  .player-card-tools {
+    top: 2px;
+    right: 2px;
+    gap: 4px;
+    padding: 0;
     opacity: 1;
+  }
+
+  .player-card-tools > * {
     pointer-events: auto;
   }
 
-  .player-card-tool {
-    opacity: 0.7;
-    pointer-events: auto;
+  .player-card.tools-right .player-card-tools {
+    flex-direction: column-reverse;
+  }
+
+  .player-card.tools-none .player-card-tools {
+    display: none;
   }
 }
 
@@ -785,10 +842,10 @@ html[data-theme="light"] .player-card-main-icon {
 }
 
 /* Les boutons ("Recharger", "Mettre en principal") : discrets (opacité 0,7)
-   quand la tuile est survolée, pleins au survol du bouton lui-même ou au
-   focus clavier. Sélecteurs à trois classes, placés après : ils doivent
-   l'emporter sur `.player-card:hover .player-card-tool` ci-dessus. */
+   quand le coin est survolé, pleins au survol du bouton lui-même ou au
+   focus clavier. */
 .player-card-tool {
+  opacity: 0.7;
   border: 1px solid var(--border-subtle);
   background: var(--bg-overlay);
   color: var(--text-primary);
@@ -812,11 +869,31 @@ html[data-theme="light"] .player-card-main-icon {
   outline-offset: 1px;
 }
 
-/* La vidéo remplit systématiquement toute la tuile (l'en-tête n'est qu'un
-   overlay par dessus, il ne réserve plus d'espace en layout). */
+/* La vidéo remplit toute la tuile. Au repos, RIEN ne doit la recouvrir, même un
+   élément transparent : Twitch la mettrait en pause ("Lecture continue",
+   app.js). */
 .player-card-video {
   position: absolute;
   inset: 0;
+}
+
+@media (hover: none) {
+  .player-card.tools-top:not(.tools-none) .player-card-video {
+    top: var(--card-tools);
+  }
+
+  .player-card.tools-right:not(.tools-none) .player-card-video {
+    right: var(--card-tools);
+  }
+}
+
+/* Mode Réorganiser : sous la barre, et à l'écart des poignées du bas. */
+.players-grid.reorder-mode .player-card.player-card.player-card .player-card-video {
+  inset: var(--card-header) 0 var(--card-grip);
+}
+
+.players-grid.reorder-mode .player-card.grips-sides.grips-sides.grips-sides .player-card-video {
+  inset: var(--card-header) var(--card-grip) 0;
 }
 
 .player-card-video iframe {
@@ -981,10 +1058,35 @@ html[data-theme="light"] .player-card-main-icon {
 
 .chat-panel-header {
   display: flex;
+  flex-wrap: wrap; /* le bouton "Synchroniser les chats" a sa propre ligne */
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+/* "Synchroniser les chats", sur toute la largeur au-dessus de la liste. Violet
+   plein tant que la synchronisation est active. */
+.chat-sync {
+  flex: 1 0 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.chat-sync[aria-pressed="true"] {
+  background: var(--twitch-purple);
+  border-color: var(--twitch-purple);
+  color: #fff;
+}
+
+.chat-sync-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .chat-panel-label {
@@ -2124,10 +2226,10 @@ html[data-theme="light"] .help-link {
   }
 
   /*
-   * En-tête sur petit écran : le menu (jusqu'à 9 éléments en mode
-   * Réorganiser : +, Réorganiser, Réinitialiser la vue, Modèles de
-   * disposition, chat, aide, langue, thème et lien GitHub) plus le logo ne
-   * tiennent pas toujours sur une ligne. Plutôt
+   * En-tête sur petit écran : le menu (jusqu'à 10 éléments en mode
+   * Réorganiser : Réinitialiser la vue, Modèles de disposition, +,
+   * Réorganiser, chat, aide, langue, thème, masquage de la barre et lien
+   * GitHub) plus le logo ne tiennent pas toujours sur une ligne. Plutôt
    * que de faire déborder la page, le logo garde sa taille (`flex-shrink:
    * 0`) et c'est le MENU qui rétrécit et défile horizontalement au doigt
    * (`min-width: 0` l'autorise à devenir plus étroit que son contenu ;
@@ -2155,31 +2257,33 @@ html[data-theme="light"] .help-link {
   .app-menu::-webkit-scrollbar {
     display: none;
   }
+
+  /* "Réinitialiser la vue" devient une icône, pour tenir à gauche des autres. */
+  .reset-label {
+    display: none;
+  }
+
+  .reset-icon {
+    display: block;
+  }
+
+  .menu-btn--reset {
+    padding: 8px;
+  }
 }
 
 /*
  * Écran étroit (téléphone, petite fenêtre) : le menu devient COMPACT pour que
  * ses sept éléments (+, Réorganiser, chat, aide, langue, thème et lien GitHub)
  * tiennent tous sans avoir à faire défiler le menu.
- *  - « Afficher/Masquer le chat » se réduit à « Chat » (voir #btn-toggle-chat
- *    dans index.html) ; `capitalize` remet la majuscule au mot restant ("chat"
- *    est écrit en minuscule dans le HTML, pour la version longue) ;
- *  - l'écart entre deux éléments passe de 8 à 3px, les boutons d'icône de 36 à
- *    32px (largement au-dessus des 24px minimum recommandés pour une cible
- *    tactile, WCAG 2.2) et les boutons à texte sont plus serrés.
+ * L'écart entre deux éléments passe de 8 à 3px, les boutons d'icône de 36 à
+ * 32px (largement au-dessus des 24px minimum recommandés pour une cible
+ * tactile, WCAG 2.2) et les boutons à texte (mode Réorganiser) sont plus serrés.
  * Le seuil (600px) est un peu plus large que celui du bloc suivant, pour garder
  * le nom "StreamWall" visible entre 521 et 600px : sans compaction, le menu
  * débordait de la largeur des écrans de moins de ~600px.
  */
 @media (max-width: 600px) {
-  .menu-btn-extra {
-    display: none;
-  }
-
-  #btn-toggle-chat {
-    text-transform: capitalize;
-  }
-
   .app-menu {
     gap: 3px;
   }
@@ -2193,6 +2297,10 @@ html[data-theme="light"] .help-link {
   .menu-btn:not(.menu-btn--icon) {
     padding: 8px 7px;
     font-size: 12px;
+  }
+
+  .menu-btn.menu-btn--reset {
+    padding: 6px;
   }
 }
 
@@ -2208,6 +2316,16 @@ html[data-theme="light"] .help-link {
 @media (max-width: 520px) {
   .brand-name {
     display: none;
+  }
+
+  /* En mode Réorganiser, le logo laisse sa place aux deux boutons de ce mode,
+     qui apparaissent à gauche du menu : les autres boutons ne bougent pas. */
+  .app-header:has(#btn-reset-layout:not([hidden])) .brand {
+    display: none;
+  }
+
+  .app-menu {
+    margin-left: auto;
   }
 
   .app-header {

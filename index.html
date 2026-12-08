@@ -201,8 +201,8 @@
       point d'entrée est le bouton "Ajouter des streams" de l'état vide (voir
       #btn-empty-add) quand aucun stream n'est configuré. Il n'y a plus de
       tuile "+" dans la zone des lecteurs, ni de bouton "Changer les streams"
-      dédié. Le menu contient donc, dans l'ordre : "+", "Réorganiser" (et, dans
-      ce mode, "Réinitialiser la vue"), le chat, le bouton d'aide « i », le
+      dédié. Le menu contient donc, dans l'ordre : (en mode Réorganiser seulement,
+      "Réinitialiser la vue" et "Modèles de disposition"), "+", "Réorganiser", le chat, le bouton d'aide « i », le
       bouton de langue « EN » / « FR », la bascule thème sombre/clair, le
       masquage automatique de l'en-tête (pour le plein écran F11) et, tout à
       droite, le lien GitHub.
@@ -220,33 +220,26 @@
     -->
     <nav class="app-menu" aria-label="Menu principal" data-i18n-attr="aria-label:menu.aria">
       <!--
-        Bouton « + » : ouvre la fenêtre "Changer les streams" (voir openModal()
-        dans app.js), dans les deux modes. Icône seule, comme le bouton d'aide
-        et la bascule de thème plus bas : `aria-label` donne son nom aux
-        lecteurs d'écran, `title` l'infobulle à la souris. `aria-haspopup`
-        annonce qu'il ouvre une boîte de dialogue.
-      -->
-      <button id="btn-add" class="menu-btn menu-btn--icon" type="button"
-        aria-label="Ajouter un stream (ouvre la fenêtre Changer les streams)" title="Ajouter un stream"
-        data-i18n-attr="aria-label:menu.add.label;title:menu.add.title"
-        aria-haspopup="dialog">
-        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" />
-        </svg>
-      </button>
-      <button id="btn-toggle-reorder" class="menu-btn" type="button" aria-pressed="false"
-        data-i18n="menu.reorder">Réorganiser</button>
-      <!--
         "Réinitialiser la vue" : remet la taille de tous les streams à sa
         valeur par défaut (voir resetManualLayout() dans app.js). Comme le
         redimensionnement lui-même, il n'existe qu'en mode Réorganiser :
         app.js le masque (`hidden`) hors de ce mode, et le désactive tant
         que les tailles n'ont pas été ajustées à la main pour la
         combinaison de streams affichée (rien à réinitialiser).
+        Ce bouton et le suivant sont les PREMIERS du menu, aligné à droite :
+        ils apparaissent à gauche des autres, qui ne bougent pas. Sur un écran
+        étroit (≤ 800 px, voir style.css), une icône remplace son libellé.
       -->
-      <button id="btn-reset-layout" class="menu-btn" type="button" hidden disabled
-        title="Remet la taille de tous les streams à sa valeur par défaut"
-        data-i18n="menu.reset" data-i18n-attr="title:menu.reset.title">Réinitialiser la vue</button>
+      <button id="btn-reset-layout" class="menu-btn menu-btn--reset" type="button" hidden disabled
+        aria-label="Réinitialiser la vue" title="Remet la taille de tous les streams à sa valeur par défaut"
+        data-i18n-attr="aria-label:menu.reset;title:menu.reset.title">
+        <svg class="reset-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span class="reset-label" data-i18n="menu.reset">Réinitialiser la vue</span>
+      </button>
       <!--
         "Modèles de disposition" : comme "Réinitialiser la vue", il n'existe
         qu'en mode Réorganiser (et avec au moins un stream) ; app.js le masque
@@ -274,6 +267,30 @@
         </svg>
       </button>
       <!--
+        Bouton « + » : ouvre la fenêtre "Changer les streams" (voir openModal()
+        dans app.js), dans les deux modes. Icône seule, comme le bouton d'aide
+        et la bascule de thème plus bas : `aria-label` donne son nom aux
+        lecteurs d'écran, `title` l'infobulle à la souris. `aria-haspopup`
+        annonce qu'il ouvre une boîte de dialogue.
+      -->
+      <button id="btn-add" class="menu-btn menu-btn--icon" type="button"
+        aria-label="Ajouter un stream (ouvre la fenêtre Changer les streams)" title="Ajouter un stream"
+        data-i18n-attr="aria-label:menu.add.label;title:menu.add.title"
+        aria-haspopup="dialog">
+        <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" />
+        </svg>
+      </button>
+      <!-- Mode Réorganiser : icône seule (flèches dans les quatre directions). -->
+      <button id="btn-toggle-reorder" class="menu-btn menu-btn--icon" type="button" aria-pressed="false"
+        aria-label="Réorganiser" title="Réorganiser" data-i18n-attr="aria-label:menu.reorder;title:menu.reorder">
+        <svg class="reorder-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v18M3 12h18" />
+          <path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+        </svg>
+      </button>
+      <!--
         `aria-pressed="false"` par défaut : le chat est masqué au premier
         chargement (voir `state.chatVisible` dans app.js). Cet attribut
         n'a de toute façon qu'une valeur de départ : `app.js` le remet à
@@ -282,19 +299,26 @@
         récurrent.
       -->
       <!--
-        Libellé en deux parties : sur écran étroit (≤ 600 px, voir
-        style.css) la partie `.menu-btn-extra` est masquée et le bouton se
-        réduit à « Chat », pour que TOUS les boutons du menu (dont le bouton
-        d'aide « i » ajouté après lui) tiennent dans la largeur d'un
-        téléphone sans faire défiler le menu. `aria-label` garde le nom
-        complet pour les lecteurs d'écran, quelle que soit la partie
-        affichée. Les deux parties sont traduites séparément (clés
-        "menu.chat.extra" et "menu.chat.word" d'i18n.js) : en anglais, « Show/Hide »
-        puis « chat ».
+        Afficher/masquer le chat : icône seule, une bulle BARRÉE tant que le
+        chat est affiché (un clic le masque). Tout est dans le SVG ; style.css retire la barre
+        (.chat-icon-slash) selon `aria-pressed`. Le masque découpe un liseré
+        dans la bulle autour de la barre, pour qu'elle reste lisible.
       -->
-      <button id="btn-toggle-chat" class="menu-btn" type="button" aria-pressed="false"
-        aria-label="Afficher/Masquer le chat" data-i18n-attr="aria-label:menu.chat.label">
-        <span class="menu-btn-extra" data-i18n="menu.chat.extra">Afficher/Masquer le </span><span data-i18n="menu.chat.word">chat</span>
+      <button id="btn-toggle-chat" class="menu-btn menu-btn--icon" type="button" aria-pressed="false"
+        aria-label="Afficher/Masquer le chat" title="Afficher/Masquer le chat"
+        data-i18n-attr="aria-label:menu.chat.label;title:menu.chat.label">
+        <svg class="chat-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <mask id="chat-icon-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+            <rect width="24" height="24" fill="#fff" stroke="none" />
+            <path class="chat-icon-slash" d="M2.5 2.5l19 19" stroke="#000" stroke-width="6" />
+          </mask>
+          <g mask="url(#chat-icon-mask)">
+            <path d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v8a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 4v-4h-2A2.5 2.5 0 0 1 3 14.5v-8A2.5 2.5 0 0 1 5.5 4z" />
+            <path class="chat-icon-text" d="M8 9h8M8 12.5h5" />
+          </g>
+          <path class="chat-icon-slash" d="M2.5 2.5l19 19" />
+        </svg>
       </button>
       <!--
         Bouton d'aide (icône "i" dans un cercle) : ouvre la fenêtre #help-overlay
@@ -538,6 +562,22 @@
     -->
     <aside id="chat-panel" class="chat-panel" hidden>
       <div class="chat-panel-header">
+        <!--
+          "Synchroniser les chats" (actif par défaut) : tant qu'il est enfoncé, le chat affiché
+          est celui du stream principal (couronne), et le suit quand on en
+          change. Choisir un autre chat dans la liste l'arrête. Voir
+          syncChatToMain() dans app.js.
+        -->
+        <button id="btn-chat-sync" class="menu-btn chat-sync" type="button" aria-pressed="true"
+          title="Affiche le chat du stream principal (couronne), et le suit quand vous en changez."
+          data-i18n-attr="title:chat.sync.title">
+          <svg class="chat-sync-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5" />
+            <path d="M20 16H5M8.5 12.5L5 16l3.5 3.5" />
+          </svg>
+          <span data-i18n="chat.sync.label">Synchroniser les chats</span>
+        </button>
         <label for="chat-channel-select" class="chat-panel-label" data-i18n="chat.label">Chat de :</label>
         <select id="chat-channel-select" class="chat-select"></select>
         <!--
@@ -673,7 +713,7 @@
         dont une vignette est la PRINCIPALE. Appliquer un modèle (clic sur son
         nom) répartit les streams affichés sur ses vignettes — le principal dans
         la principale — et désactive ceux en trop. Rien de plus : le bouton
-        "Mettre en principal" (couronne en haut à droite d'une tuile, au survol)
+        "Mettre en principal" (couronne dans le coin en haut à droite d'une tuile)
         existe avec ou sans modèle (section 6 d'app.js, promoteToMain()). Voir la
         fin de la section 11 d'app.js (dispatchOnTemplate()) et les sections 18
         et 19 de documentation.md. Sauvegardés en localStorage (STORAGE_KEY_TEMPLATES) ;
@@ -686,7 +726,7 @@
         "Enregistrer le modèle" (voir startTemplateCreation()).
       -->
       <div id="modal-panel-templates" class="modal-tab-panel" role="tabpanel" aria-labelledby="modal-tab-templates" hidden>
-        <p class="modal-help" data-i18n="modal.templates.help">Un modèle ne retient que la forme des tuiles, avec une vignette principale. Appliqué, il répartit vos streams sur ses vignettes — le stream principal dans la principale — et désactive ceux en trop. La couronne qui apparaît en haut à droite d'une tuile survolée la bascule ensuite en principal, sans changer la disposition.</p>
+        <p class="modal-help" data-i18n="modal.templates.help">Un modèle ne retient que la forme des tuiles, avec une vignette principale. Appliqué, il répartit vos streams sur ses vignettes — le stream principal dans la principale — et désactive ceux en trop. La couronne, dans le coin en haut à droite d'une tuile, la bascule ensuite en principal, sans changer la disposition.</p>
         <ul id="modal-templates-list" class="modal-presets-list modal-templates-list">
           <!-- Rempli dynamiquement par app.js (renderTemplatesList()) : chaque
                ligne a la vignette du modèle (la principale en violet), son nom
@@ -799,7 +839,7 @@
                   referme la fenêtre.</li>
               </ol>
               <p>
-                Le bouton <strong>Réorganiser</strong>, à côté, sert ensuite à changer les streams de place, les
+                Le bouton <strong>Réorganiser</strong> (quatre flèches), à côté, sert ensuite à changer les streams de place, les
                 mettre en avant, les retirer ou les agrandir — et à enregistrer la disposition obtenue comme
                 <button type="button" class="help-link" data-help-target="help-templates">modèle de disposition</button>.
               </p>
@@ -824,7 +864,7 @@
                   closes the window.</li>
               </ol>
               <p>
-                The <strong>Rearrange</strong> button, next to it, is then used to move streams around,
+                The <strong>Rearrange</strong> button (four arrows), next to it, is then used to move streams around,
                 feature them, remove them or enlarge them — and to save the resulting layout as a
                 <button type="button" class="help-link" data-help-target="help-templates">layout template</button>.
               </p>
@@ -835,7 +875,7 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-menu-title">
               <h3 id="help-menu-title">Le menu du haut</h3>
               <figure class="help-figure">
-                <img src="assets/help/help-header.png?v=1.3.1" width="1520" height="192" loading="lazy" decoding="async"
+                <img src="assets/help/help-header.png?v=1.3.3" width="1520" height="192" loading="lazy" decoding="async"
                   alt="Capture de l'en-tête : le logo StreamWall à gauche, puis les boutons Plus, Réorganiser, Afficher/Masquer le chat, Aide, le bouton de langue, la bascule de thème, le bouton de masquage de la barre et le logo GitHub, numérotés de 1 à 8." />
               </figure>
               <ol class="help-legend">
@@ -843,12 +883,12 @@
                   gérer ceux que vous avez déjà (voir
                   <button type="button" class="help-link" data-help-target="help-add">Ajouter des streams</button>).
                   Il est <strong>toujours affiché</strong>, mode Réorganiser ou non.</li>
-                <li><strong>Réorganiser</strong> : active le mode qui permet de changer de place, mettre en avant, retirer ou agrandir des streams (voir
+                <li><strong>Réorganiser</strong> (quatre flèches) : active le mode qui permet de changer de place, mettre en avant, retirer ou agrandir des streams (voir
                   <button type="button" class="help-link" data-help-target="help-reorder">Mode Réorganiser</button>).
-                  Tant qu'il est actif, deux boutons apparaissent à côté : <strong>Réinitialiser la vue</strong> et
+                  Tant qu'il est actif, deux boutons apparaissent à gauche du « + » : <strong>Réinitialiser la vue</strong> et
                   <strong>Modèles de disposition</strong>, qui ouvre le panneau des modèles (voir
                   <button type="button" class="help-link" data-help-target="help-templates">Modèles de disposition</button>).</li>
-                <li><strong>Afficher/Masquer le chat</strong> : ouvre ou ferme le panneau de discussion
+                <li><strong>Afficher/Masquer le chat</strong> (bulle, barrée quand le chat est affiché) : ouvre ou ferme le panneau de discussion
                   (voir <button type="button" class="help-link" data-help-target="help-chat">Le chat</button>).</li>
                 <li><strong>Aide</strong> (le bouton « i ») : ouvre cette fenêtre.</li>
                 <li><strong>EN / FR</strong> : change la langue du site (français ou anglais). Le bouton montre la langue
@@ -865,13 +905,15 @@
                   onglet — votre mur de streams n'est pas quitté.</li>
               </ol>
               <p class="help-note">
-                Sur un petit écran, le menu défile horizontalement si tous les boutons ne tiennent pas.
+                Laissez la souris sur une icône pour lire son nom. Sur un petit écran, « Réinitialiser la vue » devient
+                une icône (flèche qui tourne vers la gauche), et sur un téléphone le logo s'efface en mode Réorganiser
+                pour lui laisser la place. Sur un écran très étroit, le menu défile horizontalement.
               </p>
             </section>
             <section class="help-lang" lang="en" aria-labelledby="help-menu-title-en">
               <h3 id="help-menu-title-en">The top menu</h3>
               <figure class="help-figure">
-                <img src="assets/help/en/help-header.png?v=1.3.1" width="1520" height="192" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-header.png?v=1.3.3" width="1520" height="192" loading="lazy" decoding="async"
                   alt="Screenshot of the header: the StreamWall logo on the left, then the Plus, Rearrange, Show/Hide chat and Help buttons, the language button, the theme switch, the bar-hiding button and the GitHub logo, numbered 1 to 8." />
               </figure>
               <ol class="help-legend">
@@ -879,12 +921,12 @@
                   manage the ones you already have (see
                   <button type="button" class="help-link" data-help-target="help-add">Adding streams</button>).
                   It is <strong>always displayed</strong>, in Rearrange mode or not.</li>
-                <li><strong>Rearrange</strong>: turns on the mode that lets you move, feature, remove or enlarge streams (see
+                <li><strong>Rearrange</strong> (four arrows): turns on the mode that lets you move, feature, remove or enlarge streams (see
                   <button type="button" class="help-link" data-help-target="help-reorder">Rearrange mode</button>).
-                  While it is on, two buttons appear next to it: <strong>Reset view</strong> and
+                  While it is on, two buttons appear to the left of the “+”: <strong>Reset view</strong> and
                   <strong>Layout templates</strong>, which opens the templates panel (see
                   <button type="button" class="help-link" data-help-target="help-templates">Layout templates</button>).</li>
-                <li><strong>Show/Hide chat</strong>: opens or closes the discussion panel
+                <li><strong>Show/Hide chat</strong> (speech bubble, crossed out while the chat is shown): opens or closes the discussion panel
                   (see <button type="button" class="help-link" data-help-target="help-chat">The chat</button>).</li>
                 <li><strong>Help</strong> (the “i” button): opens this window.</li>
                 <li><strong>FR / EN</strong>: switches the site language between French and English. The button
@@ -901,7 +943,9 @@
                   tab — your stream wall is not left.</li>
               </ol>
               <p class="help-note">
-                On a small screen, the menu scrolls sideways if the buttons don't all fit.
+                Keep the mouse on an icon to read its name. On a small screen, “Reset view” becomes an icon (an arrow
+                turning left), and on a phone the logo steps aside in Rearrange mode to make room for it. On a very
+                narrow screen, the menu scrolls sideways.
               </p>
             </section>
           </div>
@@ -916,7 +960,7 @@
                 « Ajouter des streams » au milieu de la page.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-add-streams.png?v=1.3.2" width="936" height="712" loading="lazy" decoding="async"
+                <img src="assets/help/help-add-streams.png?v=1.3.3" width="936" height="712" loading="lazy" decoding="async"
                   alt="Capture de la fenêtre Changer les streams : champ de saisie, liste des chaînes avec cases à cocher, badges LIVE ou HORS LIGNE et boutons de suppression, numérotés de 1 à 4." />
               </figure>
               <ol class="help-legend">
@@ -934,7 +978,8 @@
                   sur le mur, lui, ne change pas).</li>
                 <li><strong>Croix « × »</strong> : oublie définitivement la chaîne (elle sort de la liste).</li>
               </ol>
-              <p>« Valider », la touche Échap ou un clic à côté de la fenêtre la referme.</p>
+              <p>« Valider », la touche Échap ou un clic à côté de la fenêtre la referme. Tant qu'elle est ouverte, Twitch met
+                en pause les streams qu'elle recouvre ; ils reprennent seuls après sa fermeture.</p>
             </section>
             <section class="help-lang" lang="en" aria-labelledby="help-add-title-en">
               <h3 id="help-add-title-en">Adding streams</h3>
@@ -945,7 +990,7 @@
                 middle of the page.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-add-streams.png?v=1.3.2" width="936" height="712" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-add-streams.png?v=1.3.3" width="936" height="712" loading="lazy" decoding="async"
                   alt="Screenshot of the Change streams window: input field, list of channels with checkboxes, LIVE or OFFLINE badges and delete buttons, numbered 1 to 4." />
               </figure>
               <ol class="help-legend">
@@ -962,7 +1007,8 @@
                   group in alphabetical order (the order of the tiles on the wall does not change).</li>
                 <li><strong>Cross “×”</strong>: forgets the channel for good (it leaves the list).</li>
               </ol>
-              <p>“Done”, the Escape key or a click outside the window closes it.</p>
+              <p>“Done”, the Escape key or a click outside the window closes it. While it is open, Twitch pauses the streams it
+                covers; they resume on their own once it is closed.</p>
             </section>
           </div>
 
@@ -970,7 +1016,7 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-wall-title">
               <h3 id="help-wall-title">Le mur et le son</h3>
               <figure class="help-figure">
-                <img src="assets/help/help-wall.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
+                <img src="assets/help/help-wall.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
                   alt="Capture du mur de streams : quatre lecteurs vidéo qui se partagent tout l'écran en deux rangées de deux." />
               </figure>
               <ul>
@@ -983,8 +1029,8 @@
                   couronne. Les autres démarrent muets ; utilisez le volume de leur lecteur pour en écouter un autre.</li>
               </ul>
               <p>
-                <strong>Au survol d'une tuile</strong>, deux boutons ronds apparaissent dans son coin en haut à droite —
-                avec ou sans modèle de disposition, il n'y a rien à activer :
+                <strong>Amenez la souris dans le coin en haut à droite d'une tuile</strong> : deux boutons ronds y
+                apparaissent — avec ou sans modèle de disposition, il n'y a rien à activer :
               </p>
               <ul>
                 <li><strong>Recharger</strong> (flèche circulaire) : relance le lecteur de <strong>ce seul stream</strong>,
@@ -998,15 +1044,22 @@
                   étoile passe au stream promu.</li>
               </ul>
               <p>
-                Rien ne reste par-dessus la vidéo : les boutons disparaissent quand la souris quitte la tuile. Au clavier,
+                Rien ne reste par-dessus la vidéo : les boutons disparaissent quand la souris quitte le coin, ou
+                n'y bouge plus pendant deux secondes, que le stream soit en direct ou hors ligne. Au clavier,
                 ils apparaissent quand l'un d'eux reçoit le focus (<kbd>Tab</kbd>) ; sur un écran tactile, ils restent
-                affichés. En mode Réorganiser, les mêmes boutons sont dans la barre de la tuile.
+                affichés, à côté de la vidéo. En mode Réorganiser, les mêmes boutons sont dans la barre de la tuile.
+              </p>
+              <p class="help-note">
+                Twitch met en pause un lecteur dès que quelque chose le recouvre : ces boutons, une fenêtre, le panneau des
+                modèles, un message, la barre du haut en plein écran. StreamWall le relance seul, une à deux secondes après
+                qu'il est dégagé, ou quand vous revenez sur l'onglet. Un stream que vous avez mis en pause le reste.
+                Dans une très petite tuile (moins de 300 × 150 pixels), Twitch ne démarre pas seul : cliquez sur lecture.
               </p>
             </section>
             <section class="help-lang" lang="en" aria-labelledby="help-wall-title-en">
               <h3 id="help-wall-title-en">The wall and sound</h3>
               <figure class="help-figure">
-                <img src="assets/help/en/help-wall.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-wall.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
                   alt="Screenshot of the stream wall: four video players sharing the whole screen in two rows of two." />
               </figure>
               <ul>
@@ -1019,8 +1072,8 @@
                   The others start muted; use their player's volume control to listen to another one.</li>
               </ul>
               <p>
-                <strong>When you hover a tile</strong>, two round buttons appear in its top-right corner — with or
-                without a layout template, there is nothing to turn on:
+                <strong>Move the mouse to the top-right corner of a tile</strong>: two round buttons appear there —
+                with or without a layout template, there is nothing to turn on:
               </p>
               <ul>
                 <li><strong>Reload</strong> (circular arrow): restarts the player of <strong>this stream only</strong>,
@@ -1033,9 +1086,16 @@
                   change, nor do the other streams, and no video is reloaded. If the main stream is featured (★), its star goes to the promoted stream.</li>
               </ul>
               <p>
-                Nothing stays over the video: the buttons disappear when the mouse leaves the tile. With the keyboard,
-                they appear when one of them gets the focus (<kbd>Tab</kbd>); on a touch screen, they stay visible. In
-                Rearrange mode, the same buttons are in the tile's bar.
+                Nothing stays over the video: the buttons disappear when the mouse leaves the corner, or
+                stays still there for two seconds, whether the stream is live or offline. With the keyboard,
+                they appear when one of them gets the focus (<kbd>Tab</kbd>); on a touch screen, they stay visible, next
+                to the video. In Rearrange mode, the same buttons are in the tile's bar.
+              </p>
+              <p class="help-note">
+                Twitch pauses a player as soon as something covers it: these buttons, a window, the templates panel, a
+                message, the top bar in full screen. StreamWall restarts it on its own, one or two seconds after it is
+                clear again, or when you come back to the tab. A stream you paused stays paused. In a very small
+                tile (under 300 × 150 pixels), Twitch does not start on its own: click play.
               </p>
             </section>
           </div>
@@ -1044,13 +1104,13 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-reorder-title">
               <h3 id="help-reorder-title">Mode Réorganiser</h3>
               <p>
-                Le bouton <strong>Réorganiser</strong> fait apparaître, sur chaque tuile, une barre d'outils
+                Le bouton <strong>Réorganiser</strong> (quatre flèches) fait apparaître, sur chaque tuile, une barre d'outils
                 et des poignées dans les coins. Cliquez à nouveau dessus pour revenir au mur seul. Les tuiles
                 gardent exactement la même place et la même taille dans les deux modes.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-reorder.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Capture du mode Réorganiser : chaque tuile porte une barre avec une poignée, les boutons Recharger, couronne, étoile et croix, et des poignées triangulaires dans les coins ; la couronne est violette sur la tuile principale, grise (Mettre en principal) sur les autres, et le menu porte les boutons Réinitialiser la vue et Modèles de disposition ; sept éléments sont numérotés." />
+                <img src="assets/help/help-reorder.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
+                  alt="Capture du mode Réorganiser : chaque tuile porte une barre avec une poignée, les boutons Recharger, couronne, étoile et croix, et des poignées triangulaires dans les coins ; la couronne est violette sur la tuile principale, grise (Mettre en principal) sur les autres, et le menu porte, à gauche du bouton Plus, les boutons Réinitialiser la vue et Modèles de disposition ; sept éléments sont numérotés." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Poignée ✥ / toute la tuile</strong> : glissez-la sur une autre tuile pour changer de place.
@@ -1065,23 +1125,23 @@
                   mis en avant, sinon le premier stream. Sur les autres tuiles, une couronne grise est à la même place :
                   c'est le bouton <strong>« Mettre en principal »</strong>, qui échange ce stream avec le principal (voir
                   <button type="button" class="help-link" data-help-target="help-wall">Le mur et le son</button>).</li>
-                <li><strong>Modèles de disposition</strong> (menu) : ouvre le panneau des
+                <li><strong>Modèles de disposition</strong> (menu, à gauche du « + ») : ouvre le panneau des
                   <button type="button" class="help-link" data-help-target="help-templates">modèles de disposition</button>
                   — dispositions conseillées et « Enregistrer le modèle ».</li>
                 <li><strong>Recharger</strong> (flèche circulaire, à gauche de la couronne) : relance le lecteur de ce seul
-                  stream. Hors de ce mode, « Recharger » et la couronne sont dans le coin de la tuile, au survol.</li>
+                  stream. Hors de ce mode, « Recharger » et la couronne sont dans le coin en haut à droite de la tuile.</li>
               </ol>
             </section>
             <section class="help-lang" lang="en" aria-labelledby="help-reorder-title-en">
               <h3 id="help-reorder-title-en">Rearrange mode</h3>
               <p>
-                The <strong>Rearrange</strong> button shows, on each tile, a toolbar
+                The <strong>Rearrange</strong> button (four arrows) shows, on each tile, a toolbar
                 and handles in the corners. Click it again to go back to the plain wall. Tiles
                 keep exactly the same place and the same size in both modes.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-reorder.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Screenshot of Rearrange mode: each tile has a bar with a handle, the Reload, crown, star and cross buttons, and triangular handles in the corners; the crown is purple on the main tile, grey (Make main) on the others, and the menu has the Reset view and Layout templates buttons; seven elements are numbered." />
+                <img src="assets/help/en/help-reorder.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
+                  alt="Screenshot of Rearrange mode: each tile has a bar with a handle, the Reload, crown, star and cross buttons, and triangular handles in the corners; the crown is purple on the main tile, grey (Make main) on the others, and the menu has, left of the Plus button, the Reset view and Layout templates buttons; seven elements are numbered." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Handle ✥ / whole tile</strong>: drag it onto another tile to swap places.
@@ -1096,11 +1156,11 @@
                   one, otherwise the first stream. On the other tiles, a grey crown sits in the same place: it is the
                   <strong>“Make main”</strong> button, which swaps that stream with the main one (see
                   <button type="button" class="help-link" data-help-target="help-wall">The wall and sound</button>).</li>
-                <li><strong>Layout templates</strong> (menu): opens the
+                <li><strong>Layout templates</strong> (menu, left of the “+”): opens the
                   <button type="button" class="help-link" data-help-target="help-templates">layout templates</button> panel
                   — suggested layouts and “Save template”.</li>
                 <li><strong>Reload</strong> (circular arrow, left of the crown): restarts the player of that stream only.
-                  Outside this mode, “Reload” and the crown are in the tile's corner, on hover.</li>
+                  Outside this mode, “Reload” and the crown are in the tile's top-right corner.</li>
               </ol>
             </section>
           </div>
@@ -1113,7 +1173,7 @@
                 l'étoile devient pleine (★). <strong>Deux streams au maximum</strong> peuvent être mis en avant.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-favorites.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
+                <img src="assets/help/help-favorites.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
                   alt="Capture avec deux streams mis en avant : ils occupent chacun un quart de l'écran, côte à côte en haut, et les quatre autres tuiles se répartissent autour." />
               </figure>
               <ol class="help-legend">
@@ -1144,7 +1204,7 @@
                 the star becomes solid (★). <strong>At most two streams</strong> can be featured.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-favorites.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-favorites.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
                   alt="Screenshot with two featured streams: each takes a quarter of the screen, side by side at the top, and the four other tiles arrange themselves around them." />
               </figure>
               <ol class="help-legend">
@@ -1179,14 +1239,14 @@
                 restant en place.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-resize.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
+                <img src="assets/help/help-resize.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
                   alt="Capture d'un stream agrandi par son coin bas droit : les autres tuiles se sont réorganisées autour de lui en gardant des tailles comparables ; trois éléments sont numérotés." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Poignée de coin</strong> : à tirer à la souris ou au doigt.</li>
                 <li><strong>Les autres tuiles s'adaptent</strong> : elles se réorganisent autour, sans trou, en
                   gardant des tailles à peu près égales.</li>
-                <li><strong>Réinitialiser la vue</strong> : remet toutes les tuiles à leur taille par défaut.</li>
+                <li><strong>Réinitialiser la vue</strong> (tout à gauche du menu) : remet toutes les tuiles à leur taille par défaut.</li>
               </ol>
               <ul>
                 <li>Un léger <strong>effet d'aimant</strong> colle la tuile au bord tout proche, plutôt que de laisser
@@ -1209,14 +1269,14 @@
                 staying in place.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-resize.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-resize.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
                   alt="Screenshot of a stream enlarged by its bottom-right corner: the other tiles have rearranged themselves around it while keeping comparable sizes; three elements are numbered." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Corner handle</strong>: drag it with the mouse or a finger.</li>
                 <li><strong>The other tiles adapt</strong>: they rearrange around it, with no gaps, keeping
                   roughly equal sizes.</li>
-                <li><strong>Reset view</strong>: puts every tile back to its default size.</li>
+                <li><strong>Reset view</strong> (far left of the menu): puts every tile back to its default size.</li>
               </ol>
               <ul>
                 <li>A slight <strong>magnet effect</strong> snaps the tile to a nearby edge, rather than leaving
@@ -1237,12 +1297,16 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-chat-title">
               <h3 id="help-chat-title">Le chat</h3>
               <figure class="help-figure">
-                <img src="assets/help/help-chat.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Capture avec le panneau de chat ouvert à droite : le menu déroulant du choix de chaîne et la case « Garder chargé » en haut, et la discussion en dessous ; trois éléments sont numérotés." />
+                <img src="assets/help/help-chat.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
+                  alt="Capture avec le panneau de chat ouvert à droite : le bouton « Synchroniser les chats », puis le menu déroulant du choix de chaîne et la case « Garder chargé » en haut, et la discussion en dessous ; quatre éléments sont numérotés." />
               </figure>
               <ol class="help-legend">
-                <li><strong>Afficher/Masquer le chat</strong> : ouvre ou ferme le panneau. Il est masqué au premier
+                <li><strong>Afficher/Masquer le chat</strong> (bulle, barrée quand il est affiché) : ouvre ou ferme le panneau. Il est masqué au premier
                   chargement, puis votre choix est retenu.</li>
+                <li><strong>« Synchroniser les chats »</strong> : affiche le chat du <strong>stream principal</strong>
+                  (celui qui a la couronne) et le suit : changez de principal, le chat change avec lui. Avec deux streams
+                  mis en avant (★), c'est le chat du premier. C'est <strong>actif par défaut</strong> (bouton violet) ;
+                  cliquez dessus, ou choisissez un chat dans la liste, pour l'arrêter. Votre choix est retenu.</li>
                 <li><strong>« Chat de : »</strong> : choisit la chaîne dont vous voyez la discussion, parmi celles affichées.
                   Cochez <strong>« Garder chargé »</strong> pour que ce chat reste connecté en arrière-plan quand vous
                   passez à un autre : vous le retrouverez tel quel, sans rechargement.</li>
@@ -1254,12 +1318,16 @@
             <section class="help-lang" lang="en" aria-labelledby="help-chat-title-en">
               <h3 id="help-chat-title-en">The chat</h3>
               <figure class="help-figure">
-                <img src="assets/help/en/help-chat.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Screenshot with the chat panel open on the right: the channel drop-down and the “Keep loaded” box at the top, and the discussion below; three elements are numbered." />
+                <img src="assets/help/en/help-chat.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
+                  alt="Screenshot with the chat panel open on the right: the “Sync chats” button, then the channel drop-down and the “Keep loaded” box at the top, and the discussion below; four elements are numbered." />
               </figure>
               <ol class="help-legend">
-                <li><strong>Show/Hide chat</strong>: opens or closes the panel. It is hidden on first
+                <li><strong>Show/Hide chat</strong> (speech bubble, crossed out while it is shown): opens or closes the panel. It is hidden on first
                   load, then your choice is remembered.</li>
+                <li><strong>“Sync chats”</strong>: shows the chat of the <strong>main stream</strong> (the one with the
+                  crown) and follows it: change the main stream and the chat changes with it. With two featured streams
+                  (★), it is the first one's chat. This is <strong>on by default</strong> (purple button); click it, or
+                  pick a chat in the list, to stop it. Your choice is remembered.</li>
                 <li><strong>“Chat for:”</strong>: chooses the channel whose discussion you see, among the displayed ones.
                   Tick <strong>“Keep loaded”</strong> to keep this chat connected in the background when you switch to
                   another one: you will find it as you left it, without reloading.</li>
@@ -1282,7 +1350,7 @@
                 fenêtre « Changer les streams » (bouton <strong>+</strong> du menu).
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-presets.png?v=1.3.1" width="936" height="440" loading="lazy" decoding="async"
+                <img src="assets/help/help-presets.png?v=1.3.3" width="936" height="440" loading="lazy" decoding="async"
                   alt="Capture de l'onglet Dispositions favorites de la fenêtre Changer les streams : le champ de nom et le bouton Enregistrer, puis une disposition avec son nom, l'icône de tailles mémorisées, et ses boutons Créer un modèle, de partage et de suppression, numérotés de 1 à 5." />
               </figure>
               <ol class="help-legend">
@@ -1324,7 +1392,7 @@
                 “Change streams” window (the <strong>+</strong> button of the menu).
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-presets.png?v=1.3.1" width="936" height="470" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-presets.png?v=1.3.3" width="936" height="470" loading="lazy" decoding="async"
                   alt="Screenshot of the Favorite layouts tab of the Change streams window: the name field and the Save button, then a layout with its name, the remembered-sizes icon, and its Create a template, share and delete buttons, numbered 1 to 5." />
               </figure>
               <ol class="help-legend">
@@ -1367,7 +1435,7 @@
                 des dispositions favorites, dans la fenêtre « Changer les streams ».
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-templates.png?v=1.3.1" width="936" height="526" loading="lazy" decoding="async"
+                <img src="assets/help/help-templates.png?v=1.3.3" width="936" height="526" loading="lazy" decoding="async"
                   alt="Capture de l'onglet Modèles de disposition : l'onglet, un modèle enregistré avec sa vignette, son nom, ses boutons Modifier et de partage, puis le bouton Créer un modèle, numérotés de 1 à 5." />
               </figure>
               <ol class="help-legend">
@@ -1386,7 +1454,7 @@
                 déroulant, posé par-dessus le mur.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-templates-panel.png?v=1.3.1" width="1800" height="860" loading="lazy" decoding="async"
+                <img src="assets/help/help-templates-panel.png?v=1.3.3" width="1800" height="860" loading="lazy" decoding="async"
                   alt="Capture du mode Réorganiser avec le panneau des modèles ouvert : le bouton du menu, la galerie des dispositions conseillées, le nom et le bouton Enregistrer le modèle, et la couronne du stream principal, numérotés de 1 à 4." />
               </figure>
               <ol class="help-legend">
@@ -1406,8 +1474,8 @@
                 manque encore, un message dit combien en ajouter.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-templates-wall.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Capture d'un mur de six streams disposé selon le modèle Principal + 5 : la couronne pleine de la grande tuile principale et la couronne Mettre en principal d'une petite tuile, numérotées 1 et 2, chaque tuile montrant aussi son bouton Recharger (tous montrés ensemble ici : ils n'apparaissent qu'au survol de leur tuile)." />
+                <img src="assets/help/help-templates-wall.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
+                  alt="Capture d'un mur de six streams disposé selon le modèle Principal + 5 : la couronne pleine de la grande tuile principale et la couronne Mettre en principal d'une petite tuile, numérotées 1 et 2, chaque tuile montrant aussi son bouton Recharger (tous montrés ensemble ici : ils n'apparaissent que quand la souris va dans le coin de leur tuile)." />
               </figure>
               <ol class="help-legend">
                 <li><strong>La couronne pleine</strong> : la vignette principale, avec le son.</li>
@@ -1418,8 +1486,8 @@
               <p>
                 Ces couronnes ne sont <strong>pas réservées aux modèles</strong> : un modèle n'est qu'une organisation
                 enregistrée, et le mur s'utilise ensuite exactement comme d'habitude. Elles sont sur toutes les tuiles dès
-                qu'il y a deux streams, avec le bouton « Recharger », et n'apparaissent qu'<strong>au survol de leur
-                tuile</strong> (la capture les montre toutes à la fois) — voir
+                qu'il y a deux streams, avec le bouton « Recharger », et n'apparaissent que quand la souris va <strong>dans le
+                coin de leur tuile</strong> (la capture les montre toutes à la fois) — voir
                 <button type="button" class="help-link" data-help-target="help-wall">Le mur et le son</button>.
               </p>
               <ul>
@@ -1439,7 +1507,7 @@
                 “Change streams” window.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-templates.png?v=1.3.1" width="936" height="526" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-templates.png?v=1.3.3" width="936" height="526" loading="lazy" decoding="async"
                   alt="Screenshot of the Layout templates tab: the tab, a saved template with its thumbnail, its name, its Edit and share buttons, then the Create a template button, numbered 1 to 5." />
               </figure>
               <ol class="help-legend">
@@ -1458,7 +1526,7 @@
                 the wall.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-templates-panel.png?v=1.3.1" width="1800" height="860" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-templates-panel.png?v=1.3.3" width="1800" height="860" loading="lazy" decoding="async"
                   alt="Screenshot of Rearrange mode with the templates panel open: the menu button, the gallery of suggested layouts, the name and the Save template button, and the main stream's crown, numbered 1 to 4." />
               </figure>
               <ol class="help-legend">
@@ -1478,8 +1546,8 @@
                 message tells how many to add.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-templates-wall.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Screenshot of a wall of six streams laid out with the Main + 5 template: the solid crown of the big main tile and the Make main crown of a small tile, numbered 1 and 2, each tile also showing its Reload button (all shown together here: they only appear when their tile is hovered)." />
+                <img src="assets/help/en/help-templates-wall.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
+                  alt="Screenshot of a wall of six streams laid out with the Main + 5 template: the solid crown of the big main tile and the Make main crown of a small tile, numbered 1 and 2, each tile also showing its Reload button (all shown together here: they only appear when the mouse goes to their tile's corner)." />
               </figure>
               <ol class="help-legend">
                 <li><strong>The solid crown</strong>: the main tile, with the sound.</li>
@@ -1490,8 +1558,8 @@
               <p>
                 These crowns are <strong>not reserved for templates</strong>: a template is just a saved arrangement, and
                 the wall is then used exactly as usual. They are on every tile as soon as there are two streams, along with
-                the “Reload” button, and only appear <strong>when their tile is hovered</strong> (the screenshot shows
-                them all at once) — see <button type="button" class="help-link" data-help-target="help-wall">The wall and sound</button>.
+                the “Reload” button, and only appear when the mouse goes to <strong>their tile's corner</strong> (the
+                screenshot shows them all at once) — see <button type="button" class="help-link" data-help-target="help-wall">The wall and sound</button>.
               </p>
               <ul>
                 <li>Adding or removing a stream, or featuring one (★), suspends the template (its name is no longer
@@ -1506,7 +1574,7 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-theme-title">
               <h3 id="help-theme-title">Thème clair / sombre</h3>
               <figure class="help-figure">
-                <img src="assets/help/help-light-theme.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
+                <img src="assets/help/help-light-theme.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
                   alt="Capture du site en thème clair : en-tête blanc avec le logo à contour foncé, et la bascule de thème numérotée." />
               </figure>
               <ol class="help-legend">
@@ -1518,7 +1586,7 @@
             <section class="help-lang" lang="en" aria-labelledby="help-theme-title-en">
               <h3 id="help-theme-title-en">Light / dark theme</h3>
               <figure class="help-figure">
-                <img src="assets/help/en/help-light-theme.png?v=1.3.1" width="1100" height="620" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-light-theme.png?v=1.3.3" width="1100" height="620" loading="lazy" decoding="async"
                   alt="Screenshot of the site in the light theme: white header with the dark-outlined logo, and the theme switch numbered." />
               </figure>
               <ol class="help-legend">
@@ -1588,8 +1656,8 @@
                 <kbd>Espace</kbd> les active.
               </p>
               <p>
-                Sur <strong>écran tactile</strong>, les boutons du coin des tuiles restent affichés (il n'y a pas de
-                survol), et les poignées de coin se tirent au doigt. Le glisser-déposer des
+                Sur <strong>écran tactile</strong>, les boutons du coin des tuiles restent affichés, à côté de la
+                vidéo, et les poignées de coin se tirent au doigt. Le glisser-déposer des
                 tuiles dépend du navigateur : sinon, utilisez les flèches sur la barre de la tuile, ou la fenêtre
                 « Changer les streams » pour recomposer le mur.
               </p>
@@ -1651,7 +1719,7 @@
                 of them gets the focus, and <kbd>Enter</kbd> or <kbd>Space</kbd> activates them.
               </p>
               <p>
-                On a <strong>touch screen</strong>, the buttons in the tiles' corner stay visible (there is no hover), and
+                On a <strong>touch screen</strong>, the buttons in the tiles' corner stay visible, next to the video, and
                 the corner handles are dragged with a finger. Drag and drop of
                 tiles depends on the browser: otherwise, use the arrow keys on the tile's bar, or the
                 “Change streams” window to rebuild the wall.
@@ -1664,7 +1732,7 @@
               <h3 id="help-data-title">Vos données</h3>
               <ul>
                 <li><strong>Mémorisé sur cet appareil</strong> (dans le navigateur, sans aucun serveur) : les chaînes
-                  connues et affichées, les favoris, le mode Réorganiser, le chat, le thème, la langue, les tailles
+                  connues et affichées, les favoris, le mode Réorganiser, le chat et sa synchronisation, le thème, la langue, les tailles
                   ajustées à la main, les dispositions favorites (avec, pour chacune, ses étoiles et ses tailles de tuiles)
                   et les modèles de disposition (avec celui qui est appliqué).</li>
                 <li><strong>L'adresse de la page</strong> contient la liste des streams affichés
@@ -1679,7 +1747,7 @@
               <h3 id="help-data-title-en">Your data</h3>
               <ul>
                 <li><strong>Remembered on this device</strong> (in the browser, with no server at all): the known
-                  and displayed channels, the featured streams, Rearrange mode, the chat, the theme, the language,
+                  and displayed channels, the featured streams, Rearrange mode, the chat and its sync, the theme, the language,
                   the sizes adjusted by hand, the favorite layouts (with, for each, its stars and its tile sizes) and
                   the layout templates (with the one that is applied).</li>
                 <li><strong>The page address</strong> contains the list of displayed streams
@@ -1703,7 +1771,20 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-versions-title">
               <h3 id="help-versions-title">Historique des versions</h3>
               <article class="help-version">
-                <h4>v1.3.2 <span class="help-version-badge">version actuelle</span></h4>
+                <h4>v1.3.3 <span class="help-version-badge">version actuelle</span></h4>
+                <p class="help-note">8 décembre 2026 · Streams relancés tout seuls, chats synchronisés</p>
+                <ul>
+                  <li>Nouveau bouton « Synchroniser les chats », en haut du panneau de chat, actif par défaut : le
+                    chat affiché suit le stream principal.</li>
+                  <li>Les boutons d'une tuile apparaissent quand la souris va dans son coin en haut à droite, et non plus
+                    au survol de toute la tuile, qui coupait le stream. Ils s'effacent quand elle en sort ou n'y bouge plus
+                    pendant deux secondes, même sur un stream hors ligne. En mode Réorganiser, la barre de la tuile est
+                    au-dessus de la vidéo.</li>
+                  <li>« Réorganiser » et « Afficher/Masquer le chat » sont maintenant des icônes.
+                </ul>
+              </article>
+              <article class="help-version">
+                <h4>v1.3.2</h4>
                 <p class="help-note">24 novembre 2026 · Son de la couronne, chaînes en direct</p>
                 <ul>
                   <li>Un clic sur la couronne « Mettre en principal » donne toujours le son au stream promu, et coupe
@@ -1782,7 +1863,19 @@
             <section class="help-lang" lang="en" aria-labelledby="help-versions-title-en">
               <h3 id="help-versions-title-en">Version history</h3>
               <article class="help-version">
-                <h4>v1.3.2 <span class="help-version-badge">current version</span></h4>
+                <h4>v1.3.3 <span class="help-version-badge">current version</span></h4>
+                <p class="help-note">December 8, 2026 · Streams restart on their own, synced chats</p>
+                <ul>
+                  <li>New “Sync chats” button, at the top of the chat panel, on by default: the displayed chat
+                    follows the main stream.</li>
+                  <li>A tile's buttons appear when the mouse goes to its top-right corner, no longer when hovering the
+                    whole tile, which cut the stream. They hide when it leaves or stays still there for two seconds, even on
+                    an offline stream. In Rearrange mode, the tile's bar is above the video.</li>
+                  <li>“Rearrange” and “Show/Hide chat” are now icons.</li>
+                </ul>
+              </article>
+              <article class="help-version">
+                <h4>v1.3.2</h4>
                 <p class="help-note">November 24, 2026 · Crown sound, live channels</p>
                 <ul>
                   <li>Clicking the “Make main” crown always gives the sound to the promoted stream, and mutes the former
