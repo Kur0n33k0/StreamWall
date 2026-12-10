@@ -538,11 +538,12 @@
         <!--
           Case "Garder chargé" : s'applique à la chaîne choisie juste à
           gauche. Cochée, son chat reste connecté en arrière-plan quand on
-          passe à une autre chaîne, et n'est pas rechargé en y revenant ;
-          décochée, il est rechargé à chaque fois. Voir renderChatOnly()
-          dans app.js. `title` sert d'infobulle explicative.
+          ferme le panneau ou passe à une autre chaîne, et n'est pas rechargé
+          en y revenant ; décochée, il est déchargé dès qu'on le quitte et
+          rechargé à chaque fois. Voir renderChatOnly() dans app.js. `title`
+          sert d'infobulle explicative.
         -->
-        <label class="chat-keep" title="Garde ce chat connecté en arrière-plan quand vous passez à un autre chat : il ne sera pas rechargé en y revenant."
+        <label class="chat-keep" title="Garde ce chat connecté en arrière-plan quand vous fermez le panneau ou passez à un autre chat : il ne sera pas rechargé en y revenant."
           data-i18n-attr="title:chat.keep.title">
           <input id="chat-keep-loaded" type="checkbox" class="chat-keep-checkbox" />
           <span data-i18n="chat.keep.label">Garder chargé</span>
@@ -1301,7 +1302,8 @@
               </figure>
               <ol class="help-legend">
                 <li><strong>Afficher/Masquer le chat</strong> (bulle, barrée quand il est affiché) : ouvre ou ferme le panneau. Il est masqué au premier
-                  chargement, puis votre choix est retenu.</li>
+                  chargement, puis votre choix est retenu. Fermé, le chat est déchargé pour ne pas ralentir les
+                  vidéos ; il se recharge à la réouverture.</li>
                 <li><strong>« Synchroniser les chats »</strong> : affiche le chat du <strong>stream principal</strong>
                   (celui qui a la couronne) et le suit : changez de principal, le chat change avec lui. Avec deux streams
                   mis en avant (★), c'est le chat du premier. C'est <strong>actif par défaut</strong> : le bouton,
@@ -1309,7 +1311,7 @@
                   chat dans la liste, pour arrêter. Votre choix est retenu.</li>
                 <li><strong>« Chat de : »</strong> : choisit la chaîne dont vous voyez la discussion, parmi celles affichées.
                   Cochez <strong>« Garder chargé »</strong> pour que ce chat reste connecté en arrière-plan quand vous
-                  passez à un autre : vous le retrouverez tel quel, sans rechargement.</li>
+                  fermez le panneau ou passez à un autre : vous le retrouverez tel quel, sans rechargement.</li>
                 <li><strong>La discussion</strong> : c'est le chat officiel de Twitch. Pour écrire, connectez-vous
                   <em>dans ce panneau</em> avec le lien fourni par Twitch.</li>
               </ol>
@@ -1323,15 +1325,16 @@
               </figure>
               <ol class="help-legend">
                 <li><strong>Show/Hide chat</strong> (speech bubble, crossed out while it is shown): opens or closes the panel. It is hidden on first
-                  load, then your choice is remembered.</li>
+                  load, then your choice is remembered. Once closed, the chat is unloaded so it does not slow the
+                  videos down; it reloads when you open it again.</li>
                 <li><strong>“Sync chats”</strong>: shows the chat of the <strong>main stream</strong> (the one with the
                   crown) and follows it: change the main stream and the chat changes with it. With two featured streams
                   (★), it is the first one's chat. This is <strong>on by default</strong>: the button is then
                   purple and reads <strong>“Unsync chats”</strong>. Click it, or pick a chat in the list, to stop. Your
                   choice is remembered.</li>
                 <li><strong>“Chat for:”</strong>: chooses the channel whose discussion you see, among the displayed ones.
-                  Tick <strong>“Keep loaded”</strong> to keep this chat connected in the background when you switch to
-                  another one: you will find it as you left it, without reloading.</li>
+                  Tick <strong>“Keep loaded”</strong> to keep this chat connected in the background when you close the
+                  panel or switch to another one: you will find it as you left it, without reloading.</li>
                 <li><strong>The discussion</strong>: it is Twitch's official chat. To write, log in
                   <em>inside this panel</em> with the link provided by Twitch.</li>
               </ol>
@@ -1774,7 +1777,20 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-versions-title">
               <h3 id="help-versions-title">Historique des versions</h3>
               <article class="help-version">
-                <h4>v1.3.3 <span class="help-version-badge">version actuelle</span></h4>
+                <h4>v1.3.3a <span class="help-version-badge">version actuelle</span></h4>
+                <p class="help-note">10 décembre 2026 · Correctif : chat chargé à la demande, reprise des streams plus sûre</p>
+                <ul>
+                  <li>Le chat n'est plus chargé quand son panneau est fermé : il ne prend plus de connexion aux
+                    vidéos. Il se recharge à la réouverture, sauf les chats cochés « Garder chargé », qui restent
+                    connectés.</li>
+                  <li>Un stream que vous mettez en pause reste en pause, même juste après avoir survolé le coin de sa
+                    tuile. Avant, il pouvait repartir tout seul.</li>
+                  <li>Un stream que Twitch empêche de reprendre (contenu réservé à un public averti, par exemple) n'est
+                    plus relancé sans fin : StreamWall essaie cinq fois, puis s'arrête.</li>
+                </ul>
+              </article>
+              <article class="help-version">
+                <h4>v1.3.3</h4>
                 <p class="help-note">8 décembre 2026 · Streams relancés tout seuls, chats synchronisés, vidéos plus grandes</p>
                 <ul>
                   <li>Nouveau bouton « Synchroniser les chats », en haut du panneau de chat, actif par défaut : le
@@ -1879,7 +1895,20 @@
             <section class="help-lang" lang="en" aria-labelledby="help-versions-title-en">
               <h3 id="help-versions-title-en">Version history</h3>
               <article class="help-version">
-                <h4>v1.3.3 <span class="help-version-badge">current version</span></h4>
+                <h4>v1.3.3a <span class="help-version-badge">current version</span></h4>
+                <p class="help-note">December 10, 2026 · Fix: chat loaded on demand, safer stream restarts</p>
+                <ul>
+                  <li>The chat is no longer loaded while its panel is closed: it no longer takes bandwidth from the
+                    videos. It reloads when you open it again, except chats ticked “Keep loaded”, which stay
+                    connected.</li>
+                  <li>A stream you pause stays paused, even right after hovering the corner of its tile. Before, it
+                    could start again on its own.</li>
+                  <li>A stream that Twitch stops from resuming (content for mature audiences, for example) is no longer
+                    restarted endlessly: StreamWall tries five times, then stops.</li>
+                </ul>
+              </article>
+              <article class="help-version">
+                <h4>v1.3.3</h4>
                 <p class="help-note">December 8, 2026 · Streams restart on their own, synced chats, larger videos</p>
                 <ul>
                   <li>New “Sync chats” button, at the top of the chat panel, on by default: the displayed chat

@@ -107,9 +107,9 @@ données ni processus serveur.
   clair — et le site a son **favicon** (voir "Logo et favicon" plus bas).
 - Panneau de **chat Twitch** avec sélection de la chaîne à afficher, et
   bouton pour l'afficher/masquer — **masqué par défaut** au premier
-  chargement (l'utilisateur choisit de l'ouvrir). Le panneau reste
-  **connecté en arrière-plan** quand il est masqué (masquage purement
-  visuel) : pas besoin de se reconnecter à chaque affichage. Pour pouvoir **écrire**
+  chargement (l'utilisateur choisit de l'ouvrir). Fermé, le chat est
+  **déchargé** pour laisser la connexion aux vidéos, sauf ceux cochés
+  « Garder chargé », qui restent connectés en arrière-plan (voir section 10). Pour pouvoir **écrire**
   dans les chats (pas seulement les lire), il suffit de se connecter à
   Twitch n'importe où dans ce navigateur — y compris via le lien "Se
   connecter" affiché directement dans le panneau de chat lui-même : aucun
@@ -939,35 +939,42 @@ dans `#chat-embed-container` par `renderChatOnly()`, qui est appelée :
 - à chaque ajout/suppression/case cochée-décochée d'une chaîne (le chat
   peut devoir basculer sur une autre chaîne si celle affichée est
   retirée) ;
-- à chaque bascule de thème (pour ajouter/retirer `darkpopout`).
+- à chaque bascule de thème (pour ajouter/retirer `darkpopout`) ;
+- à chaque ouverture ou fermeture du panneau (bouton "Afficher/Masquer le
+  chat").
 
-**Le panneau tourne en arrière-plan, même masqué.** Contrairement à une
-version précédente, masquer/afficher le panneau de chat (bouton
-"Afficher/Masquer le chat") n'appelle PLUS `renderChatOnly()` : c'est
-`updateChatPanelVisibility()` qui s'en charge, en ne touchant qu'à
-l'attribut `hidden` du panneau (donc à sa seule visibilité CSS, voir
-`.chat-panel[hidden]` dans `style.css`). L'iframe déjà montée n'est
-jamais détruite pour une simple bascule de visibilité : elle continue de
-tourner derrière, connexion Twitch comprise — masquer le chat pour
-regarder les vidéos en plein écran, puis le rouvrir, ne force donc
-jamais l'utilisateur à se reconnecter ou à recharger le fil de
-discussion.
+**Un chat masqué n'est pas chargé.** Par défaut, l'iframe du chat affiché
+n'existe que lorsque le panneau est ouvert (`state.chatVisible`) : le fermer
+la détruit, le rouvrir la recharge. Un chat Twitch est une application
+complète (scripts, connexion permanente au serveur de discussion, émoticônes) :
+le laisser tourner derrière un panneau fermé prenait de la connexion et de la
+mémoire aux vidéos, et il était même chargé à l'ouverture du site alors que
+le panneau est fermé par défaut. `updateChatPanelVisibility()` ne s'occupe que
+de l'attribut `hidden` du panneau (voir `.chat-panel[hidden]` dans
+`style.css`) ; le bouton appelle ensuite `renderChatOnly()`, qui monte ou
+détruit les iframes.
+
+Contrepartie : un chat non coché « Garder chargé » se recharge à chaque
+réouverture. Sous Firefox, dont la protection contre le pistage isole les
+cookies de Twitch dans l'iframe, il peut alors redemander la connexion.
 
 **Case « Garder chargé » : garder certains chats en arrière-plan.** Par
 défaut, changer de chaîne dans le menu déroulant du chat détruit l'iframe
 de l'ancienne chaîne, et revenir à celle-ci la recharge entièrement. La
-case « Garder chargé » (`#chat-keep-loaded`, à droite du menu) étend le
-principe du masquage au changement de chaîne, **chaîne par chaîne** :
+case « Garder chargé » (`#chat-keep-loaded`, à droite du menu) fait
+exception, **chaîne par chaîne** :
 cochée pour la chaîne affichée, celle-ci est ajoutée à `state.keptChats`
 (mémorisé dans `localStorage`, clé `streamwall:keptChats`), et son chat
 reste monté — masqué par l'attribut `hidden` — quand on passe à une autre
-chaîne. Y revenir le retrouve tel quel, fil de discussion et connexion
-compris, sans rechargement. La case reflète toujours la chaîne affichée.
+chaîne ou qu'on ferme le panneau. Y revenir le retrouve tel quel, fil de
+discussion et connexion compris, sans rechargement. La case reflète toujours
+la chaîne affichée.
 
 `#chat-embed-container` contient donc au plus **une iframe par chaîne**
 (repérée par `data-channel`), et `renderChatOnly()` y monte exactement :
 
-- l'iframe de la chaîne affichée (`state.chatChannel`), visible ;
+- l'iframe de la chaîne affichée (`state.chatChannel`), visible, si le
+  panneau est ouvert ;
 - celles des chaînes de `state.keptChats` encore affichées sur le mur,
   masquées. Elles sont chargées dès qu'on coche la case et dès
   l'ouverture de la page, même si on ne les a pas encore affichées
@@ -1519,7 +1526,7 @@ captures d'écran** : le menu, l'ajout de streams, le son, le mode
 Réorganiser, la mise en avant, le redimensionnement par les coins, le chat,
 les dispositions favorites, les modèles de disposition, le thème, le clavier
 et l'écran tactile, ce qui est mémorisé, et enfin l'historique des versions
-(rubrique `#help-versions`, la plus récente en haut, actuellement la v1.3.3). Un sommaire à gauche permet d'aller directement à une
+(rubrique `#help-versions`, la plus récente en haut, actuellement la v1.3.3a). Un sommaire à gauche permet d'aller directement à une
 rubrique ; sur un écran étroit (≤ 720 px), il passe au-dessus du texte sous
 forme d'une rangée de boutons qui défile horizontalement.
 
@@ -2226,6 +2233,30 @@ relance ensuite : un lecteur mis en pause au moment où il cessait d'être visib
 (ou qui n'avait pas pu démarrer) reçoit `play()` environ une seconde après être
 redevenu bien visible (`RESUME_DELAY`), quelques fois si besoin. Une pause
 demandée par l'utilisateur n'est pas touchée.
+
+**À qui attribuer une pause (`isAutoPause()`).** Twitch envoie le même évènement
+`PAUSE` pour une pause qu'il impose, une pause de l'utilisateur et une simple
+attente de mémoire tampon (il reprend alors seul, avec `PLAY`). Une pause n'est
+attribuée à Twitch que si :
+
+- elle tombe dans les 1,8 s (`AUTO_PAUSE_WINDOW`) qui suivent le moment où le
+  lecteur a cessé de remplir ses conditions, ou jusqu'à 0,5 s avant
+  (`AUTO_PAUSE_LEAD`) : depuis son iframe, Twitch peut voir le lecteur masqué
+  un peu avant la page ;
+- le lecteur ne les remplissait pas encore de nouveau, à 0,5 s près
+  (`AUTO_PAUSE_GRACE`) : Twitch ne met en pause qu'un lecteur qu'il voit masqué.
+  Une pause faite juste après avoir survolé le coin d'une tuile reste donc
+  celle de l'utilisateur ;
+- elle n'est pas à moins de 2 s (`USER_PAUSE_DELAY`) d'un clic dans le lecteur.
+  Ce clic se repère sans accès à l'iframe : le focus y passe, la page reçoit
+  `blur` tout en gardant le focus de la fenêtre (`document.hasFocus()`).
+
+**Nombre d'essais.** Une pause attribuée à Twitch a droit à
+`RESUME_MAX_ATTEMPTS` (5) appels à `play()`, comptés sur le lecteur
+(`attemptsLeft`) : un redimensionnement ou un changement de visibilité décale le
+prochain essai sans en redonner. Sans succès (chaîne réservée à un public
+averti, qui attend un clic), la reprise est abandonnée et la pause oubliée
+jusqu'à la suivante.
 
 ## Lancer le projet en local
 

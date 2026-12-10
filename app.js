@@ -42,14 +42,13 @@
  *      tuiles occupent TOUJOURS 100% de l'espace disponible, quel que soit
  *      leur nombre, sans jamais provoquer de défilement.
  *   8. Panneau de chat Twitch, avec sélection de la chaîne à afficher et
- *      bouton pour l'afficher/masquer. Le panneau reste monté et connecté
- *      en arrière-plan même quand il est masqué (masquage purement CSS,
- *      voir `updateChatPanelVisibility()`) : pas besoin de rouvrir/relancer
- *      la connexion à chaque affichage. La case "Garder chargé" étend ce
- *      principe au changement de chaîne : un chat coché garde sa propre
- *      iframe, masquée (et non détruite) quand une autre chaîne est
- *      affichée, et la retrouve telle quelle en y revenant ; un chat non
- *      coché est rechargé à chaque fois (voir `renderChatOnly()`). L'iframe
+ *      bouton pour l'afficher/masquer. Par défaut, un chat n'est chargé que
+ *      lorsque le panneau est ouvert : le fermer le décharge, pour ne pas
+ *      laisser tourner une connexion de plus à côté des vidéos. La case
+ *      "Garder chargé" fait exception, chaîne par chaîne : un chat coché garde
+ *      sa propre iframe, masquée (et non détruite) quand une autre chaîne est
+ *      affichée ou que le panneau est fermé, et la retrouve telle quelle ; un
+ *      chat non coché est rechargé à chaque fois (voir `renderChatOnly()`). L'iframe
  *      pointe directement vers
  *      twitch.tv (voir `buildChatEmbedUrl()`), avec SES PROPRES cookies de
  *      session : se connecter à Twitch n'importe où dans ce navigateur
@@ -229,8 +228,8 @@
    * - chatVisible : booléen, le panneau de chat est-il affiché ?
    * - chatChannel : nom de la chaîne actuellement affichée dans le chat.
    * - keptChats   : chaînes dont le chat reste chargé en arrière-plan même
-   *                 quand une autre chaîne est affichée (case "Garder
-   *                 chargé", voir `renderChatOnly()`).
+   *                 quand une autre chaîne est affichée ou que le panneau
+   *                 est fermé (case "Garder chargé", voir `renderChatOnly()`).
    * - chatSync    : booléen, le chat affiché suit-il le stream principal
    *                 (voir `syncChatToMain()`) ? Actif par défaut.
    * - reorderMode : booléen, le mode "Réorganiser" est-il actif ? (affiche
@@ -2995,12 +2994,29 @@
    * affiché, une tuile trop petite, un autre onglet — les met en pause : ce qui
    * suit les relance dès qu'elles sont de nouveau bien visibles, mais jamais un
    * lecteur que l'utilisateur a mis en pause.
+   *
+   * Une pause n'est attribuée à Twitch (`isAutoPause()`) que si elle tombe
+   * pendant que le lecteur ne remplit pas ses conditions, à quelques centaines
+   * de millisecondes près, et jamais juste après un clic dans le lecteur. Après
+   * `RESUME_MAX_ATTEMPTS` essais sans succès (chaîne réservée à un public
+   * averti, par exemple), la reprise est abandonnée jusqu'à la pause suivante.
    */
 
   /** Écart maximal (ms) entre le moment où un lecteur cesse d'être bien visible
    *  et sa mise en pause pour l'attribuer à Twitch, qui vérifie une fois par
    *  seconde. */
   const AUTO_PAUSE_WINDOW = 1800;
+  /** Marge (ms) AVANT ce moment : Twitch, qui observe le lecteur depuis son
+   *  iframe, peut le voir masqué un peu avant la page (`delay: 100` de
+   *  `playerVisibilityObserver`). */
+  const AUTO_PAUSE_LEAD = 500;
+  /** Marge (ms) APRÈS que le lecteur est redevenu bien visible : une pause
+   *  décidée par Twitch juste avant peut arriver un peu après. Plus tard, elle
+   *  vient de l'utilisateur. */
+  const AUTO_PAUSE_GRACE = 500;
+  /** Une pause à moins de ce délai (ms) d'un clic dans le lecteur vient de
+   *  l'utilisateur (voir l'écouteur `blur` plus bas). */
+  const USER_PAUSE_DELAY = 2000;
   /** Délai (ms) avant chaque essai de reprise : Twitch doit d'abord constater
    *  que le lecteur est de nouveau visible. */
   const RESUME_DELAY = 1200;
@@ -3008,11 +3024,15 @@
 
   /**
    * Suivi de chaque lecteur : conteneur observé, visibilité (`covered`),
-   * `blocked` (ne remplit plus les conditions de Twitch) et depuis quand, date
-   * de la dernière pause, et `autoPaused` si cette pause vient de Twitch. `ready`
-   * et `muted` servent au son pendant le chargement (voir `isPlayerMuted()`).
+   * `blocked` (ne remplit plus les conditions de Twitch), depuis quand et
+   * jusqu'à quand (`blockedAt`, `unblockedAt`), date de la pause en cours
+   * (`-Infinity` s'il n'y en a pas, ou si elle a été abandonnée) et du dernier
+   * clic dans le lecteur, `autoPaused` si cette pause vient de Twitch et
+   * `attemptsLeft`, les essais de reprise qui restent. `ready` et `muted` servent
+   * au son pendant le chargement (voir `isPlayerMuted()`).
    * @type {Map<string, {player: object, container: HTMLElement, covered: boolean, blocked: boolean,
-   *   blockedAt: number, pausedAt: number, autoPaused: boolean, timer: number, ready: boolean, muted: boolean}>}
+   *   blockedAt: number, unblockedAt: number, pausedAt: number, clickedAt: number, autoPaused: boolean,
+   *   attemptsLeft: number, timer: number, ready: boolean, muted: boolean}>}
    */
   const playerWatches = new Map();
 
@@ -3039,6 +3059,25 @@
 
   document.addEventListener("visibilitychange", () => playerWatches.forEach(updateWatch));
 
+  /*
+   * Clic dans un lecteur : le focus passe dans son iframe, la page reçoit `blur`
+   * mais garde le focus de la fenêtre (`document.hasFocus()`, faux si c'est la
+   * fenêtre entière qui l'a perdu). Une pause qui suit ce clic vient de
+   * l'utilisateur (`isAutoPause()`). Seul le PREMIER clic dans un lecteur est vu
+   * ainsi (les suivants ne déplacent plus le focus) : les marges de temps
+   * d'`isAutoPause()` couvrent le reste.
+   */
+  window.addEventListener("blur", () => {
+    // `activeElement` n'est à jour qu'après l'évènement dans certains navigateurs.
+    setTimeout(() => {
+      const frame = document.activeElement;
+      if (!document.hasFocus() || !frame || frame.tagName !== "IFRAME") return;
+      playerWatches.forEach((watch) => {
+        if (watch.container.contains(frame)) watch.clickedAt = performance.now();
+      });
+    }, 0);
+  });
+
   function findWatch(container) {
     return Array.from(playerWatches.values()).find((watch) => watch.container === container);
   }
@@ -3050,8 +3089,11 @@
       covered: false,
       blocked: false,
       blockedAt: -Infinity,
+      unblockedAt: -Infinity,
       pausedAt: -Infinity,
+      clickedAt: -Infinity,
       autoPaused: false,
+      attemptsLeft: 0,
       timer: 0,
       ready: false,
       muted: startsMuted,
@@ -3064,7 +3106,9 @@
       if (watch.muted !== startsMuted) player.setMuted(watch.muted);
     });
     player.addEventListener(window.Twitch.Player.PAUSE, () => {
+      // Nouvelle pause : à attribuer de nouveau (updateWatch()).
       watch.pausedAt = performance.now();
+      watch.autoPaused = false;
       updateWatch(watch);
     });
     player.addEventListener(window.Twitch.Player.PLAYING, () => {
@@ -3088,6 +3132,10 @@
   /**
    * Met à jour l'état d'un lecteur suivi, et programme sa reprise si Twitch
    * l'avait mis en pause et que plus rien ne s'y oppose.
+   *
+   * Le nombre d'essais n'est fixé qu'au moment où la pause est attribuée à
+   * Twitch : les appels suivants (redimensionnement, visibilité…) décalent le
+   * prochain essai sans en redonner.
    */
   function updateWatch(watch) {
     const blocked =
@@ -3095,20 +3143,51 @@
       watch.covered ||
       watch.container.clientWidth < TWITCH_MIN_WIDTH ||
       watch.container.clientHeight < TWITCH_MIN_HEIGHT;
-    if (blocked && !watch.blocked) watch.blockedAt = performance.now();
-    watch.blocked = blocked;
-    if (Math.abs(watch.pausedAt - watch.blockedAt) < AUTO_PAUSE_WINDOW) watch.autoPaused = true;
+    if (blocked !== watch.blocked) {
+      watch.blocked = blocked;
+      if (blocked) watch.blockedAt = performance.now();
+      else watch.unblockedAt = performance.now();
+    }
+    // Une pause pas encore attribuée à Twitch peut l'être maintenant : Twitch a
+    // pu la décider avant que la page voie le lecteur masqué.
+    if (!watch.autoPaused && isAutoPause(watch)) {
+      watch.autoPaused = true;
+      watch.attemptsLeft = RESUME_MAX_ATTEMPTS;
+    }
 
     clearTimeout(watch.timer);
-    if (watch.autoPaused && !blocked) scheduleResume(watch, RESUME_MAX_ATTEMPTS);
+    if (watch.autoPaused && !blocked) scheduleResume(watch);
   }
 
-  function scheduleResume(watch, attempts) {
-    if (attempts === 0) return;
+  /**
+   * La pause en cours vient-elle de Twitch ? Oui si elle est tombée peu après
+   * que le lecteur a cessé de remplir ses conditions (`AUTO_PAUSE_WINDOW`, ou
+   * juste avant, `AUTO_PAUSE_LEAD`) et AVANT qu'il les remplisse de nouveau, à
+   * `AUTO_PAUSE_GRACE` près : Twitch ne met en pause qu'un lecteur qu'il voit
+   * masqué. Jamais juste après un clic dans le lecteur.
+   * @returns {boolean}
+   */
+  function isAutoPause(watch) {
+    const { pausedAt, blockedAt } = watch;
+    if (pausedAt === -Infinity) return false;
+    if (Math.abs(pausedAt - watch.clickedAt) < USER_PAUSE_DELAY) return false;
+    if (pausedAt < blockedAt - AUTO_PAUSE_LEAD || pausedAt > blockedAt + AUTO_PAUSE_WINDOW) return false;
+    return watch.blocked || pausedAt <= watch.unblockedAt + AUTO_PAUSE_GRACE;
+  }
+
+  function scheduleResume(watch) {
     watch.timer = setTimeout(() => {
+      if (watch.attemptsLeft === 0) {
+        // Abandon : cette pause est oubliée (plus rien ne la relancera), la
+        // prochaine aura de nouveau droit à ses essais.
+        watch.autoPaused = false;
+        watch.pausedAt = -Infinity;
+        return;
+      }
+      watch.attemptsLeft--;
       watch.player.play();
       // L'évènement PLAYING annule l'essai suivant.
-      scheduleResume(watch, attempts - 1);
+      scheduleResume(watch);
     }, RESUME_DELAY);
   }
 
@@ -3546,22 +3625,23 @@
    *
    * Le panneau contient au plus UNE iframe par chaîne (repérée par son
    * attribut `data-channel`), et monte exactement :
-   * - celle de la chaîne affichée (`state.chatChannel`) ;
+   * - celle de la chaîne affichée (`state.chatChannel`), SEULEMENT si le
+   *   panneau est ouvert (`state.chatVisible`) : par défaut, un chat masqué
+   *   n'est pas chargé, il ne consomme ni connexion ni mémoire ;
    * - celles des chaînes de `state.keptChats` encore affichées sur le mur,
    *   masquées (attribut `hidden`, purement CSS) tant qu'elles ne sont pas
-   *   la chaîne affichée. Elles sont chargées dès qu'elles sont cochées et
-   *   dès l'ouverture de la page (même jamais affichées dans cette visite) :
-   *   "gardé chargé" veut dire connecté et à jour en permanence.
-   * Toute autre iframe est détruite. Changer de chaîne revient donc à :
-   * - pour un chat coché : simple bascule de visibilité, comme le bouton
-   *   "Afficher/Masquer le chat" (voir `updateChatPanelVisibility()`) — le
-   *   fil de discussion et la connexion Twitch continuent de tourner, et y
-   *   revenir le retrouve tel quel, sans rechargement ;
+   *   la chaîne affichée ou que le panneau est fermé. Elles sont chargées dès
+   *   qu'elles sont cochées et dès l'ouverture de la page (même jamais
+   *   affichées dans cette visite) : "gardé chargé" veut dire connecté et à
+   *   jour en permanence.
+   * Toute autre iframe est détruite. Changer de chaîne, ou fermer puis rouvrir
+   * le panneau, revient donc à :
+   * - pour un chat coché : simple bascule de visibilité — le fil de discussion
+   *   et la connexion Twitch continuent de tourner, et y revenir le retrouve
+   *   tel quel, sans rechargement ;
    * - pour un chat non coché : destruction en le quittant, rechargement
-   *   complet en y revenant (comportement par défaut, économe en mémoire).
-   *
-   * Volontairement INDÉPENDANT de `state.chatVisible` : le panneau entier
-   * peut être masqué sans qu'aucune iframe soit détruite.
+   *   complet en y revenant (comportement par défaut, économe en connexion et
+   *   en mémoire).
    *
    * Idempotent : appelée sans que rien n'ait changé (ex. ajout d'une
    * chaîne sans rapport avec le chat affiché, voir `applyEntriesChange()`),
@@ -3576,12 +3656,12 @@
   function renderChatOnly() {
     const visible = getVisibleChannels();
     const mounted = state.keptChats.filter((channel) => visible.includes(channel));
-    if (state.chatChannel && !mounted.includes(state.chatChannel)) {
+    if (state.chatVisible && state.chatChannel && !mounted.includes(state.chatChannel)) {
       mounted.push(state.chatChannel);
     }
 
-    // Détruit les iframes en trop (chaîne quittée et non gardée, ou retirée
-    // du mur) et celles dont l'URL n'est plus au bon thème.
+    // Détruit les iframes en trop (chaîne quittée et non gardée, retirée du
+    // mur, ou panneau fermé) et celles dont l'URL n'est plus au bon thème.
     const existing = new Map();
     el.chatEmbedContainer.querySelectorAll("iframe").forEach((iframe) => {
       const channel = iframe.dataset.channel;
@@ -3644,11 +3724,10 @@
    * masquer/afficher le chat change la largeur disponible pour les
    * lecteurs, donc leur taille optimale change aussi.
    *
-   * Ne touche VOLONTAIREMENT PAS à l'iframe de chat elle-même (voir
-   * `renderChatOnly()`) : masquer le panneau n'est qu'un `hidden` CSS
-   * (voir `.chat-panel[hidden]` dans style.css), la connexion en cours
-   * continue de tourner derrière (de même que les chats gardés chargés des
-   * autres chaînes, masqués individuellement par `renderChatOnly()`).
+   * Ne s'occupe que du panneau (`hidden` CSS, voir `.chat-panel[hidden]` dans
+   * style.css) : les iframes sont chargées ou détruites par `renderChatOnly()`,
+   * que le bouton du chat appelle juste après. Fermé, le panneau ne garde que
+   * les chats cochés "Garder chargé".
    */
   function updateChatPanelVisibility() {
     el.chatPanel.hidden = !state.chatVisible;
@@ -6057,11 +6136,11 @@
     });
 
     el.btnToggleChat.addEventListener("click", () => {
-      // Bascule purement CSS (voir updateChatPanelVisibility()) : pas
-      // d'appel à renderChatOnly() ici, l'iframe déjà montée continue de
-      // tourner derrière sans être détruite/recréée à chaque bascule.
+      // Ouvert, le chat affiché est chargé ; fermé, il est détruit, sauf s'il
+      // est coché "Garder chargé" (voir renderChatOnly()).
       state.chatVisible = !state.chatVisible;
       updateChatPanelVisibility();
+      renderChatOnly();
       persistState();
     });
 

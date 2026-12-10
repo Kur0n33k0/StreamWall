@@ -160,8 +160,9 @@ Python.
 
 **Confort**
 - Panneau de **chat Twitch** (masqué par défaut ; bouton bulle du menu, barrée quand il est affiché) avec choix de la
-  chaîne. Le masquer ne le recharge pas, et la case
-  **« Garder chargé »** garde les chats de votre choix connectés en arrière-plan quand vous passez à un autre.
+  chaîne. Fermé, il est déchargé pour laisser la connexion aux vidéos ; la case
+  **« Garder chargé »** garde les chats de votre choix connectés en arrière-plan, panneau fermé ou quand vous passez à
+  un autre.
 - Bouton **« Synchroniser / Désynchroniser les chats »**, en haut de ce panneau, actif par défaut : le chat affiché suit le stream
   principal (couronne).
 - **Site bilingue, français et anglais** : le bouton **EN / FR**, en haut de l'aide (ⓘ), traduit toute l'interface, aide et captures
@@ -172,7 +173,7 @@ Python.
 - Lien vers le **code source** (logo GitHub, tout à droite du menu).
 - **Sur téléphone**, des boutons faciles à toucher.
 - **Fenêtre d'aide intégrée** (bouton ⓘ) avec captures d'écran : toutes les options du site y sont expliquées, ainsi
-  que l'historique des versions (version actuelle : **v1.3.3**).
+  que l'historique des versions (version actuelle : **v1.3.3a**).
 - Utilisable **au clavier**, avec gestion du focus dans les fenêtres.
 
 ## 🚀 Installation rapide
