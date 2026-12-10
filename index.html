@@ -195,14 +195,14 @@
 
     <!--
       Menu déplacé en haut à droite, comme demandé.
-      Le bouton « + » (#btn-add), à gauche de "Réorganiser" et TOUJOURS
+      Le bouton « + » (#btn-add), TOUJOURS
       affiché (mode Réorganiser ou non), ouvre la fenêtre "Changer les
       streams" : c'est par lui qu'on ajoute et qu'on gère les chaînes. L'autre
       point d'entrée est le bouton "Ajouter des streams" de l'état vide (voir
       #btn-empty-add) quand aucun stream n'est configuré. Il n'y a plus de
       tuile "+" dans la zone des lecteurs, ni de bouton "Changer les streams"
       dédié. Le menu contient donc, dans l'ordre : (en mode Réorganiser seulement,
-      "Réinitialiser la vue"), "+", "Réorganiser", le chat, le
+      "Réinitialiser la vue" et "Terminer"), "+", le chat, le
       masquage automatique de l'en-tête (pour le plein écran F11), le bouton
       d'aide « i » et, tout à droite, le lien GitHub. La langue et le thème se
       changent en haut de la fenêtre d'aide (.help-tools).
@@ -226,9 +226,10 @@
         app.js le masque (`hidden`) hors de ce mode, et le désactive tant
         que les tailles n'ont pas été ajustées à la main pour la
         combinaison de streams affichée (rien à réinitialiser).
-        C'est le PREMIER bouton du menu, aligné à droite : il apparaît à
-        gauche des autres, qui ne bougent pas. Sur un écran étroit (≤ 800 px,
-        voir style.css), une icône remplace son libellé.
+        C'est le PREMIER bouton du menu, aligné à droite : avec "Terminer",
+        juste après, il apparaît à gauche des autres, qui ne bougent pas. Sur
+        un écran étroit (≤ 800 px, voir style.css), une icône remplace son
+        libellé.
       -->
       <button id="btn-reset-layout" class="menu-btn menu-btn--reset" type="button" hidden disabled
         aria-label="Réinitialiser la vue" title="Remet la taille de tous les streams à sa valeur par défaut"
@@ -239,6 +240,26 @@
           <path d="M3 3v5h5" />
         </svg>
         <span class="reset-label" data-i18n="menu.reset">Réinitialiser la vue</span>
+      </button>
+      <!--
+        "Terminer" : quitte le mode Réorganiser (voir exitReorderMode() dans
+        app.js). On y entre par le lien "Réorganiser le mur" de la fenêtre
+        "+" (rubrique Dispositions) : il n'y a pas de bouton permanent pour
+        ce mode dans le menu. Comme "Réinitialiser la vue", juste avant, il
+        n'existe qu'en mode Réorganiser (app.js le masque hors de ce mode) et
+        apparaît à gauche des autres boutons, qui ne bougent pas. Sur un
+        écran étroit (≤ 800 px, voir style.css), une coche remplace son
+        libellé ; `aria-label` commence par ce libellé, pour qu'une commande
+        vocale "Terminer" le trouve.
+      -->
+      <button id="btn-finish-reorder" class="menu-btn menu-btn--accent menu-btn--finish" type="button" hidden
+        aria-label="Terminer : quitter le mode Réorganiser" title="Quitter le mode Réorganiser"
+        data-i18n-attr="aria-label:menu.finish.label;title:menu.finish.title">
+        <svg class="finish-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+        <span class="finish-label" data-i18n="menu.finish">Terminer</span>
       </button>
       <!--
         Bouton « + » : ouvre la fenêtre "Changer les streams" (voir openModal()
@@ -253,15 +274,6 @@
         aria-haspopup="dialog">
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" />
-        </svg>
-      </button>
-      <!-- Mode Réorganiser : icône seule (flèches dans les quatre directions). -->
-      <button id="btn-toggle-reorder" class="menu-btn menu-btn--icon" type="button" aria-pressed="false"
-        aria-label="Réorganiser" title="Réorganiser" data-i18n-attr="aria-label:menu.reorder;title:menu.reorder">
-        <svg class="reorder-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3v18M3 12h18" />
-          <path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
         </svg>
       </button>
       <!--
@@ -531,11 +543,15 @@
       <!--
         DISPOSITIONS (voir la section 11 d'app.js). Une disposition retient la
         forme du mur (le nombre de tuiles, les streams mis en avant ★, leur
-        taille ajustée à la main) et, si on le souhaite, ses streams. De haut en
-        bas :
+        taille ajustée à la main) et, si on le souhaite, ses streams.
+        La rubrique est REPLIÉE à chaque ouverture de la fenêtre : son titre est
+        un bouton qui la déplie ou la replie (#layouts-toggle, aria-expanded ;
+        voir setLayoutsExpanded()). Toujours visible, à droite du titre :
          - "Réorganiser le mur" (hors mode Réorganiser) : ferme la fenêtre et
            passe en mode Réorganiser, pour redimensionner les tuiles avant
-           d'enregistrer (enterReorderModeFromLayouts()) ;
+           d'enregistrer (enterReorderModeFromLayouts()). C'est la seule façon
+           d'entrer dans ce mode ; "Terminer", dans le menu, en sort.
+        Puis, une fois dépliée (#layouts-body), de haut en bas :
          - la disposition AFFICHÉE (#layouts-status), avec "Mettre à jour" et
            "Rétablir" quand elle a été modifiée depuis (updateLayoutsState()) ;
          - ENREGISTRER le mur : nom, bouton, case "Retenir les streams"
@@ -548,58 +564,69 @@
       -->
       <section id="modal-layouts" class="modal-layouts" aria-labelledby="modal-layouts-title">
         <div class="modal-layouts-head">
-          <h3 id="modal-layouts-title" class="modal-section-title" data-i18n="layouts.title">Dispositions</h3>
+          <h3 class="modal-section-title">
+            <button id="layouts-toggle" class="layouts-toggle" type="button" aria-expanded="false" aria-controls="layouts-body">
+              <svg class="layouts-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+              <span id="modal-layouts-title" data-i18n="layouts.title">Dispositions</span>
+            </button>
+          </h3>
           <button id="layouts-reorder-btn" class="layouts-link-btn" type="button" hidden
             title="Ferme cette fenêtre et passe en mode Réorganiser, pour redimensionner les tuiles avant d'enregistrer"
             data-i18n="layouts.reorder" data-i18n-attr="title:layouts.reorder.title">Réorganiser le mur</button>
         </div>
-        <p class="modal-help" data-i18n="layouts.help">Une disposition retient la forme du mur — la taille des tuiles et les streams mis en avant (★) — et, si vous le souhaitez, ses streams. Un clic sur son nom la rétablit.</p>
 
-        <!-- Disposition affichée : "« … » est affichée" ou "modifiée", avec ses
-             boutons (voir updateLayoutsState() dans app.js). -->
-        <div id="layouts-status" class="layouts-status" role="status" hidden>
-          <span id="layouts-status-text" class="layouts-status-text"></span>
-          <span class="layouts-status-actions">
-            <button id="layouts-update-btn" class="menu-btn menu-btn--accent layouts-small-btn" type="button" hidden
-              title="Enregistrer la disposition telle qu'elle est affichée maintenant"
-              data-i18n="layouts.update" data-i18n-attr="title:layouts.update.title">Mettre à jour</button>
-            <button id="layouts-restore-btn" class="menu-btn layouts-small-btn" type="button" hidden
-              title="Revenir à la disposition telle qu'elle a été enregistrée"
-              data-i18n="layouts.restore" data-i18n-attr="title:layouts.restore.title">Rétablir</button>
-          </span>
+        <div id="layouts-body" class="layouts-body" hidden>
+          <p class="modal-help" data-i18n="layouts.help">Une disposition retient la forme du mur — la taille des tuiles et les streams mis en avant (★) — et, si vous le souhaitez, ses streams. Un clic sur son nom la rétablit.</p>
+
+          <!-- Disposition affichée : "« … » est affichée" ou "modifiée", avec ses
+               boutons (voir updateLayoutsState() dans app.js). -->
+          <div id="layouts-status" class="layouts-status" role="status" hidden>
+            <span id="layouts-status-text" class="layouts-status-text"></span>
+            <span class="layouts-status-actions">
+              <button id="layouts-update-btn" class="menu-btn menu-btn--accent layouts-small-btn" type="button" hidden
+                title="Enregistrer la disposition telle qu'elle est affichée maintenant"
+                data-i18n="layouts.update" data-i18n-attr="title:layouts.update.title">Mettre à jour</button>
+              <button id="layouts-restore-btn" class="menu-btn layouts-small-btn" type="button" hidden
+                title="Revenir à la disposition telle qu'elle a été enregistrée"
+                data-i18n="layouts.restore" data-i18n-attr="title:layouts.restore.title">Rétablir</button>
+            </span>
+          </div>
+
+          <div class="layouts-save-row">
+            <input
+              id="layout-name-input"
+              type="text"
+              class="modal-add-input"
+              placeholder="Nom de la disposition (ex. Soirée ranked)"
+              aria-label="Nom de la disposition (ex. Soirée ranked)"
+              data-i18n-attr="placeholder:layouts.placeholder;aria-label:layouts.placeholder"
+              maxlength="40"
+              autocomplete="off"
+            />
+            <button id="layout-save-btn" class="menu-btn menu-btn--accent" type="button" data-i18n="layouts.save">Enregistrer</button>
+          </div>
+          <label class="layouts-keep-streams" title="Décochée, seule la forme des tuiles est retenue : elle s'appliquera à n'importe quels streams."
+            data-i18n-attr="title:layouts.keepStreams.title">
+            <input id="layout-keep-streams" type="checkbox" checked />
+            <span data-i18n="layouts.keepStreams">Retenir les streams affichés</span>
+          </label>
+
+          <h4 class="layouts-section-title">
+            <span data-i18n="layouts.mine">Mes dispositions</span>
+            <span id="layouts-count" class="layouts-count"></span>
+          </h4>
+          <ul id="layouts-list" class="layouts-list">
+            <!-- Rempli par app.js (renderLayoutsList()) : vignette, nom (un clic
+                 l'applique), streams ou "forme seule", puis "Appliquer à mes
+                 streams" (dispositions avec streams), Renommer, Partager, × -->
+          </ul>
+
+          <h4 id="layouts-gallery-label" class="layouts-section-title" data-i18n="layouts.gallery">Dispositions conseillées</h4>
+          <div id="layouts-gallery" class="layouts-gallery" role="group" aria-labelledby="layouts-gallery-label"></div>
         </div>
-
-        <div class="layouts-save-row">
-          <input
-            id="layout-name-input"
-            type="text"
-            class="modal-add-input"
-            placeholder="Nom de la disposition (ex. Soirée ranked)"
-            aria-label="Nom de la disposition (ex. Soirée ranked)"
-            data-i18n-attr="placeholder:layouts.placeholder;aria-label:layouts.placeholder"
-            maxlength="40"
-            autocomplete="off"
-          />
-          <button id="layout-save-btn" class="menu-btn menu-btn--accent" type="button" data-i18n="layouts.save">Enregistrer</button>
-        </div>
-        <label class="layouts-keep-streams" title="Décochée, seule la forme des tuiles est retenue : elle s'appliquera à n'importe quels streams."
-          data-i18n-attr="title:layouts.keepStreams.title">
-          <input id="layout-keep-streams" type="checkbox" checked />
-          <span data-i18n="layouts.keepStreams">Retenir les streams affichés</span>
-        </label>
-
-        <h4 class="layouts-section-title">
-          <span data-i18n="layouts.mine">Mes dispositions</span>
-          <span id="layouts-count" class="layouts-count"></span>
-        </h4>
-        <ul id="layouts-list" class="layouts-list">
-          <!-- Rempli par app.js (renderLayoutsList()) : vignette, nom (un clic
-               l'applique), streams ou "forme seule", puis "Appliquer à mes
-               streams" (dispositions avec streams), Renommer, Partager, × -->
-        </ul>
-
-        <h4 id="layouts-gallery-label" class="layouts-section-title" data-i18n="layouts.gallery">Dispositions conseillées</h4>
-        <div id="layouts-gallery" class="layouts-gallery" role="group" aria-labelledby="layouts-gallery-label"></div>
       </section>
 
       <hr class="modal-divider" />
@@ -809,9 +836,11 @@
                   referme la fenêtre.</li>
               </ol>
               <p>
-                Le bouton <strong>Réorganiser</strong> (quatre flèches), à côté, sert ensuite à changer les streams de place, les
-                mettre en avant, les retirer ou les agrandir. La fenêtre du <strong>+</strong> enregistre ensuite le mur
-                obtenu, pour le retrouver en un clic (voir
+                Pour changer les streams de place, les mettre en avant, les retirer ou les agrandir, passez en
+                <strong>mode Réorganiser</strong> avec le lien « Réorganiser le mur » de la même fenêtre, dans la
+                rubrique <strong>Dispositions</strong> ; le bouton <strong>Terminer</strong>, en haut, en sort (voir
+                <button type="button" class="help-link" data-help-target="help-reorder">Mode Réorganiser</button>).
+                Cette rubrique enregistre ensuite le mur obtenu, pour le retrouver en un clic (voir
                 <button type="button" class="help-link" data-help-target="help-layouts">Dispositions</button>).
               </p>
             </section>
@@ -835,9 +864,11 @@
                   closes the window.</li>
               </ol>
               <p>
-                The <strong>Rearrange</strong> button (four arrows), next to it, is then used to move streams around,
-                feature them, remove them or enlarge them. The <strong>+</strong> window then saves the resulting wall,
-                to bring it back in one click (see
+                To move streams around, feature them, remove them or enlarge them, switch to
+                <strong>Rearrange mode</strong> with the “Rearrange the wall” link of the same window, in the
+                <strong>Layouts</strong> section; the <strong>Finish</strong> button, at the top, leaves it (see
+                <button type="button" class="help-link" data-help-target="help-reorder">Rearrange mode</button>).
+                That section then saves the resulting wall, to bring it back in one click (see
                 <button type="button" class="help-link" data-help-target="help-layouts">Layouts</button>).
               </p>
             </section>
@@ -847,8 +878,8 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-menu-title">
               <h3 id="help-menu-title">Le menu du haut</h3>
               <figure class="help-figure">
-                <img src="assets/help/help-header.png?v=1.3.3b" width="1520" height="192" loading="lazy" decoding="async"
-                  alt="Capture de l'en-tête : le logo StreamWall à gauche, puis les boutons Plus, Réorganiser, Afficher/Masquer le chat, le bouton de masquage de la barre, Aide et le logo GitHub, numérotés de 1 à 6." />
+                <img src="assets/help/help-header.png?v=1.4" width="1520" height="192" loading="lazy" decoding="async"
+                  alt="Capture de l'en-tête : le logo StreamWall à gauche, puis les boutons Plus, Afficher/Masquer le chat, le bouton de masquage de la barre, Aide et le logo GitHub, numérotés de 1 à 5." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Ajouter (+)</strong> : ouvre la fenêtre « Changer les streams » pour ajouter un stream,
@@ -857,9 +888,6 @@
                   enregistrer ou rétablir une disposition (voir
                   <button type="button" class="help-link" data-help-target="help-layouts">Dispositions</button>).
                   Il est <strong>toujours affiché</strong>, mode Réorganiser ou non.</li>
-                <li><strong>Réorganiser</strong> (quatre flèches) : active le mode qui permet de changer de place, mettre en avant, retirer ou agrandir des streams (voir
-                  <button type="button" class="help-link" data-help-target="help-reorder">Mode Réorganiser</button>).
-                  Tant qu'il est actif, le bouton <strong>Réinitialiser la vue</strong> apparaît tout à gauche du menu.</li>
                 <li><strong>Afficher/Masquer le chat</strong> (bulle, barrée quand le chat est affiché) : ouvre ou ferme le panneau de discussion
                   (voir <button type="button" class="help-link" data-help-target="help-chat">Le chat</button>).</li>
                 <li><strong>Flèche vers le haut</strong> : masque automatiquement cette barre, pour laisser tout l'écran
@@ -877,25 +905,27 @@
                   onglet — votre mur de streams n'est pas quitté.</li>
               </ol>
               <p class="help-note">
-                Laissez la souris sur une icône pour lire son nom. Sur un petit écran, « Réinitialiser la vue »
-                devient une icône (flèche qui tourne vers la gauche), et sur un téléphone le logo s'efface en mode
-                Réorganiser pour lui laisser la place.
+                Laissez la souris sur une icône pour lire son nom. En mode Réorganiser, deux boutons apparaissent à
+                gauche du <strong>+</strong> : <strong>Réinitialiser la vue</strong> et <strong>Terminer</strong>, qui
+                quitte ce mode (voir
+                <button type="button" class="help-link" data-help-target="help-reorder">Mode Réorganiser</button>).
+                Sur un petit écran, ils deviennent des icônes (flèche qui tourne vers la gauche, coche), et sur un
+                téléphone le logo s'efface en mode Réorganiser pour leur laisser la place.
               </p>
             </section>
             <section class="help-lang" lang="en" aria-labelledby="help-menu-title-en">
               <h3 id="help-menu-title-en">The top menu</h3>
               <figure class="help-figure">
-                <img src="assets/help/en/help-header.png?v=1.3.3b" width="1520" height="192" loading="lazy" decoding="async"
-                  alt="Screenshot of the header: the StreamWall logo on the left, then the Plus, Rearrange, Show/Hide chat, bar-hiding and Help buttons, and the GitHub logo, numbered 1 to 6." />
+                <img src="assets/help/en/help-header.png?v=1.4" width="1520" height="192" loading="lazy" decoding="async"
+                  alt="Screenshot of the header: the StreamWall logo on the left, then the Plus, Show/Hide chat, bar-hiding and Help buttons, and the GitHub logo, numbered 1 to 5." />
               </figure>
               <ol class="help-legend">
-                <li><strong>Add (+)</strong>: opens the “Change streams” window to add a stream or
+                <li><strong>Add (+)</strong>: opens the “Change streams” window to add a stream,
                   manage the ones you already have (see
-                  <button type="button" class="help-link" data-help-target="help-add">Adding streams</button>).
+                  <button type="button" class="help-link" data-help-target="help-add">Adding streams</button>) and
+                  save or restore a layout (see
+                  <button type="button" class="help-link" data-help-target="help-layouts">Layouts</button>).
                   It is <strong>always displayed</strong>, in Rearrange mode or not.</li>
-                <li><strong>Rearrange</strong> (four arrows): turns on the mode that lets you move, feature, remove or enlarge streams (see
-                  <button type="button" class="help-link" data-help-target="help-reorder">Rearrange mode</button>).
-                  While it is on, the <strong>Reset view</strong> button appears at the far left of the menu.</li>
                 <li><strong>Show/Hide chat</strong> (speech bubble, crossed out while the chat is shown): opens or closes the discussion panel
                   (see <button type="button" class="help-link" data-help-target="help-chat">The chat</button>).</li>
                 <li><strong>Up arrow</strong>: auto-hides this bar, to give the whole screen to the streams in
@@ -913,8 +943,11 @@
                   tab — your stream wall is not left.</li>
               </ol>
               <p class="help-note">
-                Keep the mouse on an icon to read its name. On a small screen, “Reset view” becomes an icon (an arrow turning left),
-                and on a phone the logo steps aside in Rearrange mode to make room for it.
+                Keep the mouse on an icon to read its name. In Rearrange mode, two buttons appear left of the
+                <strong>+</strong>: <strong>Reset view</strong> and <strong>Finish</strong>, which leaves that mode (see
+                <button type="button" class="help-link" data-help-target="help-reorder">Rearrange mode</button>).
+                On a small screen they become icons (an arrow turning left, a check mark), and on a phone the logo
+                steps aside in Rearrange mode to make room for them.
               </p>
             </section>
           </div>
@@ -948,9 +981,11 @@
                 <li><strong>Croix « × »</strong> : oublie définitivement la chaîne (elle sort de la liste).</li>
               </ol>
               <p>
-                Sous la liste, la même fenêtre contient les <strong>dispositions</strong> — enregistrer le mur, en
-                rétablir un, dispositions conseillées (voir
-                <button type="button" class="help-link" data-help-target="help-layouts">Dispositions</button>) —, puis
+                Sous la liste, la même fenêtre contient la rubrique <strong>Dispositions</strong>, repliée à
+                l'ouverture : un clic sur son titre la déplie (enregistrer le mur, en rétablir un, dispositions
+                conseillées ; voir
+                <button type="button" class="help-link" data-help-target="help-layouts">Dispositions</button>). Le
+                lien « Réorganiser le mur », à droite de ce titre, reste visible. Vient ensuite
                 <strong>« Transférer ma configuration »</strong> (voir
                 <button type="button" class="help-link" data-help-target="help-transfer">Changer de navigateur</button>).
                 Sur un écran peu haut, la fenêtre défile ; « Valider » reste en bas.
@@ -985,9 +1020,10 @@
                 <li><strong>Cross “×”</strong>: forgets the channel for good (it leaves the list).</li>
               </ol>
               <p>
-                Below the list, the same window holds the <strong>layouts</strong> — save the wall, restore one,
-                suggested layouts (see
-                <button type="button" class="help-link" data-help-target="help-layouts">Layouts</button>) —, then
+                Below the list, the same window holds the <strong>Layouts</strong> section, folded when the window
+                opens: click its title to unfold it (save the wall, restore one, suggested layouts; see
+                <button type="button" class="help-link" data-help-target="help-layouts">Layouts</button>). The
+                “Rearrange the wall” link, right of that title, stays visible. Then comes
                 <strong>“Transfer my configuration”</strong> (see
                 <button type="button" class="help-link" data-help-target="help-transfer">Changing browsers</button>).
                 On a short screen, the window scrolls; “Done” stays at the bottom.
@@ -1095,13 +1131,15 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-reorder-title">
               <h3 id="help-reorder-title">Mode Réorganiser</h3>
               <p>
-                Le bouton <strong>Réorganiser</strong> (quatre flèches) fait apparaître, sur chaque tuile, une barre d'outils
-                et des poignées dans les coins. Cliquez à nouveau dessus pour revenir au mur seul. Les tuiles
-                gardent exactement la même place et la même taille dans les deux modes.
+                Le lien <strong>« Réorganiser le mur »</strong>, dans la fenêtre du bouton <strong>+</strong> (à droite
+                du titre « Dispositions », visible même rubrique repliée), ferme la fenêtre et fait apparaître, sur
+                chaque tuile, une barre d'outils et des poignées dans les coins. Le bouton <strong>Terminer</strong>, en
+                haut à droite, ramène au mur seul. Les tuiles gardent exactement la même place et la même taille dans
+                les deux modes.
               </p>
               <figure class="help-figure">
                 <img src="assets/help/help-reorder.png?v=1.4" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Capture du mode Réorganiser : chaque tuile porte une barre avec une poignée, les boutons Recharger, couronne, étoile et croix, et des poignées triangulaires dans les coins ; la couronne est violette sur la tuile principale, grise (Mettre en principal) sur les autres, et le menu porte, à gauche du bouton Plus, le bouton Réinitialiser la vue ; six éléments sont numérotés." />
+                  alt="Capture du mode Réorganiser : chaque tuile porte une barre avec une poignée, les boutons Recharger, couronne, étoile et croix, et des poignées triangulaires dans les coins ; la couronne est violette sur la tuile principale, grise (Mettre en principal) sur les autres, et le menu porte, à gauche du bouton Plus, les boutons Réinitialiser la vue et Terminer ; sept éléments sont numérotés." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Poignée ✥ / toute la tuile</strong> : glissez-la sur une autre tuile pour changer de place.
@@ -1118,18 +1156,23 @@
                   <button type="button" class="help-link" data-help-target="help-wall">Le mur et le son</button>).</li>
                 <li><strong>Recharger</strong> (flèche circulaire, à gauche de la couronne) : relance le lecteur de ce seul
                   stream. Hors de ce mode, « Recharger » et la couronne sont dans le coin en haut à droite de la tuile.</li>
+                <li><strong>Terminer</strong> : quitte le mode Réorganiser et revient au mur seul. À sa gauche,
+                  <strong>Réinitialiser la vue</strong> remet les tuiles à leur taille par défaut (voir
+                  <button type="button" class="help-link" data-help-target="help-resize">Redimensionner</button>).</li>
               </ol>
             </section>
             <section class="help-lang" lang="en" aria-labelledby="help-reorder-title-en">
               <h3 id="help-reorder-title-en">Rearrange mode</h3>
               <p>
-                The <strong>Rearrange</strong> button (four arrows) shows, on each tile, a toolbar
-                and handles in the corners. Click it again to go back to the plain wall. Tiles
-                keep exactly the same place and the same size in both modes.
+                The <strong>“Rearrange the wall”</strong> link, in the <strong>+</strong> button's window (right of
+                the “Layouts” title, visible even when the section is folded), closes the window and shows, on each
+                tile, a toolbar and handles in the corners. The <strong>Finish</strong> button, at the top right,
+                takes you back to the plain wall. Tiles keep exactly the same place and the same size in both
+                modes.
               </p>
               <figure class="help-figure">
                 <img src="assets/help/en/help-reorder.png?v=1.4" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Screenshot of Rearrange mode: each tile has a bar with a handle, the Reload, crown, star and cross buttons, and triangular handles in the corners; the crown is purple on the main tile, grey (Make main) on the others, and the menu has, left of the Plus button, the Reset view button; six elements are numbered." />
+                  alt="Screenshot of Rearrange mode: each tile has a bar with a handle, the Reload, crown, star and cross buttons, and triangular handles in the corners; the crown is purple on the main tile, grey (Make main) on the others, and the menu has, left of the Plus button, the Reset view and Finish buttons; seven elements are numbered." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Handle ✥ / whole tile</strong>: drag it onto another tile to swap places.
@@ -1146,6 +1189,9 @@
                   <button type="button" class="help-link" data-help-target="help-wall">The wall and sound</button>).</li>
                 <li><strong>Reload</strong> (circular arrow, left of the crown): restarts the player of that stream only.
                   Outside this mode, “Reload” and the crown are in the tile's top-right corner.</li>
+                <li><strong>Finish</strong>: leaves Rearrange mode and goes back to the plain wall. On its left,
+                  <strong>Reset view</strong> puts the tiles back to their default size (see
+                  <button type="button" class="help-link" data-help-target="help-resize">Resizing</button>).</li>
               </ol>
             </section>
           </div>
@@ -1335,15 +1381,19 @@
                 taille de chacune et les streams mis en avant (★) — et, si vous le souhaitez, <strong>les streams
                 eux-mêmes</strong>, chacun à sa place. Un clic la rétablit telle quelle. Tout se passe dans la fenêtre
                 du bouton <strong>+</strong> (« Changer les streams »), sous la liste des chaînes, dans la rubrique
-                <strong>Dispositions</strong>.
+                <strong>Dispositions</strong>. Elle est <strong>repliée</strong> à chaque ouverture de la fenêtre :
+                cliquez sur son titre pour la déplier. Le lien « Réorganiser le mur », à droite du titre, reste
+                visible.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-layouts.png?v=1.4" width="1056" height="1129" loading="lazy" decoding="async"
-                  alt="Capture de la rubrique Dispositions de la fenêtre Changer les streams : le lien Réorganiser le mur, la barre « Soirée entre amis a été modifiée depuis » avec les boutons Mettre à jour et Rétablir, le champ du nom et le bouton Enregistrer, la case Retenir les streams affichés, trois dispositions enregistrées avec leur vignette et leurs boutons, puis la grille des dispositions conseillées ; sept éléments sont numérotés." />
+                <img src="assets/help/help-layouts.png?v=1.4" width="1056" height="1149" loading="lazy" decoding="async"
+                  alt="Capture de la rubrique Dispositions, dépliée, de la fenêtre Changer les streams : le titre Dispositions, qui la déplie ou la replie, le lien Réorganiser le mur, la barre « Soirée entre amis a été modifiée depuis » avec les boutons Mettre à jour et Rétablir, le champ du nom et le bouton Enregistrer, la case Retenir les streams affichés, trois dispositions enregistrées avec leur vignette et leurs boutons, puis la grille des dispositions conseillées ; huit éléments sont numérotés." />
               </figure>
               <ol class="help-legend">
-                <li><strong>« Réorganiser le mur »</strong> : ferme la fenêtre et passe en mode Réorganiser, pour
-                  redimensionner les tuiles.</li>
+                <li><strong>Titre « Dispositions »</strong> : déplie ou replie la rubrique, repliée à chaque ouverture de
+                  la fenêtre.</li>
+                <li><strong>« Réorganiser le mur »</strong> (visible même rubrique repliée) : ferme la fenêtre et passe en
+                  mode Réorganiser, pour redimensionner les tuiles ; « Terminer », en haut, en sort.</li>
                 <li><strong>La disposition affichée</strong> : ici modifiée depuis son enregistrement, avec « Mettre à
                   jour » et « Rétablir ».</li>
                 <li><strong>Nom et « Enregistrer »</strong> : le mur affiché devient une disposition.</li>
@@ -1358,7 +1408,8 @@
               <ul>
                 <li>Arrangez le mur comme vous le voulez : ordre des streams, étoiles, taille des tuiles. Le lien
                   <strong>« Réorganiser le mur »</strong>, à droite du titre « Dispositions », ferme la fenêtre et passe
-                  en mode Réorganiser pour redimensionner les tuiles ; rouvrez ensuite la fenêtre pour enregistrer.</li>
+                  en mode Réorganiser pour redimensionner les tuiles ; rouvrez ensuite la fenêtre pour enregistrer
+                  (« Terminer », en haut, quitte ce mode).</li>
                 <li>Tapez un nom, puis <strong>« Enregistrer »</strong> (ou Entrée). Réutiliser le nom d'une disposition
                   existante la met à jour.</li>
                 <li><strong>« Retenir les streams affichés »</strong> (cochée par défaut) : la disposition retient aussi
@@ -1436,15 +1487,18 @@
                 size of each one and the featured streams (★) — and, if you like, <strong>the streams
                 themselves</strong>, each in its place. One click restores it as it was. Everything happens in the
                 <strong>+</strong> button's window (“Change streams”), below the list of channels, in the
-                <strong>Layouts</strong> section.
+                <strong>Layouts</strong> section. It is <strong>folded</strong> each time the window opens: click its
+                title to unfold it. The “Rearrange the wall” link, right of the title, stays visible.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-layouts.png?v=1.4" width="1056" height="1099" loading="lazy" decoding="async"
-                  alt="Screenshot of the Layouts section of the Change streams window: the Rearrange the wall link, the bar “Friends night has been changed since” with the Update and Restore buttons, the name field and the Save button, the Remember the displayed streams checkbox, three saved layouts with their thumbnail and buttons, then the grid of suggested layouts; seven elements are numbered." />
+                <img src="assets/help/en/help-layouts.png?v=1.4" width="1056" height="1119" loading="lazy" decoding="async"
+                  alt="Screenshot of the Layouts section, unfolded, of the Change streams window: the Layouts title, which unfolds or folds it, the Rearrange the wall link, the bar “Friends night has been changed since” with the Update and Restore buttons, the name field and the Save button, the Remember the displayed streams checkbox, three saved layouts with their thumbnail and buttons, then the grid of suggested layouts; eight elements are numbered." />
               </figure>
               <ol class="help-legend">
-                <li><strong>“Rearrange the wall”</strong>: closes the window and switches to Rearrange mode, to resize
-                  the tiles.</li>
+                <li><strong>“Layouts” title</strong>: unfolds or folds the section, folded each time the window
+                  opens.</li>
+                <li><strong>“Rearrange the wall”</strong> (visible even when the section is folded): closes the window
+                  and switches to Rearrange mode, to resize the tiles; “Finish”, at the top, leaves it.</li>
                 <li><strong>The displayed layout</strong>: here changed since it was saved, with “Update” and
                   “Restore”.</li>
                 <li><strong>Name and “Save”</strong>: the displayed wall becomes a layout.</li>
@@ -1458,7 +1512,8 @@
               <ul>
                 <li>Arrange the wall the way you want: order of the streams, stars, tile sizes. The
                   <strong>“Rearrange the wall”</strong> link, right of the “Layouts” title, closes the window and
-                  switches to Rearrange mode to resize the tiles; then open the window again to save.</li>
+                  switches to Rearrange mode to resize the tiles; then open the window again to save (“Finish”, at
+                  the top, leaves that mode).</li>
                 <li>Type a name, then <strong>“Save”</strong> (or Enter). Reusing the name of an existing layout updates
                   it.</li>
                 <li><strong>“Remember the displayed streams”</strong> (ticked by default): the layout also remembers the
@@ -1809,6 +1864,11 @@
                     disposition conseillée, au même endroit.</li>
                   <li>Quand vous modifiez la disposition affichée, la fenêtre le signale et propose « Mettre à jour » ou
                     « Rétablir ».</li>
+                  <li>La rubrique « Dispositions » est repliée à l'ouverture de la fenêtre : un clic sur son titre la
+                    déplie.</li>
+                  <li>Le bouton « Réorganiser » quitte le menu du haut. On passe dans ce mode avec le lien « Réorganiser
+                    le mur », dans la fenêtre du bouton « + », et un bouton « Terminer » apparaît alors en haut pour en
+                    sortir.</li>
                   <li>Nouveau : « Transférer ma configuration », dans la fenêtre « Changer les streams », emporte vos
                     chaînes, dispositions et réglages dans un autre navigateur, par un lien ou un fichier. À l'import,
                     vous choisissez de remplacer votre configuration ou d'y ajouter ce qui manque.</li>
@@ -1942,6 +2002,9 @@
                   <li>Layouts are managed in the “+” button's window, below the list of channels: save the wall, apply,
                     rename, share or delete a layout, and pick a suggested layout, all in one place.</li>
                   <li>When you change the displayed layout, the window says so and offers “Update” or “Restore”.</li>
+                  <li>The “Layouts” section is folded when the window opens: click its title to unfold it.</li>
+                  <li>The “Rearrange” button leaves the top menu. You switch to that mode with the “Rearrange the wall”
+                    link, in the “+” button's window, and a “Finish” button then appears at the top to leave it.</li>
                   <li>New: “Transfer my configuration”, in the “Change streams” window, takes your channels, layouts and
                     settings to another browser, with a link or a file. On import, you choose to replace your
                     configuration or to add what is missing.</li>

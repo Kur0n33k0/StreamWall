@@ -243,12 +243,12 @@ html[data-theme="light"] .brand-logo--light {
   border-color: var(--twitch-purple);
 }
 
-/* Bouton "actif" (ex. chat visible, mode Réorganiser actif) */
+/* Bouton "actif" (ex. chat visible, masquage de la barre actif) */
 .menu-btn[aria-pressed="true"] {
   border-color: var(--twitch-purple);
 }
 
-/* Bouton icône seule (ajout « + », Réorganiser, chat, aide, lien GitHub, bascule de thème) :
+/* Bouton icône seule (ajout « + », chat, aide, lien GitHub, bascule de thème) :
    carré, icône centrée */
 .menu-btn--icon {
   padding: 8px;
@@ -301,10 +301,9 @@ html[data-theme="light"] .brand-logo--light {
   color: var(--text-primary);
 }
 
-/* Icônes des boutons d'ajout de stream (« + »), Réorganiser et chat : même
-   taille et même couleur que celles de la bascule de thème et du bouton d'aide. */
+/* Icônes des boutons d'ajout de stream (« + ») et du chat : même taille et même
+   couleur que celles de la bascule de thème et du bouton d'aide. */
 .add-icon,
-.reorder-icon,
 .chat-icon {
   width: 18px;
   height: 18px;
@@ -318,9 +317,11 @@ html[data-theme="light"] .brand-logo--light {
   display: none;
 }
 
-/* "Réinitialiser la vue" : son icône ne remplace son libellé que sur un écran
-   étroit (bloc ≤ 800 px, en fin de fichier). */
-.reset-icon {
+/* "Réinitialiser la vue" et "Terminer" (mode Réorganiser) : leur icône ne
+   remplace leur libellé que sur un écran étroit (bloc ≤ 800 px, en fin de
+   fichier). */
+.reset-icon,
+.finish-icon {
   display: none;
   width: 18px;
   height: 18px;
@@ -1470,12 +1471,75 @@ html[data-theme="light"] .player-card-main-icon {
 /* Titre de la section, et « Réorganiser le mur » à sa droite. */
 .modal-layouts-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-/* « Réorganiser le mur » : un lien discret, en haut à droite de la section. */
+.modal-layouts-head .modal-section-title {
+  margin: 0;
+}
+
+/* Dépliée, la rubrique est amenée en haut de la fenêtre (toggleLayoutsSection()
+   dans app.js) : un peu d'air au-dessus de son titre. */
+.modal-layouts {
+  scroll-margin-top: 12px;
+}
+
+/* Le titre « Dispositions » est un bouton qui déplie ou replie la rubrique
+   (repliée à chaque ouverture de la fenêtre) : un chevron qui pivote d'un
+   quart de tour quand elle est dépliée. */
+.layouts-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 0 -4px;
+  padding: 4px 8px 4px 2px;
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.layouts-toggle:hover {
+  background: var(--bg-hover);
+}
+
+.layouts-toggle:focus-visible {
+  outline: 2px solid var(--twitch-purple-light);
+  outline-offset: 1px;
+}
+
+.layouts-toggle-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.layouts-toggle[aria-expanded="true"] .layouts-toggle-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layouts-toggle-chevron {
+    transition: none;
+  }
+}
+
+.layouts-body {
+  margin-top: 6px;
+}
+
+.layouts-body[hidden] {
+  display: none;
+}
+
+/* « Réorganiser le mur » : un lien discret, à droite du titre, visible même
+   rubrique repliée. */
 .layouts-link-btn {
   background: none;
   border: none;
@@ -2347,16 +2411,20 @@ html[data-theme="light"] .help-link {
     display: none;
   }
 
-  /* "Réinitialiser la vue" devient une icône, pour tenir à gauche des autres. */
-  .reset-label {
+  /* "Réinitialiser la vue" et "Terminer" deviennent des icônes, pour tenir à
+     gauche des autres. */
+  .reset-label,
+  .finish-label {
     display: none;
   }
 
-  .reset-icon {
+  .reset-icon,
+  .finish-icon {
     display: block;
   }
 
-  .menu-btn--reset {
+  .menu-btn--reset,
+  .menu-btn--finish {
     padding: 8px;
   }
 }

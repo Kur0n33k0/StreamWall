@@ -18,7 +18,8 @@
  *      propose une auto-complétion (`<datalist>` natif) des chaînes déjà
  *      connues de ce navigateur au fil de la saisie (voir
  *      `renderKnownChannelsDatalist()`).
- *   3. Mode "Réorganiser" (bouton du menu) : affiche/masque l'en-tête de
+ *   3. Mode "Réorganiser" (lien "Réorganiser le mur" de la fenêtre "+", et
+ *      "Terminer" dans le menu pour en sortir) : affiche/masque l'en-tête de
  *      chaque lecteur (poignée de glisser-déposer + nom + boutons "mettre en
  *      avant"/« × ») et les poignées de redimensionnement. En dehors de ce
  *      mode, seules les vidéos sont visibles, pour un visionnage sans
@@ -293,7 +294,10 @@
     // le menu : on partage une disposition (bouton de sa ligne, section 11)
     // ou toute la configuration (bas de la fenêtre, section 12).
     btnAdd: document.getElementById("btn-add"),
-    btnToggleReorder: document.getElementById("btn-toggle-reorder"),
+    // "Terminer" : visible uniquement en mode Réorganiser, il en sort (voir
+    // exitReorderMode()). On y entre par "Réorganiser le mur", dans la
+    // fenêtre "+" (enterReorderModeFromLayouts(), section 11).
+    btnFinishReorder: document.getElementById("btn-finish-reorder"),
     // "Réinitialiser la vue" : visible uniquement en mode Réorganiser, actif
     // seulement quand la disposition affichée a été ajustée à la main (voir
     // applyGridLayout() et resetManualLayout(), section 5).
@@ -324,10 +328,14 @@
     importReplaceBtn: document.getElementById("import-replace-btn"),
     importMergeBtn: document.getElementById("import-merge-btn"),
     importCancelBtn: document.getElementById("import-cancel-btn"),
-    // Dispositions (section 11), dans la fenêtre "Changer les streams" :
+    // Dispositions (section 11), dans la fenêtre "Changer les streams" : la
+    // rubrique repliable (titre-bouton, contenu), "Réorganiser le mur",
     // disposition affichée ("Mettre à jour", "Rétablir"), enregistrement (nom,
     // "Retenir les streams"), liste, dispositions conseillées, et leur message
     // dans le pied de la fenêtre.
+    modalLayouts: document.getElementById("modal-layouts"),
+    layoutsToggle: document.getElementById("layouts-toggle"),
+    layoutsBody: document.getElementById("layouts-body"),
     layoutsReorderBtn: document.getElementById("layouts-reorder-btn"),
     layoutsStatus: document.getElementById("layouts-status"),
     layoutsStatusText: document.getElementById("layouts-status-text"),
@@ -3363,7 +3371,7 @@
 
   /**
    * Applique la classe CSS qui active/désactive le mode "Réorganiser" et
-   * met à jour l'état `aria-pressed` du bouton correspondant. Redessine
+   * affiche le bouton "Terminer" du menu dans ce mode seulement. Redessine
    * ensuite la zone : les en-têtes, les poignées de redimensionnement et le
    * bouton "Réinitialiser la vue" du menu apparaissent ou disparaissent,
    * sans changer la place ni la taille d'aucune tuile.
@@ -3373,12 +3381,25 @@
    * cela la même distance à sa fin.
    */
   function updateReorderModeUI() {
-    const menu = el.btnToggleReorder.parentElement;
+    const menu = el.btnFinishReorder.parentElement;
     const distanceToEnd = menu.scrollWidth - menu.clientWidth - menu.scrollLeft;
     el.playersGrid.classList.toggle("reorder-mode", state.reorderMode);
-    el.btnToggleReorder.setAttribute("aria-pressed", String(state.reorderMode));
+    el.btnFinishReorder.hidden = !state.reorderMode;
     renderPlayersGrid();
     menu.scrollLeft = menu.scrollWidth - menu.clientWidth - distanceToEnd;
+  }
+
+  /**
+   * "Terminer" (menu, mode Réorganiser) : revient au mur seul. Le bouton
+   * disparaît avec le mode : le focus va au bouton "+", d'où l'on revient
+   * dans ce mode ("Réorganiser le mur", rubrique Dispositions).
+   */
+  function exitReorderMode() {
+    if (!state.reorderMode) return;
+    state.reorderMode = false;
+    updateReorderModeUI();
+    persistState();
+    el.btnAdd.focus();
   }
 
   /* ==========================================================================
@@ -5338,10 +5359,12 @@
   }
 
   /**
-   * « Réorganiser le mur » (hors mode Réorganiser) : ferme la fenêtre et passe
-   * en mode Réorganiser, où l'on redimensionne les tuiles ; il suffit ensuite
-   * de rouvrir la fenêtre pour enregistrer. Le focus va au bouton du mode, qui
-   * vient de s'enfoncer.
+   * « Réorganiser le mur » (à droite du titre de la rubrique, visible même
+   * repliée, hors mode Réorganiser) : ferme la fenêtre et passe en mode
+   * Réorganiser, où l'on redimensionne les tuiles ; il suffit ensuite de
+   * rouvrir la fenêtre pour enregistrer. C'est la seule entrée dans ce mode.
+   * Le focus va au bouton « Terminer » du menu, qui vient d'apparaître et en
+   * sort.
    */
   function enterReorderModeFromLayouts() {
     closeModal();
@@ -5350,7 +5373,32 @@
       updateReorderModeUI();
       persistState();
     }
-    el.btnToggleReorder.focus();
+    el.btnFinishReorder.focus();
+  }
+
+  /**
+   * Déplie ou replie la rubrique des dispositions (son titre est un bouton,
+   * `aria-expanded`). Elle est repliée à chaque ouverture de la fenêtre
+   * (`openModal()`) : la fenêtre s'ouvre sur la liste des chaînes.
+   * @param {boolean} expanded
+   */
+  function setLayoutsExpanded(expanded) {
+    el.layoutsToggle.setAttribute("aria-expanded", String(expanded));
+    el.layoutsBody.hidden = !expanded;
+  }
+
+  /**
+   * Clic sur le titre « Dispositions ». Dépliée, la rubrique est amenée en
+   * haut de la fenêtre (si elle défile) : son contenu, plus haut que la place
+   * restante, serait sinon en partie sous le pied de la fenêtre.
+   */
+  function toggleLayoutsSection() {
+    const expand = el.layoutsToggle.getAttribute("aria-expanded") !== "true";
+    setLayoutsExpanded(expand);
+    if (expand) {
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.modalLayouts.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+    }
   }
 
   /* ---- Partage d'une disposition par un lien ---- */
@@ -5600,6 +5648,7 @@
    * ========================================================================== */
 
   function openModal() {
+    setLayoutsExpanded(false);
     renderModalChannelsList();
     renderKnownChannelsDatalist();
     hideModalAddError();
@@ -6451,11 +6500,7 @@
     el.btnAdd.addEventListener("click", openModal);
     el.btnEmptyAdd.addEventListener("click", openModal);
 
-    el.btnToggleReorder.addEventListener("click", () => {
-      state.reorderMode = !state.reorderMode;
-      updateReorderModeUI();
-      persistState();
-    });
+    el.btnFinishReorder.addEventListener("click", exitReorderMode);
 
     el.btnToggleChat.addEventListener("click", () => {
       // Ouvert, le chat affiché est chargé ; fermé, il est détruit, sauf s'il
@@ -6543,9 +6588,11 @@
     // plutôt que d'attendre une nouvelle tentative d'ajout.
     el.modalAddInput.addEventListener("input", hideModalAddError);
 
-    // Dispositions (section 11), dans la même fenêtre : on y enregistre le
-    // mur (bouton, ou Entrée dans le champ du nom), on met à jour ou rétablit
-    // la disposition affichée, et on passe en mode Réorganiser.
+    // Dispositions (section 11), dans la même fenêtre : le titre déplie la
+    // rubrique ; on y enregistre le mur (bouton, ou Entrée dans le champ du
+    // nom), on met à jour ou rétablit la disposition affichée, et on passe en
+    // mode Réorganiser.
+    el.layoutsToggle.addEventListener("click", toggleLayoutsSection);
     el.layoutSaveBtn.addEventListener("click", saveLayoutFromWall);
     el.layoutNameInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {

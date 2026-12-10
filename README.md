@@ -130,15 +130,17 @@ Python.
 - Badge **LIVE** (ou **HORS LIGNE**) à côté de chaque chaîne de la liste : vous voyez qui est en direct, même parmi
   les chaînes que vous n'affichez pas. La liste est triée : les chaînes en direct d'abord, puis par ordre alphabétique.
 
-**Mode Réorganiser** (bouton aux quatre flèches)
-- Son bouton « Réinitialiser la vue » apparaît à gauche du menu : les autres ne bougent pas.
+**Mode Réorganiser** (lien « Réorganiser le mur » de la fenêtre **＋**)
+- Ses boutons « Réinitialiser la vue » et **« Terminer »**, qui en fait sortir, apparaissent à gauche du menu : les
+  autres ne bougent pas.
 - **Glisser-déposer** de n'importe quel point d'une tuile, ou **flèches du clavier**.
 - **Mise en avant** (★) de deux streams au maximum, qui occupent chacun un quart de l'écran, en haut.
 - **Redimensionnement par les quatre coins** de chaque tuile, avec aimantation aux bords et bouton
   « Réinitialiser la vue ». Les tailles sont mémorisées.
 - **⟳ Recharger** et la **couronne « Mettre en principal »** sont dans la barre de chaque tuile.
 
-**Dispositions** (dans la fenêtre du bouton **＋**, sous la liste des chaînes)
+**Dispositions** (dans la fenêtre du bouton **＋**, sous la liste des chaînes ; rubrique repliée à l'ouverture, un clic
+sur son titre la déplie)
 - Enregistrez le mur affiché sous un nom : **la taille de chaque tuile, les streams mis en avant** et, case cochée,
   **les streams eux-mêmes** à leur place. Décochée, seule la **forme** est retenue.
 - Un clic la rétablit : avec ses streams, ou en **répartissant vos streams affichés** sur ses tuiles (le stream
@@ -200,10 +202,11 @@ Ouvrez ensuite **http://localhost:8080**.
 | --- | --- |
 | **Ajouter un stream** | Bouton **＋** du menu, puis le nom de la chaîne et *Entrée* |
 | **Retirer un stream** | Mode **Réorganiser**, puis **×** sur la tuile (ou décocher la chaîne dans la fenêtre ＋) |
-| **Changer des tuiles de place** | Mode **Réorganiser** (bouton aux **quatre flèches**), puis glisser une tuile sur une autre (ou les flèches du clavier sur sa barre) |
+| **Changer des tuiles de place** | Mode **Réorganiser** (bouton **＋**, lien **Réorganiser le mur**), puis glisser une tuile sur une autre (ou les flèches du clavier sur sa barre) |
 | **Mettre un stream en avant** | Mode **Réorganiser**, puis l'étoile **☆** de la tuile (deux au maximum) |
 | **Agrandir une tuile** | Mode **Réorganiser**, puis tirer un de ses **quatre coins** |
 | **Revenir aux tailles par défaut** | Mode **Réorganiser**, puis **Réinitialiser la vue** |
+| **Quitter le mode Réorganiser** | Bouton **Terminer**, en haut à droite |
 | **Retrouver une composition** | Bouton **＋**, rubrique **Dispositions** : un nom, **Enregistrer**, puis un clic sur son nom pour la retrouver |
 | **Réutiliser une forme de mur** | Bouton **＋**, rubrique **Dispositions** : décochez « Retenir les streams » avant d'enregistrer, ou choisissez une disposition conseillée |
 | **Passer un stream en principal** | Souris dans le coin en haut à droite de sa tuile, puis la **couronne** |

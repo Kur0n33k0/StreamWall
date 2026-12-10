@@ -48,7 +48,8 @@ données ni processus serveur.
   stream n'est affiché), le seul moyen d'ouvrir cette fenêtre** : il n'y a
   ni bouton "Changer les streams" séparé dans le menu, ni tuile « + » dans
   la zone des lecteurs.
-- **Mode "Réorganiser"** (bouton dédié dans le menu) : affiche/masque
+- **Mode "Réorganiser"** (lien « Réorganiser le mur » de la fenêtre « + »,
+  bouton « Terminer » du menu pour en sortir) : affiche/masque
   l'en-tête de chaque lecteur (poignée de glisser-déposer, nom de la
   chaîne, boutons « Recharger », couronne, ★ et « × » de retrait rapide) et les poignées de
   redimensionnement des tuiles. En dehors de ce mode, seules les vidéos sont
@@ -172,17 +173,18 @@ données ni processus serveur.
   l'ouverture de la fenêtre puis chaque minute, sans clé ni backend. La liste
   est **triée** : chaînes en direct d'abord, puis les autres, par ordre
   alphabétique (voir section 21).
-- Menu **« + » / "Réorganiser" / "Afficher-Masquer le chat" /
+- Menu **« + » / "Afficher-Masquer le chat" /
   masquage de la barre / aide « i » / logo GitHub**, positionné en haut à droite de la page (pas de
   bouton "Changer les streams" séparé dans le menu : voir le point sur le
   bouton « + » ci-dessus ; pas de bouton "Copier le lien" non plus : voir le
   point sur les dispositions). Le **logo GitHub**, tout à droite,
   ouvre le dépôt du projet dans un nouvel onglet (voir "Lien GitHub du menu"
-  dans la Personnalisation). « Réorganiser » (quatre flèches) et
-  « Afficher/Masquer le chat » (bulle, **barrée** quand le chat est affiché, en
-  CSS d'après `aria-pressed`) sont des icônes, dont le nom est dans `title` et
-  `aria-label`. En mode Réorganiser, « Réinitialiser la vue » apparaît **tout à
-  gauche** du menu : les autres boutons ne bougent pas.
+  dans la Personnalisation). « Afficher/Masquer le chat » (bulle, **barrée**
+  quand le chat est affiché, en CSS d'après `aria-pressed`) est une icône, dont
+  le nom est dans `title` et `aria-label`. Le mode Réorganiser n'a pas de bouton
+  permanent : on y entre par le lien « Réorganiser le mur » de la fenêtre « + »,
+  et, dans ce mode, « Réinitialiser la vue » et « Terminer » (qui en sort)
+  apparaissent **tout à gauche** du menu : les autres boutons ne bougent pas.
 - **En-tête masqué automatiquement**, pour le plein écran (touche F11) : le
   bouton **flèche vers le haut** du menu, entre le chat et l'aide (violet tant
   qu'il est actif), fait remonter
@@ -345,9 +347,14 @@ couronne sont dans le coin en haut à droite de la tuile (`.player-card-tools`,
 section 19), et ce coin est masqué en mode Réorganiser : chaque commande
 n'est visible qu'à un seul endroit à la fois.
 
-Le bouton **"Réorganiser"** du menu (icône à quatre flèches) bascule un booléen
-`state.reorderMode`, qui ajoute/retire la classe CSS `reorder-mode` sur la
-zone de lecteurs (`#players-grid`) :
+Le mode est un booléen mémorisé, `state.reorderMode`, sans **bouton permanent**
+dans le menu : on y entre par le lien **« Réorganiser le mur »** de la fenêtre
+« + » (rubrique Dispositions, visible même repliée :
+`enterReorderModeFromLayouts()`, section 13), qui ferme la fenêtre et donne le
+focus au bouton **« Terminer »** (`#btn-finish-reorder`). Ce bouton, affiché
+dans ce mode seulement (`updateReorderModeUI()`), en sort (`exitReorderMode()`)
+et rend le focus au « + ». `updateReorderModeUI()` ajoute/retire aussi la
+classe CSS `reorder-mode` sur la zone de lecteurs (`#players-grid`) :
 
 ```css
 .players-grid.reorder-mode .player-card-header   { display: flex; }
@@ -370,8 +377,8 @@ zone de lecteurs (`#players-grid`) :
   leur zone de saisie.
 
 **Le bouton « + » du menu.** Ajouter et gérer des streams ne dépend pas de
-ce mode : le bouton **« + »** (`#btn-add`, dans le menu, à gauche de
-"Réorganiser") est **toujours affiché** et ouvre la fenêtre "Changer les
+ce mode : le bouton **« + »** (`#btn-add`, dans le menu) est **toujours
+affiché** et ouvre la fenêtre "Changer les
 streams" (`openModal()`), qui réunit la liste des chaînes, les dispositions
 (section 13) et le transfert de la configuration (section 18). C'est, avec le
 bouton "Ajouter des streams" de
@@ -1155,13 +1162,24 @@ dispositions conseillées par rangée), défile si l'écran est peu haut ; son
 pied — le message des dispositions et « Valider » — reste alors collé en bas
 (`position: sticky`). Fermer la fenêtre abandonne un renommage en cours ; rien
 d'autre n'est perdu. Échap dans le champ d'un renommage l'annule sans fermer la
-fenêtre. De haut en bas :
+fenêtre.
+
+La rubrique est **repliée à chaque ouverture** de la fenêtre (`openModal()`
+appelle `setLayoutsExpanded(false)` ; rien n'est mémorisé) : la fenêtre s'ouvre
+sur la liste des chaînes. Son titre est un bouton (`#layouts-toggle`,
+`aria-expanded`, `aria-controls="layouts-body"`) dont le chevron pivote d'un
+quart de tour ; la déplier (`toggleLayoutsSection()`) l'amène en haut de la
+fenêtre (`scrollIntoView`, sans animation si l'utilisateur réduit les
+animations). Le lien du point 1 est dans l'en-tête de la rubrique, toujours
+visible ; les autres points sont dans `#layouts-body`, masqué quand elle est
+repliée. De haut en bas :
 
 1. un lien **« Réorganiser le mur »** (`enterReorderModeFromLayouts()`), à
-   droite du titre, affiché hors du mode Réorganiser dès qu'un stream est
-   affiché : il ferme la fenêtre et passe en mode Réorganiser (le focus va au
-   bouton « Réorganiser » du menu), pour redimensionner les tuiles avant de
-   rouvrir la fenêtre et d'enregistrer ;
+   droite du titre, **visible même rubrique repliée**, affiché hors du mode
+   Réorganiser dès qu'un stream est affiché. C'est la seule entrée dans ce
+   mode : il ferme la fenêtre et passe en mode Réorganiser (le focus va au
+   bouton « Terminer » du menu, qui en sort), pour redimensionner les tuiles
+   avant de rouvrir la fenêtre et d'enregistrer ;
 2. la **barre de la disposition affichée** (`#layouts-status`, voir plus bas) ;
 3. **le nom et « Enregistrer »** (bouton ou Entrée, `saveLayoutFromWall()`), avec
    la case **« Retenir les streams affichés »** (cochée par défaut) : le mur
@@ -1716,20 +1734,21 @@ arrive, et pour que les sauts du sommaire tombent au bon endroit.
 
 | Fichier | Ce qu'il montre | Pastilles |
 | --- | --- | --- |
-| `help-header.png` | le menu du haut : « + », Réorganiser, chat, masquage de la barre, aide, logo GitHub (2× pour rester net) | 6 |
+| `help-header.png` | le menu du haut : « + », chat, masquage de la barre, aide, logo GitHub (2× pour rester net) | 5 |
 | `help-add-streams.png` | le haut de la fenêtre "Changer les streams" : saisie, liste, badges LIVE / HORS LIGNE (2×) | 4 |
-| `help-layouts.png` | la rubrique « Dispositions » de la même fenêtre : « Réorganiser le mur », disposition affichée modifiée (« Mettre à jour », « Rétablir »), enregistrement, « Mes dispositions », dispositions conseillées (2×) | 7 |
+| `help-layouts.png` | la rubrique « Dispositions », dépliée, de la même fenêtre : titre qui la déplie ou la replie, « Réorganiser le mur », disposition affichée modifiée (« Mettre à jour », « Rétablir »), enregistrement, « Mes dispositions », dispositions conseillées (2×) | 8 |
 | `help-wall.png` | le mur de streams, sans rien d'autre | — |
-| `help-reorder.png` | le mode Réorganiser : barre d'outils et poignées des tuiles, couronne du stream principal, bouton « Recharger » d'une tuile | 6 |
+| `help-reorder.png` | le mode Réorganiser : barre d'outils et poignées des tuiles, couronne du stream principal, bouton « Recharger » d'une tuile, bouton « Terminer » du menu | 7 |
 | `help-favorites.png` | deux streams mis en avant | 2 |
 | `help-resize.png` | un stream agrandi par un coin, les autres réorganisés | 3 |
 | `help-chat.png` | le panneau de chat ouvert : bouton « Désynchroniser les chats » (synchronisation active), case « Garder chargé » | 4 |
 | `help-light-theme.png` | le thème clair | 2 |
 
-**Captures de la v1.4.** `help-reorder.png` (sans l'ancien bouton
-« Modèles de disposition »), `help-add-streams.png` (la fenêtre est plus large
-depuis qu'elle contient les dispositions) et la nouvelle `help-layouts.png` ont
-été prises le 10 décembre 2026 ; les autres datent de la v1.3.3 et
+**Captures de la v1.4.** `help-header.png` (sans bouton Réorganiser),
+`help-reorder.png` (avec « Terminer », sans l'ancien bouton « Modèles de
+disposition »), `help-add-streams.png` (la fenêtre est plus large depuis
+qu'elle contient les dispositions) et la nouvelle `help-layouts.png` (rubrique
+dépliée) ont été prises le 10 décembre 2026 ; les autres datent de la v1.3.3 et
 correspondent toujours à l'interface. La rubrique « Changer de navigateur » n'a
 pas de capture : son texte suffit. Les captures des anciens systèmes
 (`help-presets.png`, `help-templates.png`, `help-templates-panel.png`, dans les
@@ -1808,8 +1827,8 @@ la v1.4 sont les mêmes, sauf mention contraire) :
     « Duo ranked » / « Ranked duo » (deux streams, une étoile) —, la première
     retenue comme affichée (`streamwall:activeLayout`) mais avec d'autres
     tailles dans `streamwall:layouts`, pour qu'elle apparaisse « modifiée ».
-    La fenêtre est défilée jusqu'à la rubrique, rognée à 12 px au-dessus et
-    au-dessous d'elle ;
+    La rubrique est dépliée (clic sur son titre), la fenêtre défilée jusqu'à
+    elle et rognée à 12 px au-dessus et au-dessous d'elle ;
   - `help-templates-wall.png` (pour le README) : six streams, la disposition
     conseillée « Principal + 5 » / « Main + 5 » appliquée, mode Réorganiser
     quitté (1100 × 620), boutons du coin des tuiles forcés visibles (voir
@@ -1842,13 +1861,14 @@ les boutons tiennent dans la barre ; seul le masquage de la barre n'existe pas s
 en paysage (560 px de large au moins, 500 px de haut au plus) : il reste alors à
 droite et cède au mur la largeur d'une tuile de 300 px.
 
-**Le bouton du mode Réorganiser** (« Réinitialiser la vue ») est le premier du
-menu, qui est aligné à droite : il apparaît à gauche des autres (à commencer
-par « + », toujours affiché), qui restent en place. Pour que cela tienne,
-« Réinitialiser la vue » se réduit à une icône jusqu'à 800 px, et le logo
-s'efface dans ce mode jusqu'à 520 px. Tout tient ainsi sur un téléphone de
-320 px ; si la place manque malgré tout, le menu défile, et `updateReorderModeUI()` garde sa
-distance à la fin pour que les autres boutons ne bougent pas non plus.
+**Les boutons du mode Réorganiser** (« Réinitialiser la vue » et « Terminer »)
+sont les premiers du menu, qui est aligné à droite : ils apparaissent à gauche
+des autres (à commencer par « + », toujours affiché), qui restent en place.
+Pour que cela tienne, ils se réduisent à une icône jusqu'à 800 px (flèche qui
+tourne, coche), et le logo s'efface dans ce mode jusqu'à 520 px. Tout tient
+ainsi sur un téléphone de 320 px ; si la place manque malgré tout, le menu
+défile, et `updateReorderModeUI()` garde sa distance à la fin pour que les
+autres boutons ne bougent pas non plus.
 
 ### 17. Langues (français / anglais)
 
@@ -2760,7 +2780,8 @@ continue d'afficher l'ancienne — un serveur sans consigne de cache (comme
 `python -m http.server`) la garde même plusieurs jours sans la revérifier, et
 l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
 `?v=1.3.3b` (refaites une seconde fois pour la v1.3.3), sauf
-`help-add-streams.png`, `help-reorder.png` et `help-layouts.png`, en `?v=1.4`.
+`help-header.png`, `help-add-streams.png`, `help-reorder.png` et
+`help-layouts.png`, en `?v=1.4`.
 
 ## Limitations connues
 
