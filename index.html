@@ -202,7 +202,7 @@
       #btn-empty-add) quand aucun stream n'est configuré. Il n'y a plus de
       tuile "+" dans la zone des lecteurs, ni de bouton "Changer les streams"
       dédié. Le menu contient donc, dans l'ordre : (en mode Réorganiser seulement,
-      "Réinitialiser la vue" et "Modèles de disposition"), "+", "Réorganiser", le chat, le
+      "Réinitialiser la vue"), "+", "Réorganiser", le chat, le
       masquage automatique de l'en-tête (pour le plein écran F11), le bouton
       d'aide « i » et, tout à droite, le lien GitHub. La langue et le thème se
       changent en haut de la fenêtre d'aide (.help-tools).
@@ -213,10 +213,10 @@
       jeton fourni par la page qui les embarque, seul un lien "Se
       connecter" DANS le panneau de chat lui-même (fourni par Twitch)
       fonctionne pour ça. Voir buildChatEmbedUrl() dans app.js.
-      Pas de bouton "Copier le lien" ici non plus : le partage se fait
-      désormais par disposition favorite (bouton dédié sur chaque preset
-      dans la modale "Changer les streams", voir #modal-presets-list),
-      pas pour la composition affichée à l'instant t.
+      Pas de bouton "Copier le lien" ici non plus : on partage une
+      disposition (bouton de sa ligne, dans la fenêtre "Changer les streams")
+      ou toute sa configuration (bas de la même fenêtre), pas la composition
+      affichée à l'instant t.
     -->
     <nav class="app-menu" aria-label="Menu principal" data-i18n-attr="aria-label:menu.aria">
       <!--
@@ -226,9 +226,9 @@
         app.js le masque (`hidden`) hors de ce mode, et le désactive tant
         que les tailles n'ont pas été ajustées à la main pour la
         combinaison de streams affichée (rien à réinitialiser).
-        Ce bouton et le suivant sont les PREMIERS du menu, aligné à droite :
-        ils apparaissent à gauche des autres, qui ne bougent pas. Sur un écran
-        étroit (≤ 800 px, voir style.css), une icône remplace son libellé.
+        C'est le PREMIER bouton du menu, aligné à droite : il apparaît à
+        gauche des autres, qui ne bougent pas. Sur un écran étroit (≤ 800 px,
+        voir style.css), une icône remplace son libellé.
       -->
       <button id="btn-reset-layout" class="menu-btn menu-btn--reset" type="button" hidden disabled
         aria-label="Réinitialiser la vue" title="Remet la taille de tous les streams à sa valeur par défaut"
@@ -241,32 +241,6 @@
         <span class="reset-label" data-i18n="menu.reset">Réinitialiser la vue</span>
       </button>
       <!--
-        "Modèles de disposition" : comme "Réinitialiser la vue", il n'existe
-        qu'en mode Réorganiser (et avec au moins un stream) ; app.js le masque
-        (`hidden`) sinon. Il ouvre et ferme le panneau déroulant
-        #template-panel (dispositions conseillées, "Enregistrer le modèle"),
-        voir toggleTemplatePanel() dans app.js : `aria-expanded` dit s'il est
-        ouvert, `aria-controls` le désigne. Icône de tuiles + libellé + chevron ;
-        le libellé est masqué sur un écran étroit (`.menu-btn-wide-label`, voir
-        style.css), `aria-label`/`title` gardent le nom complet.
-      -->
-      <button id="btn-templates" class="menu-btn menu-btn--dropdown" type="button" hidden
-        aria-haspopup="true" aria-expanded="false" aria-controls="template-panel"
-        aria-label="Modèles de disposition" title="Modèles de disposition"
-        data-i18n-attr="aria-label:menu.templates;title:menu.templates">
-        <svg class="menu-btn-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-          stroke-width="1.8" stroke-linejoin="round">
-          <rect x="3.5" y="4.5" width="10" height="15" rx="1.5" />
-          <rect x="16" y="4.5" width="4.5" height="6.5" rx="1.2" />
-          <rect x="16" y="13" width="4.5" height="6.5" rx="1.2" />
-        </svg>
-        <span class="menu-btn-wide-label" data-i18n="menu.templates">Modèles de disposition</span>
-        <svg class="menu-btn-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      <!--
         Bouton « + » : ouvre la fenêtre "Changer les streams" (voir openModal()
         dans app.js), dans les deux modes. Icône seule, comme le bouton d'aide
         plus bas : `aria-label` donne son nom aux
@@ -274,7 +248,7 @@
         annonce qu'il ouvre une boîte de dialogue.
       -->
       <button id="btn-add" class="menu-btn menu-btn--icon" type="button"
-        aria-label="Ajouter un stream (ouvre la fenêtre Changer les streams)" title="Ajouter un stream"
+        aria-label="Ajouter un stream ou changer de disposition (ouvre la fenêtre Changer les streams)" title="Ajouter un stream ou changer de disposition"
         data-i18n-attr="aria-label:menu.add.label;title:menu.add.title"
         aria-haspopup="dialog">
         <svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -393,54 +367,6 @@
         </svg>
       </a>
     </nav>
-
-    <!-- ======================= PANNEAU DES MODÈLES (mode Réorganiser) ======================= -->
-    <!--
-      Panneau DÉROULANT, ouvert par le bouton "Modèles de disposition" du menu
-      (#btn-templates, mode Réorganiser) : il se pose par-dessus le mur, sous
-      l'en-tête, aligné sur la gauche du bouton (sans sortir de l'écran, voir
-      positionTemplatePanel() dans app.js) — le mur ne change donc pas de
-      taille. Il n'y a
-      pas d'écran à part pour créer un modèle de disposition : on arrange le
-      VRAI mur, et ce panneau propose :
-       - les DISPOSITIONS CONSEILLÉES (#template-gallery) : un clic en applique
-         une aux streams affichés (répartition, streams en trop désactivés),
-         comme un modèle enregistré (renderTemplateGallery()) ;
-       - le nom et "Enregistrer le modèle" : la disposition affichée devient un
-         modèle, sa vignette principale étant la tuile du stream principal —
-         celui mis en avant par l'étoile ★ des tuiles (saveTemplateFromWall()) ;
-       - le modèle en cours de modification (bouton "Modifier" d'un modèle),
-         que l'enregistrement mettra à jour, et un message (disposition
-         appliquée, modèle enregistré, erreur).
-      Il se ferme par son bouton, la touche Échap (le focus revient au
-      bouton), un clic ailleurs, ou en quittant le mode Réorganiser (voir
-      openTemplatePanel()/closeTemplatePanel() dans app.js). Placé dans
-      l'en-tête (position: relative) pour s'y ancrer. `hidden` par défaut.
-    -->
-    <section id="template-panel" class="template-panel" aria-labelledby="template-panel-title" hidden>
-      <h2 id="template-panel-title" class="template-panel-title" data-i18n="templatePanel.title">Modèles de disposition</h2>
-      <p class="template-panel-help" data-i18n="templatePanel.help">Choisissez une disposition conseillée ou ajustez les tuiles, puis enregistrez-la comme modèle. La tuile du stream principal (couronne) devient la vignette principale.</p>
-      <span id="template-gallery-label" class="template-panel-label" data-i18n="templatePanel.gallery">Dispositions conseillées :</span>
-      <div id="template-gallery" class="template-gallery" role="group" aria-labelledby="template-gallery-label"></div>
-      <span id="template-panel-editing" class="template-panel-editing" hidden></span>
-      <div class="template-panel-save-row">
-        <input
-          id="template-name-input"
-          type="text"
-          class="modal-add-input"
-          placeholder="Nom du modèle"
-          aria-label="Nom du modèle"
-          data-i18n-attr="placeholder:templatePanel.placeholder;aria-label:templatePanel.placeholder"
-          maxlength="40"
-          autocomplete="off"
-        />
-        <button id="template-save-btn" class="menu-btn menu-btn--accent" type="button" data-i18n="templatePanel.save">Enregistrer le modèle</button>
-      </div>
-      <!-- Disposition appliquée, modèle enregistré, ou erreur (nom vide, nom
-           déjà pris, pas assez de streams) — voir showTemplatePanelFeedback()
-           dans app.js. role="status" : annoncé sans prendre le focus. -->
-      <p id="template-panel-feedback" class="modal-message template-panel-feedback" role="status" hidden></p>
-    </section>
   </header>
 
 
@@ -499,7 +425,7 @@
       <ul class="empty-features">
         <li data-i18n="empty.f1">Toutes les tuiles se partagent 100 % de l'écran, sans case vide ni défilement.</li>
         <li data-i18n="empty.f2">Réorganisez, mettez en avant et redimensionnez chaque stream à la souris.</li>
-        <li data-i18n="empty.f3">Enregistrez vos dispositions favorites et partagez un lien vers vos streams.</li>
+        <li data-i18n="empty.f3">Enregistrez vos dispositions, partagez-les par un lien, emportez votre configuration sur un autre navigateur.</li>
         <li data-i18n="empty.f4">Chat Twitch intégré, thèmes clair et sombre, aide en ligne.</li>
         <li data-i18n="empty.f5">Sans compte, sans serveur : tout reste dans votre navigateur.</li>
       </ul>
@@ -555,7 +481,7 @@
 
   <!-- ======================= MODALE "CHANGER LES STREAMS" ======================= -->
   <div id="modal-overlay" class="modal-overlay" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal modal--streams" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <h2 id="modal-title" data-i18n="modal.title">Changer les streams</h2>
       <p class="modal-help" data-i18n="modal.help">Cochez une chaîne pour l'afficher, décochez-la pour la retirer de la grille (elle reste dans la liste pour la recocher plus tard). Utilisez le bouton « × » pour l'oublier définitivement.</p>
 
@@ -603,104 +529,153 @@
       <hr class="modal-divider" />
 
       <!--
-        Deux ONGLETS : "Dispositions favorites" et "Modèles de disposition".
-        Motif d'onglets ARIA (role="tablist" / "tab" / "tabpanel") : le
-        panneau de l'onglet choisi est seul affiché (`hidden` sur l'autre), seul
-        l'onglet choisi est dans l'ordre de tabulation (tabindex 0, l'autre -1),
-        et les flèches gauche/droite, Début et Fin passent d'un onglet à l'autre
-        (voir selectModalTab() et onModalTabKeyDown() dans app.js). L'onglet
-        choisi est gardé d'une ouverture de la fenêtre à l'autre.
+        DISPOSITIONS (voir la section 11 d'app.js). Une disposition retient la
+        forme du mur (le nombre de tuiles, les streams mis en avant ★, leur
+        taille ajustée à la main) et, si on le souhaite, ses streams. De haut en
+        bas :
+         - "Réorganiser le mur" (hors mode Réorganiser) : ferme la fenêtre et
+           passe en mode Réorganiser, pour redimensionner les tuiles avant
+           d'enregistrer (enterReorderModeFromLayouts()) ;
+         - la disposition AFFICHÉE (#layouts-status), avec "Mettre à jour" et
+           "Rétablir" quand elle a été modifiée depuis (updateLayoutsState()) ;
+         - ENREGISTRER le mur : nom, bouton, case "Retenir les streams"
+           (saveLayoutFromWall()) ;
+         - MES DISPOSITIONS (#layouts-list, renderLayoutsList()) ;
+         - les DISPOSITIONS CONSEILLÉES (#layouts-gallery, renderLayoutsGallery()).
+        Leurs messages (disposition appliquée, enregistrée, erreur) s'affichent
+        en bas de la fenêtre, à côté de "Valider" (#layouts-feedback) : toujours
+        visibles, même quand la fenêtre a défilé.
       -->
-      <div class="modal-tabs" role="tablist" aria-label="Dispositions" data-i18n-attr="aria-label:modal.tabs.aria">
-        <button id="modal-tab-presets" class="modal-tab" type="button" role="tab" aria-selected="true"
-          aria-controls="modal-panel-presets" data-tab="presets" data-i18n="modal.presets.title">Dispositions favorites</button>
-        <button id="modal-tab-templates" class="modal-tab" type="button" role="tab" aria-selected="false" tabindex="-1"
-          aria-controls="modal-panel-templates" data-tab="templates" data-i18n="modal.templates.title">Modèles de disposition</button>
-      </div>
+      <section id="modal-layouts" class="modal-layouts" aria-labelledby="modal-layouts-title">
+        <div class="modal-layouts-head">
+          <h3 id="modal-layouts-title" class="modal-section-title" data-i18n="layouts.title">Dispositions</h3>
+          <button id="layouts-reorder-btn" class="layouts-link-btn" type="button" hidden
+            title="Ferme cette fenêtre et passe en mode Réorganiser, pour redimensionner les tuiles avant d'enregistrer"
+            data-i18n="layouts.reorder" data-i18n-attr="title:layouts.reorder.title">Réorganiser le mur</button>
+        </div>
+        <p class="modal-help" data-i18n="layouts.help">Une disposition retient la forme du mur — la taille des tuiles et les streams mis en avant (★) — et, si vous le souhaitez, ses streams. Un clic sur son nom la rétablit.</p>
 
-      <!--
-        Onglet "Dispositions favorites" ("presets") : enregistre la combinaison
-        de streams actuellement affichée sous un nom, pour la rappeler plus
-        tard en un clic sans avoir à recocher chaque chaîne une à une.
-        Elle retient aussi LA DISPOSITION DES TUILES : l'ordre des streams,
-        ceux qui sont mis en avant (étoiles) et la taille de chaque tuile
-        ajustée à la main (voir captureCurrentLayout() et applyPresetLayout()
-        dans app.js). Un clic sur son nom rétablit tout cela.
-        Sauvegardées en localStorage (voir STORAGE_KEY_PRESETS dans
-        app.js) : propres à ce navigateur.
-        Chaque disposition de la liste ci-dessous a aussi un bouton de
-        partage (icône lien) qui copie, dans le presse-papiers, une URL
-        pointant directement vers SES chaînes à elle (pas forcément celles
-        actuellement affichées) — voir buildPresetShareUrl() dans app.js. Le
-        lien porte aussi la disposition de ses tuiles (streams mis en avant et
-        tailles : paramètres `stars` et `sizes`), sauf pour une disposition
-        enregistrée avant que les tailles ne soient retenues.
-        Enfin, un bouton "Créer un modèle" (icône de tuiles étoilée) applique
-        cette disposition et passe en mode Réorganiser, où la barre des
-        modèles l'enregistre comme modèle (voir startTemplateFromPreset()).
-      -->
-      <div id="modal-panel-presets" class="modal-tab-panel" role="tabpanel" aria-labelledby="modal-tab-presets">
-        <p class="modal-help" data-i18n="modal.presets.help">Retient les streams affichés, leur ordre, ceux mis en avant (★) et la taille de chaque tuile. Un clic sur son nom rétablit tout cela.</p>
-        <div class="modal-preset-save-row">
+        <!-- Disposition affichée : "« … » est affichée" ou "modifiée", avec ses
+             boutons (voir updateLayoutsState() dans app.js). -->
+        <div id="layouts-status" class="layouts-status" role="status" hidden>
+          <span id="layouts-status-text" class="layouts-status-text"></span>
+          <span class="layouts-status-actions">
+            <button id="layouts-update-btn" class="menu-btn menu-btn--accent layouts-small-btn" type="button" hidden
+              title="Enregistrer la disposition telle qu'elle est affichée maintenant"
+              data-i18n="layouts.update" data-i18n-attr="title:layouts.update.title">Mettre à jour</button>
+            <button id="layouts-restore-btn" class="menu-btn layouts-small-btn" type="button" hidden
+              title="Revenir à la disposition telle qu'elle a été enregistrée"
+              data-i18n="layouts.restore" data-i18n-attr="title:layouts.restore.title">Rétablir</button>
+          </span>
+        </div>
+
+        <div class="layouts-save-row">
           <input
-            id="modal-preset-name-input"
+            id="layout-name-input"
             type="text"
             class="modal-add-input"
             placeholder="Nom de la disposition (ex. Soirée ranked)"
-            data-i18n-attr="placeholder:modal.presets.placeholder"
+            aria-label="Nom de la disposition (ex. Soirée ranked)"
+            data-i18n-attr="placeholder:layouts.placeholder;aria-label:layouts.placeholder"
             maxlength="40"
             autocomplete="off"
           />
-          <button id="modal-preset-save-btn" class="menu-btn" type="button" data-i18n="modal.presets.save">Enregistrer</button>
+          <button id="layout-save-btn" class="menu-btn menu-btn--accent" type="button" data-i18n="layouts.save">Enregistrer</button>
         </div>
-        <!-- Confirmation ("disposition enregistrée") ou erreur (nom vide,
-             aucun stream affiché) — voir showPresetFeedback() dans app.js. -->
-        <p id="modal-preset-feedback" class="modal-message" hidden></p>
-        <ul id="modal-presets-list" class="modal-presets-list">
-          <!-- Rempli dynamiquement par app.js : chaque ligne a un bouton
-               "Appliquer", une pastille quand des tailles de tuiles sont
-               mémorisées, un bouton "Créer un modèle", un bouton de partage
-               (copie le lien) et un bouton "×" (suppression) -->
+        <label class="layouts-keep-streams" title="Décochée, seule la forme des tuiles est retenue : elle s'appliquera à n'importe quels streams."
+          data-i18n-attr="title:layouts.keepStreams.title">
+          <input id="layout-keep-streams" type="checkbox" checked />
+          <span data-i18n="layouts.keepStreams">Retenir les streams affichés</span>
+        </label>
+
+        <h4 class="layouts-section-title">
+          <span data-i18n="layouts.mine">Mes dispositions</span>
+          <span id="layouts-count" class="layouts-count"></span>
+        </h4>
+        <ul id="layouts-list" class="layouts-list">
+          <!-- Rempli par app.js (renderLayoutsList()) : vignette, nom (un clic
+               l'applique), streams ou "forme seule", puis "Appliquer à mes
+               streams" (dispositions avec streams), Renommer, Partager, × -->
         </ul>
-      </div>
+
+        <h4 id="layouts-gallery-label" class="layouts-section-title" data-i18n="layouts.gallery">Dispositions conseillées</h4>
+        <div id="layouts-gallery" class="layouts-gallery" role="group" aria-labelledby="layouts-gallery-label"></div>
+      </section>
+
+      <hr class="modal-divider" />
 
       <!--
-        Onglet "Modèles de disposition" : une FORME de tuiles sans chaînes,
-        dont une vignette est la PRINCIPALE. Appliquer un modèle (clic sur son
-        nom) répartit les streams affichés sur ses vignettes — le principal dans
-        la principale — et désactive ceux en trop. Rien de plus : le bouton
-        "Mettre en principal" (couronne dans le coin en haut à droite d'une tuile)
-        existe avec ou sans modèle (section 6 d'app.js, promoteToMain()). Voir la
-        fin de la section 11 d'app.js (dispatchOnTemplate()) et les sections 18
-        et 19 de documentation.md. Sauvegardés en localStorage (STORAGE_KEY_TEMPLATES) ;
-        chacun a un bouton "Modifier" (l'applique et passe en mode
-        Réorganiser) et un bouton de partage dont le lien porte sa forme
-        (paramètre `template`). "Créer un modèle" ferme cette fenêtre et passe
-        en mode Réorganiser : on arrange le vrai mur, et le panneau déroulant
-        des modèles (#template-panel, ouvert par le bouton "Modèles de
-        disposition" du menu) propose les dispositions conseillées et
-        "Enregistrer le modèle" (voir startTemplateCreation()).
+        Transférer la configuration vers un autre navigateur ou appareil (voir
+        la section 12 d'app.js) : tout ce que StreamWall retient (chaînes,
+        dispositions, tailles, réglages du chat, thème, langue) est propre à CE
+        navigateur. "Copier le lien" copie un lien `#config=…` qui la contient
+        (compressée, dans le hash : jamais envoyée au serveur) ; "Télécharger"
+        l'enregistre en .json ; "Importer…" relit un tel fichier. Libellés
+        courts pour que les trois boutons tiennent sur une ligne : le détail
+        est dans leur infobulle. Avant d'importer, la fenêtre #import-overlay propose de
+        remplacer la configuration de ce navigateur ou d'y ajouter ce qui
+        manque.
       -->
-      <div id="modal-panel-templates" class="modal-tab-panel" role="tabpanel" aria-labelledby="modal-tab-templates" hidden>
-        <p class="modal-help" data-i18n="modal.templates.help">Un modèle ne retient que la forme des tuiles, avec une vignette principale. Appliqué, il répartit vos streams sur ses vignettes — le stream principal dans la principale — et désactive ceux en trop. La couronne, dans le coin en haut à droite d'une tuile, la bascule ensuite en principal, sans changer la disposition.</p>
-        <ul id="modal-templates-list" class="modal-presets-list modal-templates-list">
-          <!-- Rempli dynamiquement par app.js (renderTemplatesList()) : chaque
-               ligne a la vignette du modèle (la principale en violet), son nom
-               (un clic l'applique), son nombre de vignettes, un bouton
-               "Modifier", un bouton de partage et un bouton "×" (suppression) -->
-        </ul>
-        <!-- Résultat de l'application d'un modèle (streams désactivés ou
-             réaffichés), de son enregistrement, ou erreur (pas assez de
-             streams) — voir showTemplateFeedback() dans app.js. -->
-        <p id="modal-template-feedback" class="modal-message modal-message--below" hidden></p>
-        <div class="modal-template-create-row">
-          <button id="template-create-btn" class="menu-btn menu-btn--accent" type="button" data-i18n="modal.templates.create">Créer un modèle</button>
-          <span class="modal-help modal-template-create-help" data-i18n="modal.templates.createHelp">Passe en mode Réorganiser et ouvre le panneau des modèles : arrangez le mur, puis enregistrez-le.</span>
+      <section class="modal-transfer" aria-labelledby="modal-transfer-title">
+        <h3 id="modal-transfer-title" class="modal-section-title" data-i18n="config.title">Transférer ma configuration</h3>
+        <p class="modal-help" data-i18n="config.help">Retrouvez vos chaînes, vos dispositions et vos réglages dans un autre navigateur ou sur un autre appareil.</p>
+        <div class="modal-transfer-row">
+          <button id="config-copy-link-btn" class="menu-btn" type="button"
+            title="Copie un lien qui contient toute votre configuration : ouvrez-le dans l'autre navigateur."
+            data-i18n="config.copyLink" data-i18n-attr="title:config.copyLink.title">Copier le lien</button>
+          <button id="config-download-btn" class="menu-btn" type="button"
+            title="Enregistre votre configuration dans un fichier, à importer dans l'autre navigateur."
+            data-i18n="config.download" data-i18n-attr="title:config.download.title">Télécharger</button>
+          <button id="config-import-btn" class="menu-btn" type="button"
+            title="Importe un fichier de configuration téléchargé depuis un autre navigateur."
+            data-i18n="config.import" data-i18n-attr="title:config.import.title">Importer…</button>
+          <input id="config-import-input" type="file" accept=".json,application/json" hidden />
         </div>
-      </div>
+        <!-- Lien copié, fichier téléchargé, ajout terminé, ou fichier
+             illisible — voir showConfigFeedback() dans app.js. -->
+        <p id="config-feedback" class="modal-message modal-message--below" role="status" hidden></p>
+      </section>
 
+      <!--
+        Pied de la fenêtre, collé en bas quand elle défile (position: sticky) :
+        le message des dispositions (disposition appliquée, enregistrée, ou
+        erreur : nom vide, nom déjà pris, pas assez de streams — voir
+        showLayoutsFeedback() dans app.js ; role="status" : annoncé sans prendre
+        le focus), puis "Valider".
+      -->
       <div class="modal-actions">
+        <p id="layouts-feedback" class="modal-message layouts-feedback" role="status" hidden></p>
         <button id="modal-confirm" class="menu-btn menu-btn--accent" type="button" data-i18n="modal.confirm">Valider</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= FENÊTRE D'IMPORT D'UNE CONFIGURATION ======================= -->
+  <!--
+    Ouverte quand on importe une configuration (fichier choisi dans la fenêtre
+    "Changer les streams", ou lien `#config=…` ouvert) : elle résume ce
+    qu'elle contient (#import-summary) et propose de REMPLACER la configuration
+    de ce navigateur (la page est ensuite rechargée) ou d'y AJOUTER les chaînes
+    et dispositions qui manquent. Voir openImportDialog(), replaceConfig() et
+    mergeConfig() dans app.js. Même habillage que la fenêtre "Changer les
+    streams" ; placée après elle, elle passe par-dessus. Échap ou "Annuler" la
+    ferment ; Tab reste à l'intérieur.
+  -->
+  <div id="import-overlay" class="modal-overlay" hidden>
+    <div class="modal import-modal" role="alertdialog" aria-modal="true" aria-labelledby="import-title"
+      aria-describedby="import-summary">
+      <h2 id="import-title" data-i18n="import.title">Importer une configuration</h2>
+      <p id="import-summary" class="modal-help"></p>
+      <div class="import-choice">
+        <button id="import-replace-btn" class="menu-btn menu-btn--accent" type="button" data-i18n="import.replace">Remplacer ma configuration</button>
+        <span class="import-choice-help" data-i18n="import.replace.help">Vos chaînes, dispositions et réglages actuels, dans ce navigateur, sont remplacés par ceux importés.</span>
+      </div>
+      <div class="import-choice">
+        <button id="import-merge-btn" class="menu-btn" type="button" data-i18n="import.merge">Ajouter à la mienne</button>
+        <span class="import-choice-help" data-i18n="import.merge.help">Ajoute les chaînes et les dispositions qui vous manquent, sans rien retirer ni changer vos réglages.</span>
+      </div>
+      <div class="modal-actions">
+        <button id="import-cancel-btn" class="menu-btn" type="button" data-i18n="import.cancel">Annuler</button>
       </div>
     </div>
   </div>
@@ -801,8 +776,8 @@
             <li><button type="button" class="help-toc-link" data-help-target="help-favorites" data-i18n="help.toc.favorites">Mettre en avant</button></li>
             <li><button type="button" class="help-toc-link" data-help-target="help-resize" data-i18n="help.toc.resize">Redimensionner</button></li>
             <li><button type="button" class="help-toc-link" data-help-target="help-chat" data-i18n="help.toc.chat">Le chat</button></li>
-            <li><button type="button" class="help-toc-link" data-help-target="help-presets" data-i18n="help.toc.presets">Dispositions favorites</button></li>
-            <li><button type="button" class="help-toc-link" data-help-target="help-templates" data-i18n="help.toc.templates">Modèles de disposition</button></li>
+            <li><button type="button" class="help-toc-link" data-help-target="help-layouts" data-i18n="help.toc.layouts">Dispositions</button></li>
+            <li><button type="button" class="help-toc-link" data-help-target="help-transfer" data-i18n="help.toc.transfer">Changer de navigateur</button></li>
             <li><button type="button" class="help-toc-link" data-help-target="help-theme" data-i18n="help.toc.theme">Thème clair / sombre</button></li>
             <li><button type="button" class="help-toc-link" data-help-target="help-keyboard" data-i18n="help.toc.keyboard">Clavier et écran tactile</button></li>
             <li><button type="button" class="help-toc-link" data-help-target="help-data" data-i18n="help.toc.data">Vos données</button></li>
@@ -835,8 +810,9 @@
               </ol>
               <p>
                 Le bouton <strong>Réorganiser</strong> (quatre flèches), à côté, sert ensuite à changer les streams de place, les
-                mettre en avant, les retirer ou les agrandir — et à enregistrer la disposition obtenue comme
-                <button type="button" class="help-link" data-help-target="help-templates">modèle de disposition</button>.
+                mettre en avant, les retirer ou les agrandir. La fenêtre du <strong>+</strong> enregistre ensuite le mur
+                obtenu, pour le retrouver en un clic (voir
+                <button type="button" class="help-link" data-help-target="help-layouts">Dispositions</button>).
               </p>
             </section>
             <section class="help-lang" lang="en" aria-labelledby="help-intro-title-en">
@@ -860,8 +836,9 @@
               </ol>
               <p>
                 The <strong>Rearrange</strong> button (four arrows), next to it, is then used to move streams around,
-                feature them, remove them or enlarge them — and to save the resulting layout as a
-                <button type="button" class="help-link" data-help-target="help-templates">layout template</button>.
+                feature them, remove them or enlarge them. The <strong>+</strong> window then saves the resulting wall,
+                to bring it back in one click (see
+                <button type="button" class="help-link" data-help-target="help-layouts">Layouts</button>).
               </p>
             </section>
           </div>
@@ -874,15 +851,15 @@
                   alt="Capture de l'en-tête : le logo StreamWall à gauche, puis les boutons Plus, Réorganiser, Afficher/Masquer le chat, le bouton de masquage de la barre, Aide et le logo GitHub, numérotés de 1 à 6." />
               </figure>
               <ol class="help-legend">
-                <li><strong>Ajouter (+)</strong> : ouvre la fenêtre « Changer les streams » pour ajouter un stream ou
+                <li><strong>Ajouter (+)</strong> : ouvre la fenêtre « Changer les streams » pour ajouter un stream,
                   gérer ceux que vous avez déjà (voir
-                  <button type="button" class="help-link" data-help-target="help-add">Ajouter des streams</button>).
+                  <button type="button" class="help-link" data-help-target="help-add">Ajouter des streams</button>) et
+                  enregistrer ou rétablir une disposition (voir
+                  <button type="button" class="help-link" data-help-target="help-layouts">Dispositions</button>).
                   Il est <strong>toujours affiché</strong>, mode Réorganiser ou non.</li>
                 <li><strong>Réorganiser</strong> (quatre flèches) : active le mode qui permet de changer de place, mettre en avant, retirer ou agrandir des streams (voir
                   <button type="button" class="help-link" data-help-target="help-reorder">Mode Réorganiser</button>).
-                  Tant qu'il est actif, deux boutons apparaissent à gauche du « + » : <strong>Réinitialiser la vue</strong> et
-                  <strong>Modèles de disposition</strong>, qui ouvre le panneau des modèles (voir
-                  <button type="button" class="help-link" data-help-target="help-templates">Modèles de disposition</button>).</li>
+                  Tant qu'il est actif, le bouton <strong>Réinitialiser la vue</strong> apparaît tout à gauche du menu.</li>
                 <li><strong>Afficher/Masquer le chat</strong> (bulle, barrée quand le chat est affiché) : ouvre ou ferme le panneau de discussion
                   (voir <button type="button" class="help-link" data-help-target="help-chat">Le chat</button>).</li>
                 <li><strong>Flèche vers le haut</strong> : masque automatiquement cette barre, pour laisser tout l'écran
@@ -918,9 +895,7 @@
                   It is <strong>always displayed</strong>, in Rearrange mode or not.</li>
                 <li><strong>Rearrange</strong> (four arrows): turns on the mode that lets you move, feature, remove or enlarge streams (see
                   <button type="button" class="help-link" data-help-target="help-reorder">Rearrange mode</button>).
-                  While it is on, two buttons appear to the left of the “+”: <strong>Reset view</strong> and
-                  <strong>Layout templates</strong>, which opens the templates panel (see
-                  <button type="button" class="help-link" data-help-target="help-templates">Layout templates</button>).</li>
+                  While it is on, the <strong>Reset view</strong> button appears at the far left of the menu.</li>
                 <li><strong>Show/Hide chat</strong> (speech bubble, crossed out while the chat is shown): opens or closes the discussion panel
                   (see <button type="button" class="help-link" data-help-target="help-chat">The chat</button>).</li>
                 <li><strong>Up arrow</strong>: auto-hides this bar, to give the whole screen to the streams in
@@ -954,7 +929,7 @@
                 « Ajouter des streams » au milieu de la page.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-add-streams.png?v=1.3.3b" width="936" height="712" loading="lazy" decoding="async"
+                <img src="assets/help/help-add-streams.png?v=1.4" width="1056" height="714" loading="lazy" decoding="async"
                   alt="Capture de la fenêtre Changer les streams : champ de saisie, liste des chaînes avec cases à cocher, badges LIVE ou HORS LIGNE et boutons de suppression, numérotés de 1 à 4." />
               </figure>
               <ol class="help-legend">
@@ -972,6 +947,14 @@
                   sur le mur, lui, ne change pas).</li>
                 <li><strong>Croix « × »</strong> : oublie définitivement la chaîne (elle sort de la liste).</li>
               </ol>
+              <p>
+                Sous la liste, la même fenêtre contient les <strong>dispositions</strong> — enregistrer le mur, en
+                rétablir un, dispositions conseillées (voir
+                <button type="button" class="help-link" data-help-target="help-layouts">Dispositions</button>) —, puis
+                <strong>« Transférer ma configuration »</strong> (voir
+                <button type="button" class="help-link" data-help-target="help-transfer">Changer de navigateur</button>).
+                Sur un écran peu haut, la fenêtre défile ; « Valider » reste en bas.
+              </p>
               <p>« Valider », la touche Échap ou un clic à côté de la fenêtre la referme. Tant qu'elle est ouverte, Twitch met
                 en pause les streams qu'elle recouvre ; ils reprennent seuls après sa fermeture.</p>
             </section>
@@ -984,7 +967,7 @@
                 middle of the page.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-add-streams.png?v=1.3.3b" width="936" height="712" loading="lazy" decoding="async"
+                <img src="assets/help/en/help-add-streams.png?v=1.4" width="1056" height="684" loading="lazy" decoding="async"
                   alt="Screenshot of the Change streams window: input field, list of channels with checkboxes, LIVE or OFFLINE badges and delete buttons, numbered 1 to 4." />
               </figure>
               <ol class="help-legend">
@@ -1001,6 +984,14 @@
                   group in alphabetical order (the order of the tiles on the wall does not change).</li>
                 <li><strong>Cross “×”</strong>: forgets the channel for good (it leaves the list).</li>
               </ol>
+              <p>
+                Below the list, the same window holds the <strong>layouts</strong> — save the wall, restore one,
+                suggested layouts (see
+                <button type="button" class="help-link" data-help-target="help-layouts">Layouts</button>) —, then
+                <strong>“Transfer my configuration”</strong> (see
+                <button type="button" class="help-link" data-help-target="help-transfer">Changing browsers</button>).
+                On a short screen, the window scrolls; “Done” stays at the bottom.
+              </p>
               <p>“Done”, the Escape key or a click outside the window closes it. While it is open, Twitch pauses the streams it
                 covers; they resume on their own once it is closed.</p>
             </section>
@@ -1025,7 +1016,7 @@
               </ul>
               <p>
                 <strong>Amenez la souris dans le coin en haut à droite d'une tuile</strong> : deux boutons ronds y
-                apparaissent — avec ou sans modèle de disposition, il n'y a rien à activer :
+                apparaissent — il n'y a rien à activer :
               </p>
               <ul>
                 <li><strong>Recharger</strong> (flèche circulaire) : relance le lecteur de <strong>ce seul stream</strong>,
@@ -1045,8 +1036,8 @@
                 affichés, à côté de la vidéo. En mode Réorganiser, les mêmes boutons sont dans la barre de la tuile.
               </p>
               <p class="help-note">
-                Twitch met en pause un lecteur dès que quelque chose le recouvre : ces boutons, une fenêtre, le panneau des
-                modèles, un message, la barre du haut en plein écran. StreamWall le relance seul, une à deux secondes après
+                Twitch met en pause un lecteur dès que quelque chose le recouvre : ces boutons, une fenêtre, un
+                message, la barre du haut en plein écran. StreamWall le relance seul, une à deux secondes après
                 qu'il est dégagé, ou quand vous revenez sur l'onglet. Un stream que vous avez mis en pause le reste.
                 Dans une très petite tuile (moins de 300 × 150 pixels), Twitch ne lit pas la vidéo tout seul. Quand la
                 place manque, StreamWall garde donc le stream principal, et le plus d'autres possible, à une taille
@@ -1071,7 +1062,7 @@
               </ul>
               <p>
                 <strong>Move the mouse to the top-right corner of a tile</strong>: two round buttons appear there —
-                with or without a layout template, there is nothing to turn on:
+                there is nothing to turn on:
               </p>
               <ul>
                 <li><strong>Reload</strong> (circular arrow): restarts the player of <strong>this stream only</strong>,
@@ -1090,7 +1081,7 @@
                 to the video. In Rearrange mode, the same buttons are in the tile's bar.
               </p>
               <p class="help-note">
-                Twitch pauses a player as soon as something covers it: these buttons, a window, the templates panel, a
+                Twitch pauses a player as soon as something covers it: these buttons, a window, a
                 message, the top bar in full screen. StreamWall restarts it on its own, one or two seconds after it is
                 clear again, or when you come back to the tab. A stream you paused stays paused. In a very small
                 tile (under 300 × 150 pixels), Twitch does not play the video on its own. When space runs short,
@@ -1109,8 +1100,8 @@
                 gardent exactement la même place et la même taille dans les deux modes.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-reorder.png?v=1.3.3b" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Capture du mode Réorganiser : chaque tuile porte une barre avec une poignée, les boutons Recharger, couronne, étoile et croix, et des poignées triangulaires dans les coins ; la couronne est violette sur la tuile principale, grise (Mettre en principal) sur les autres, et le menu porte, à gauche du bouton Plus, les boutons Réinitialiser la vue et Modèles de disposition ; sept éléments sont numérotés." />
+                <img src="assets/help/help-reorder.png?v=1.4" width="1100" height="620" loading="lazy" decoding="async"
+                  alt="Capture du mode Réorganiser : chaque tuile porte une barre avec une poignée, les boutons Recharger, couronne, étoile et croix, et des poignées triangulaires dans les coins ; la couronne est violette sur la tuile principale, grise (Mettre en principal) sur les autres, et le menu porte, à gauche du bouton Plus, le bouton Réinitialiser la vue ; six éléments sont numérotés." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Poignée ✥ / toute la tuile</strong> : glissez-la sur une autre tuile pour changer de place.
@@ -1125,9 +1116,6 @@
                   mis en avant, sinon le premier stream. Sur les autres tuiles, une couronne grise est à la même place :
                   c'est le bouton <strong>« Mettre en principal »</strong>, qui échange ce stream avec le principal (voir
                   <button type="button" class="help-link" data-help-target="help-wall">Le mur et le son</button>).</li>
-                <li><strong>Modèles de disposition</strong> (menu, à gauche du « + ») : ouvre le panneau des
-                  <button type="button" class="help-link" data-help-target="help-templates">modèles de disposition</button>
-                  — dispositions conseillées et « Enregistrer le modèle ».</li>
                 <li><strong>Recharger</strong> (flèche circulaire, à gauche de la couronne) : relance le lecteur de ce seul
                   stream. Hors de ce mode, « Recharger » et la couronne sont dans le coin en haut à droite de la tuile.</li>
               </ol>
@@ -1140,8 +1128,8 @@
                 keep exactly the same place and the same size in both modes.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-reorder.png?v=1.3.3b" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Screenshot of Rearrange mode: each tile has a bar with a handle, the Reload, crown, star and cross buttons, and triangular handles in the corners; the crown is purple on the main tile, grey (Make main) on the others, and the menu has, left of the Plus button, the Reset view and Layout templates buttons; seven elements are numbered." />
+                <img src="assets/help/en/help-reorder.png?v=1.4" width="1100" height="620" loading="lazy" decoding="async"
+                  alt="Screenshot of Rearrange mode: each tile has a bar with a handle, the Reload, crown, star and cross buttons, and triangular handles in the corners; the crown is purple on the main tile, grey (Make main) on the others, and the menu has, left of the Plus button, the Reset view button; six elements are numbered." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Handle ✥ / whole tile</strong>: drag it onto another tile to swap places.
@@ -1156,9 +1144,6 @@
                   one, otherwise the first stream. On the other tiles, a grey crown sits in the same place: it is the
                   <strong>“Make main”</strong> button, which swaps that stream with the main one (see
                   <button type="button" class="help-link" data-help-target="help-wall">The wall and sound</button>).</li>
-                <li><strong>Layout templates</strong> (menu, left of the “+”): opens the
-                  <button type="button" class="help-link" data-help-target="help-templates">layout templates</button> panel
-                  — suggested layouts and “Save template”.</li>
                 <li><strong>Reload</strong> (circular arrow, left of the crown): restarts the player of that stream only.
                   Outside this mode, “Reload” and the crown are in the tile's top-right corner.</li>
               </ol>
@@ -1186,12 +1171,12 @@
                 <li><strong>Un favori</strong> : il occupe le quart supérieur gauche ; avec un ou deux autres streams seulement,
                   il est à gauche sur toute la hauteur, et plus large qu'eux.</li>
                 <li>Le premier favori est le <strong>stream principal</strong> : il garde le son au chargement, porte la couronne,
-                  et sa tuile devient la vignette principale d'un
-                  <button type="button" class="help-link" data-help-target="help-templates">modèle de disposition</button>
-                  enregistré. « Mettre en principal » sur une autre tuile donne à son stream cette étoile (et cette place). La mise en
+                  et sa tuile devient la tuile principale d'une
+                  <button type="button" class="help-link" data-help-target="help-layouts">disposition</button>
+                  enregistrée. « Mettre en principal » sur une autre tuile donne à son stream cette étoile (et cette place). La mise en
                   avant n'a d'effet que s'il reste au moins un autre stream affiché.</li>
-                <li>Une <button type="button" class="help-link" data-help-target="help-presets">disposition favorite</button>
-                  retient quels streams sont mis en avant, et les rétablit quand vous l'appliquez.</li>
+                <li>Une <button type="button" class="help-link" data-help-target="help-layouts">disposition</button>
+                  retient les streams mis en avant, et les rétablit quand vous l'appliquez.</li>
                 <li>Les favoris peuvent eux aussi être agrandis à la main
                   (<button type="button" class="help-link" data-help-target="help-resize">Redimensionner</button>).</li>
                 <li>Recliquez sur une étoile pleine pour retirer la mise en avant.</li>
@@ -1218,11 +1203,11 @@
                   streams, it is on the left over the full height, and wider than them.</li>
                 <li>The first featured stream is the <strong>main stream</strong>: it keeps the sound on load, wears the crown,
                   and its tile becomes the main tile of a saved
-                  <button type="button" class="help-link" data-help-target="help-templates">layout template</button>.
+                  <button type="button" class="help-link" data-help-target="help-layouts">layout</button>.
                   “Make main” on another tile gives its stream this star (and this place). Featuring only has an effect if
                   at least one other stream remains displayed.</li>
-                <li>A <button type="button" class="help-link" data-help-target="help-presets">favorite layout</button>
-                  remembers which streams are featured, and restores them when you apply it.</li>
+                <li>A <button type="button" class="help-link" data-help-target="help-layouts">layout</button>
+                  remembers the featured streams, and restores them when you apply it.</li>
                 <li>Featured streams can also be enlarged by hand
                   (<button type="button" class="help-link" data-help-target="help-resize">Resizing</button>).</li>
                 <li>Click a solid star again to stop featuring the stream.</li>
@@ -1255,9 +1240,9 @@
                 <li>Le réglage est <strong>mémorisé par combinaison</strong> (nombre de streams et de favoris) :
                   si vous ajoutez ou retirez un stream, la taille par défaut revient pour la nouvelle combinaison,
                   et retrouve votre réglage quand vous revenez à l'ancienne.</li>
-                <li>Pour retrouver un réglage précis avec des streams précis, enregistrez-le dans une
-                  <button type="button" class="help-link" data-help-target="help-presets">disposition favorite</button> :
-                  elle retient la taille de chaque tuile.</li>
+                <li>Pour retrouver un réglage précis, enregistrez-le dans une
+                  <button type="button" class="help-link" data-help-target="help-layouts">disposition</button> :
+                  elle retient la taille de chaque tuile, avec ou sans les streams.</li>
                 <li>Le redimensionnement n'existe qu'en mode Réorganiser.</li>
               </ul>
             </section>
@@ -1285,9 +1270,9 @@
                 <li>The setting is <strong>remembered per combination</strong> (number of streams and of featured streams):
                   if you add or remove a stream, the default size comes back for the new combination,
                   and your setting returns when you go back to the old one.</li>
-                <li>To get a precise setting back with precise streams, save it in a
-                  <button type="button" class="help-link" data-help-target="help-presets">favorite layout</button>:
-                  it remembers the size of every tile.</li>
+                <li>To get a precise setting back, save it in a
+                  <button type="button" class="help-link" data-help-target="help-layouts">layout</button>:
+                  it remembers the size of every tile, with or without the streams.</li>
                 <li>Resizing only exists in Rearrange mode.</li>
               </ul>
             </section>
@@ -1342,235 +1327,269 @@
             </section>
           </div>
 
-          <div id="help-presets" class="help-section">
-            <section class="help-lang" lang="fr" aria-labelledby="help-presets-title">
-              <h3 id="help-presets-title">Dispositions favorites</h3>
+          <div id="help-layouts" class="help-section">
+            <section class="help-lang" lang="fr" aria-labelledby="help-layouts-title">
+              <h3 id="help-layouts-title">Dispositions</h3>
               <p>
-                Une <strong>disposition favorite</strong> retient une combinaison de streams sous un nom
-                (« Soirée entre amis »), pour la rappeler en un clic. Elle retient aussi
-                <strong>la disposition des tuiles</strong> : l'ordre des streams, ceux qui sont mis en avant
-                et <strong>la taille de chaque tuile</strong> que vous avez ajustée à la main. Un clic la rétablit
-                telle que vous l'aviez laissée. Elle se gère dans l'onglet « Dispositions favorites », en bas de la
-                fenêtre « Changer les streams » (bouton <strong>+</strong> du menu).
+                Une <strong>disposition</strong> retient la <strong>forme du mur</strong> — le nombre de tuiles, la
+                taille de chacune et les streams mis en avant (★) — et, si vous le souhaitez, <strong>les streams
+                eux-mêmes</strong>, chacun à sa place. Un clic la rétablit telle quelle. Tout se passe dans la fenêtre
+                du bouton <strong>+</strong> (« Changer les streams »), sous la liste des chaînes, dans la rubrique
+                <strong>Dispositions</strong>.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-presets.png?v=1.3.3b" width="936" height="440" loading="lazy" decoding="async"
-                  alt="Capture de l'onglet Dispositions favorites de la fenêtre Changer les streams : le champ de nom et le bouton Enregistrer, puis une disposition avec son nom, l'icône de tailles mémorisées, et ses boutons Créer un modèle, de partage et de suppression, numérotés de 1 à 5." />
+                <img src="assets/help/help-layouts.png?v=1.4" width="1056" height="1129" loading="lazy" decoding="async"
+                  alt="Capture de la rubrique Dispositions de la fenêtre Changer les streams : le lien Réorganiser le mur, la barre « Soirée entre amis a été modifiée depuis » avec les boutons Mettre à jour et Rétablir, le champ du nom et le bouton Enregistrer, la case Retenir les streams affichés, trois dispositions enregistrées avec leur vignette et leurs boutons, puis la grille des dispositions conseillées ; sept éléments sont numérotés." />
               </figure>
               <ol class="help-legend">
-                <li><strong>Nom + « Enregistrer »</strong> : enregistre les streams actuellement affichés, leur ordre,
-                  ceux mis en avant (★) et la taille de chaque tuile.
-                  Réutiliser un nom existant met cette disposition à jour, tailles comprises.</li>
-                <li><strong>Le nom de la disposition</strong> : un clic l'applique. Ses streams s'affichent
-                  avec leurs étoiles et la taille de leurs tuiles ; les autres streams sont masqués (sans être oubliés).</li>
-                <li><strong>Icône de tuiles</strong> : elle signale que des tailles ajustées à la main sont mémorisées
-                  dans cette disposition.</li>
-                <li><strong>Créer un modèle</strong> : applique la disposition et ouvre le panneau des modèles, pour en faire un
-                  <button type="button" class="help-link" data-help-target="help-templates">modèle de disposition</button>
-                  réutilisable avec n'importe quels streams.</li>
-                <li><strong>Icône de partage</strong> : copie dans le presse-papiers un lien vers cette disposition.
-                  Quiconque ouvre ce lien voit les mêmes streams, avec leurs étoiles et la taille de leurs tuiles.
-                  La croix « × » à côté supprime la disposition.</li>
+                <li><strong>« Réorganiser le mur »</strong> : ferme la fenêtre et passe en mode Réorganiser, pour
+                  redimensionner les tuiles.</li>
+                <li><strong>La disposition affichée</strong> : ici modifiée depuis son enregistrement, avec « Mettre à
+                  jour » et « Rétablir ».</li>
+                <li><strong>Nom et « Enregistrer »</strong> : le mur affiché devient une disposition.</li>
+                <li><strong>« Retenir les streams affichés »</strong> : décochée, seule la forme du mur est retenue.</li>
+                <li><strong>Une disposition</strong> : sa vignette, son nom (un clic l'applique), puis ses streams ou
+                  « Forme seule ».</li>
+                <li><strong>Ses boutons</strong> : appliquer sa forme à vos streams, renommer, copier le lien,
+                  supprimer.</li>
+                <li><strong>Dispositions conseillées</strong> : un clic en applique une à vos streams.</li>
               </ol>
+              <p><strong>Enregistrer le mur affiché</strong></p>
               <ul>
-                <li>Enregistrée <strong>sans avoir redimensionné</strong> de tuile, une disposition rétablit la taille par
-                  défaut : elle efface les tailles que vous auriez ajustées depuis pour cette combinaison.</li>
-                <li>Ajuster les tailles <strong>après</strong> avoir appliqué une disposition ne la modifie pas : pour la
-                  mettre à jour, enregistrez-la à nouveau sous le même nom.</li>
-                <li>Les dispositions enregistrées avant cette fonction ne rétablissent que leurs streams (taille des
-                  tuiles et étoiles inchangées), et leur lien ne partage que leurs streams. Enregistrez-les à nouveau
-                  sous le même nom pour qu'elles retiennent aussi les tailles.</li>
-                <li>Ouvrir le lien d'une disposition remplace, chez celui qui l'ouvre, les tailles qu'il avait réglées pour
-                  ce nombre de streams — comme un clic sur une disposition. Elle n'est pas ajoutée à ses dispositions
-                  favorites : à lui de l'enregistrer s'il veut la garder.</li>
+                <li>Arrangez le mur comme vous le voulez : ordre des streams, étoiles, taille des tuiles. Le lien
+                  <strong>« Réorganiser le mur »</strong>, à droite du titre « Dispositions », ferme la fenêtre et passe
+                  en mode Réorganiser pour redimensionner les tuiles ; rouvrez ensuite la fenêtre pour enregistrer.</li>
+                <li>Tapez un nom, puis <strong>« Enregistrer »</strong> (ou Entrée). Réutiliser le nom d'une disposition
+                  existante la met à jour.</li>
+                <li><strong>« Retenir les streams affichés »</strong> (cochée par défaut) : la disposition retient aussi
+                  les streams et leur place. Décochée, elle ne retient que la <strong>forme</strong>, à appliquer ensuite à
+                  n'importe quels streams.</li>
               </ul>
+              <p>
+                <strong>Mes dispositions</strong> : chaque ligne montre une vignette de la forme (la tuile principale en
+                violet, celle du second stream mis en avant en violet clair), le nom, puis les streams retenus ou
+                « Forme seule ».
+              </p>
+              <ul>
+                <li><strong>Le nom</strong> : un clic applique la disposition. Avec ses streams, ils s'affichent à leur
+                  place, avec leurs étoiles et la taille de leurs tuiles ; les autres streams sont décochés (pas
+                  oubliés), et une chaîne que vous n'aviez pas encore est ajoutée. En forme seule, ce sont vos streams
+                  affichés qui se répartissent sur ses tuiles (voir plus bas).</li>
+                <li><strong>Appliquer à mes streams</strong> (icône de tuiles, seulement sur une disposition avec
+                  streams) : applique sa forme seule à vos streams affichés.</li>
+                <li><strong>Renommer</strong> (crayon) : le nom devient modifiable ; Entrée valide, Échap annule.</li>
+                <li><strong>Copier le lien</strong> (icône de partage) : voir « Partager une disposition », plus bas. La
+                  croix « × » supprime la disposition.</li>
+              </ul>
+              <p><strong>La disposition affichée</strong></p>
+              <p>
+                Sous le titre « Dispositions », une barre indique quelle disposition est à l'écran, et sa ligne est en
+                violet. Dès que vous redimensionnez une tuile, déplacez un stream ou en remplacez un, la
+                barre indique <strong>« a été modifiée depuis »</strong>, avec deux boutons :
+              </p>
+              <ul>
+                <li><strong>« Mettre à jour »</strong> : la disposition prend l'état actuel du mur (les tailles, et les
+                  streams si elle les retient) ;</li>
+                <li><strong>« Rétablir »</strong> : revient à la disposition telle qu'elle a été enregistrée.</li>
+              </ul>
+              <p>
+                Ajouter ou retirer un stream, ou changer les étoiles, change la forme du mur : la barre disparaît, et
+                revient quand le mur retrouve sa forme. « Réinitialiser la vue » remet les tailles par défaut sans
+                toucher à la disposition enregistrée (« Rétablir » retrouve ses tailles).
+              </p>
+              <p>
+                <strong>Dispositions conseillées</strong> : sous « Mes dispositions », des formes toutes prêtes (« Côte à côte »,
+                « Principal + 5 », « 3 × 3 »…). Un clic en applique une à vos streams ; ajustez-la ensuite si besoin, et
+                enregistrez-la sous votre propre nom pour la garder.
+              </p>
+              <p>
+                <strong>Appliquer une forme</strong> répartit vos streams affichés sur ses tuiles : le <strong>stream
+                principal</strong> (couronne) dans la tuile principale, les suivants dans les autres, et les premiers
+                prennent les étoiles de la forme. Les streams <strong>en trop sont décochés</strong> (pas oubliés) ;
+                s'il en manque, des streams masqués sont réaffichés, et s'il en manque encore, un message dit combien en
+                ajouter.
+              </p>
+              <p>
+                Les messages (disposition appliquée, enregistrée, nom déjà pris…) s'affichent en bas de la fenêtre, à
+                gauche de « Valider ».
+              </p>
+              <p><strong>Partager une disposition</strong></p>
+              <ul>
+                <li>Le lien d'une disposition <strong>avec streams</strong> affiche, chez qui l'ouvre, les mêmes streams,
+                  avec leurs étoiles et la taille de leurs tuiles ; la disposition s'ajoute à ses dispositions.</li>
+                <li>Le lien d'une disposition en <strong>forme seule</strong> s'ajoute à ses dispositions et s'applique à
+                  ses propres streams.</li>
+                <li>Ouvrir deux fois le même lien ne crée pas de doublon, et un nom déjà pris reçoit un numéro
+                  (« Soirée (2) ») plutôt que d'écraser une disposition. Les liens des versions précédentes fonctionnent
+                  toujours.</li>
+              </ul>
+              <p class="help-note">
+                Les « dispositions favorites » et les « modèles de disposition » des versions précédentes sont réunis
+                ici : vous les retrouvez dans « Mes dispositions », les premières avec leurs streams, les seconds en forme
+                seule.
+              </p>
             </section>
-            <section class="help-lang" lang="en" aria-labelledby="help-presets-title-en">
-              <h3 id="help-presets-title-en">Favorite layouts</h3>
+            <section class="help-lang" lang="en" aria-labelledby="help-layouts-title-en">
+              <h3 id="help-layouts-title-en">Layouts</h3>
               <p>
-                A <strong>favorite layout</strong> remembers a combination of streams under a name
-                (“Friends night”), to bring it back in one click. It also remembers
-                <strong>the tile layout</strong>: the order of the streams, which ones are featured
-                and <strong>the size of each tile</strong> you adjusted by hand. One click restores it
-                just as you left it. It is managed in the “Favorite layouts” tab, at the bottom of the
-                “Change streams” window (the <strong>+</strong> button of the menu).
+                A <strong>layout</strong> remembers the <strong>shape of the wall</strong> — the number of tiles, the
+                size of each one and the featured streams (★) — and, if you like, <strong>the streams
+                themselves</strong>, each in its place. One click restores it as it was. Everything happens in the
+                <strong>+</strong> button's window (“Change streams”), below the list of channels, in the
+                <strong>Layouts</strong> section.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-presets.png?v=1.3.3b" width="936" height="470" loading="lazy" decoding="async"
-                  alt="Screenshot of the Favorite layouts tab of the Change streams window: the name field and the Save button, then a layout with its name, the remembered-sizes icon, and its Create a template, share and delete buttons, numbered 1 to 5." />
+                <img src="assets/help/en/help-layouts.png?v=1.4" width="1056" height="1099" loading="lazy" decoding="async"
+                  alt="Screenshot of the Layouts section of the Change streams window: the Rearrange the wall link, the bar “Friends night has been changed since” with the Update and Restore buttons, the name field and the Save button, the Remember the displayed streams checkbox, three saved layouts with their thumbnail and buttons, then the grid of suggested layouts; seven elements are numbered." />
               </figure>
               <ol class="help-legend">
-                <li><strong>Name + “Save”</strong>: saves the streams currently displayed, their order,
-                  the featured ones (★) and the size of each tile.
-                  Reusing an existing name updates that layout, sizes included.</li>
-                <li><strong>The layout's name</strong>: one click applies it. Its streams are displayed
-                  with their stars and the size of their tiles; the other streams are hidden (not forgotten).</li>
-                <li><strong>Tiles icon</strong>: it shows that hand-adjusted sizes are remembered
-                  in this layout.</li>
-                <li><strong>Create a template</strong>: applies the layout and opens the templates panel, to turn it into a
-                  <button type="button" class="help-link" data-help-target="help-templates">layout template</button>
-                  reusable with any streams.</li>
-                <li><strong>Share icon</strong>: copies a link to this layout to the clipboard.
-                  Anyone opening this link sees the same streams, with their stars and the size of their tiles.
-                  The “×” cross next to it deletes the layout.</li>
+                <li><strong>“Rearrange the wall”</strong>: closes the window and switches to Rearrange mode, to resize
+                  the tiles.</li>
+                <li><strong>The displayed layout</strong>: here changed since it was saved, with “Update” and
+                  “Restore”.</li>
+                <li><strong>Name and “Save”</strong>: the displayed wall becomes a layout.</li>
+                <li><strong>“Remember the displayed streams”</strong>: unticked, only the shape of the wall is kept.</li>
+                <li><strong>A layout</strong>: its thumbnail, its name (one click applies it), then its streams or
+                  “Shape only”.</li>
+                <li><strong>Its buttons</strong>: apply its shape to your streams, rename, copy the link, delete.</li>
+                <li><strong>Suggested layouts</strong>: one click applies one to your streams.</li>
               </ol>
+              <p><strong>Saving the displayed wall</strong></p>
               <ul>
-                <li>Saved <strong>without resizing</strong> any tile, a layout restores the default size: it erases the
-                  sizes you may have adjusted since for that combination.</li>
-                <li>Adjusting sizes <strong>after</strong> applying a layout does not change it: to
-                  update it, save it again under the same name.</li>
-                <li>Layouts saved before this feature only restore their streams (tile
-                  sizes and stars unchanged), and their link only shares their streams. Save them again under the
-                  same name so that they remember the sizes too.</li>
-                <li>Opening a layout's link replaces, for whoever opens it, the sizes they had set for that number of
-                  streams — just like clicking a layout. It is not added to their favorite layouts: they can save it
-                  if they want to keep it.</li>
+                <li>Arrange the wall the way you want: order of the streams, stars, tile sizes. The
+                  <strong>“Rearrange the wall”</strong> link, right of the “Layouts” title, closes the window and
+                  switches to Rearrange mode to resize the tiles; then open the window again to save.</li>
+                <li>Type a name, then <strong>“Save”</strong> (or Enter). Reusing the name of an existing layout updates
+                  it.</li>
+                <li><strong>“Remember the displayed streams”</strong> (ticked by default): the layout also remembers the
+                  streams and their places. Unticked, it only remembers the <strong>shape</strong>, to apply later to
+                  any streams.</li>
               </ul>
+              <p>
+                <strong>My layouts</strong>: each row shows a thumbnail of the shape (the main tile in purple, the
+                second featured stream's tile in light purple), the name, then the remembered streams or “Shape only”.
+              </p>
+              <ul>
+                <li><strong>The name</strong>: one click applies the layout. With its streams, they appear in their
+                  places, with their stars and the size of their tiles; the other streams are unticked (not forgotten),
+                  and a channel you did not have yet is added. As a shape only, your displayed streams are spread over
+                  its tiles (see below).</li>
+                <li><strong>Apply to my streams</strong> (tiles icon, only on a layout with streams): applies its shape
+                  alone to your displayed streams.</li>
+                <li><strong>Rename</strong> (pencil): the name becomes editable; Enter confirms, Escape cancels.</li>
+                <li><strong>Copy link</strong> (share icon): see “Sharing a layout”, below. The “×” cross deletes the
+                  layout.</li>
+              </ul>
+              <p><strong>The displayed layout</strong></p>
+              <p>
+                Below the “Layouts” title, a bar tells which layout is on screen, and its row is
+                purple. As soon as you resize a tile, move a stream or replace one, the bar reads <strong>“has been
+                changed since”</strong>, with two buttons:
+              </p>
+              <ul>
+                <li><strong>“Update”</strong>: the layout takes the current state of the wall (the sizes, and the
+                  streams if it remembers them);</li>
+                <li><strong>“Restore”</strong>: goes back to the layout as it was saved.</li>
+              </ul>
+              <p>
+                Adding or removing a stream, or changing the stars, changes the shape of the wall: the bar goes away,
+                and comes back when the wall gets its shape back. “Reset view” puts the default sizes back without
+                touching the saved layout (“Restore” brings its sizes back).
+              </p>
+              <p>
+                <strong>Suggested layouts</strong>: below “My layouts”, ready-made shapes (“Side by side”,
+                “Main + 5”, “3 × 3”…). One click applies one to your streams; adjust it afterwards if needed, and save
+                it under your own name to keep it.
+              </p>
+              <p>
+                <strong>Applying a shape</strong> spreads your displayed streams over its tiles: the <strong>main
+                stream</strong> (crown) in the main tile, the next ones in the other tiles, and the first ones get the
+                shape's stars. The <strong>extra streams are unticked</strong> (not forgotten); if some are missing,
+                hidden streams are shown again, and if some are still missing, a message tells how many to add.
+              </p>
+              <p>
+                Messages (layout applied, saved, name already taken…) appear at the bottom of the window, left of
+                “Done”.
+              </p>
+              <p><strong>Sharing a layout</strong></p>
+              <ul>
+                <li>The link of a layout <strong>with streams</strong> shows, to whoever opens it, the same streams,
+                  with their stars and the size of their tiles; the layout is added to their layouts.</li>
+                <li>The link of a <strong>shape-only</strong> layout is added to their layouts and applied to their own
+                  streams.</li>
+                <li>Opening the same link twice creates no duplicate, and a name already taken gets a number
+                  (“Evening (2)”) rather than overwriting a layout. Links from previous versions still work.</li>
+              </ul>
+              <p class="help-note">
+                The “favorite layouts” and “layout templates” of previous versions are merged here: you will find them
+                in “My layouts”, the former with their streams, the latter as shapes only.
+              </p>
             </section>
           </div>
 
-          <div id="help-templates" class="help-section">
-            <section class="help-lang" lang="fr" aria-labelledby="help-templates-title">
-              <h3 id="help-templates-title">Modèles de disposition</h3>
+          <div id="help-transfer" class="help-section">
+            <section class="help-lang" lang="fr" aria-labelledby="help-transfer-title">
+              <h3 id="help-transfer-title">Changer de navigateur</h3>
               <p>
-                Un <strong>modèle de disposition</strong> ne retient que la <strong>forme</strong> des tuiles — par exemple
-                « une grande tuile et cinq petites autour » —, sans aucun stream, avec une <strong>vignette
-                principale</strong>. Vous l'appliquez ensuite à n'importe quels streams. Les modèles ont leur onglet, à côté
-                des dispositions favorites, dans la fenêtre « Changer les streams ».
-              </p>
-              <figure class="help-figure">
-                <img src="assets/help/help-templates.png?v=1.3.3b" width="936" height="526" loading="lazy" decoding="async"
-                  alt="Capture de l'onglet Modèles de disposition : l'onglet, un modèle enregistré avec sa vignette, son nom, ses boutons Modifier et de partage, puis le bouton Créer un modèle, numérotés de 1 à 5." />
-              </figure>
-              <ol class="help-legend">
-                <li><strong>L'onglet « Modèles de disposition »</strong>, à côté de « Dispositions favorites ».</li>
-                <li><strong>Le nom du modèle</strong> : un clic l'applique (voir plus bas). Sa vignette montre sa forme, la
-                  principale en violet ; le nom du modèle appliqué à l'écran est en violet.</li>
-                <li><strong>Modifier</strong> (crayon) : applique le modèle et ouvre le panneau des modèles, où
-                  « Enregistrer le modèle » le mettra à jour.</li>
-                <li><strong>Icône de partage</strong> : copie un lien vers ce modèle. Celui qui l'ouvre le retrouve dans ses
-                  modèles, déjà appliqué à ses propres streams. La croix « × » supprime le modèle.</li>
-                <li><strong>« Créer un modèle »</strong> : passe en mode Réorganiser et ouvre le panneau des modèles.</li>
-              </ol>
-              <p>
-                <strong>On crée un modèle sur le mur lui-même</strong>, en mode Réorganiser : arrangez les tuiles (coins,
-                étoiles…), puis enregistrez. Le bouton <strong>« Modèles de disposition »</strong> du menu ouvre un panneau
-                déroulant, posé par-dessus le mur.
-              </p>
-              <figure class="help-figure">
-                <img src="assets/help/help-templates-panel.png?v=1.3.3b" width="1800" height="860" loading="lazy" decoding="async"
-                  alt="Capture du mode Réorganiser avec le panneau des modèles ouvert : le bouton du menu, la galerie des dispositions conseillées, le nom et le bouton Enregistrer le modèle, et la couronne du stream principal, numérotés de 1 à 4." />
-              </figure>
-              <ol class="help-legend">
-                <li><strong>« Modèles de disposition »</strong> (mode Réorganiser) ouvre ou ferme le panneau. Échap ou un clic
-                  ailleurs le ferme aussi.</li>
-                <li><strong>Dispositions conseillées</strong> : un clic en applique une à vos streams (« Principal + 5 »,
-                  « 2 × 2 »…) ; vous pouvez ensuite l'ajuster.</li>
-                <li><strong>Nom + « Enregistrer le modèle »</strong> (ou Entrée) : la disposition affichée devient un modèle.
-                  Réutiliser un nom met ce modèle à jour.</li>
-                <li><strong>La couronne</strong>, à côté de l'étoile, signale le <strong>stream principal</strong> — le
-                  premier mis en avant (★), sinon le premier stream. Sa tuile devient la vignette principale du modèle.</li>
-              </ol>
-              <p>
-                <strong>Appliquer un modèle</strong> répartit les streams affichés sur ses vignettes : le stream principal
-                dans la vignette principale, les suivants dans les autres. Les streams <strong>en trop sont
-                désactivés</strong> (décochés, pas oubliés) ; s'il en manque, des streams masqués sont réaffichés, et s'il en
-                manque encore, un message dit combien en ajouter.
-              </p>
-              <figure class="help-figure">
-                <img src="assets/help/help-templates-wall.png?v=1.3.3b" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Capture d'un mur de six streams disposé selon le modèle Principal + 5 : la couronne pleine de la grande tuile principale et la couronne Mettre en principal d'une petite tuile, numérotées 1 et 2, chaque tuile montrant aussi son bouton Recharger (tous montrés ensemble ici : ils n'apparaissent que quand la souris va dans le coin de leur tuile)." />
-              </figure>
-              <ol class="help-legend">
-                <li><strong>La couronne pleine</strong> : la vignette principale, avec le son.</li>
-                <li><strong>Mettre en principal</strong> (la couronne en haut à droite des autres tuiles) : ce stream et le
-                  principal <strong>échangent leurs places</strong> ; le stream promu prend le son et l'ancien principal est
-                  coupé. La disposition ne change pas, les autres streams non plus.</li>
-              </ol>
-              <p>
-                Ces couronnes ne sont <strong>pas réservées aux modèles</strong> : un modèle n'est qu'une organisation
-                enregistrée, et le mur s'utilise ensuite exactement comme d'habitude. Elles sont sur toutes les tuiles dès
-                qu'il y a deux streams, avec le bouton « Recharger », et n'apparaissent que quand la souris va <strong>dans le
-                coin de leur tuile</strong> (la capture les montre toutes à la fois) — voir
-                <button type="button" class="help-link" data-help-target="help-wall">Le mur et le son</button>.
+                Vos réglages sont mémorisés dans <strong>ce navigateur</strong> seulement. Pour les retrouver dans un autre
+                navigateur ou sur un autre appareil, ouvrez la fenêtre « Changer les streams » (bouton <strong>+</strong>)
+                : la rubrique <strong>« Transférer ma configuration »</strong>, en bas, sous les dispositions, emporte
+                vos chaînes, vos
+                dispositions, la taille des tuiles, les streams mis en avant, les réglages du chat, le thème et la
+                langue.
               </p>
               <ul>
-                <li>Ajouter ou retirer un stream, ou en mettre un en avant (★), suspend le modèle (son nom n'est plus en
-                  violet) ; il revient quand l'écran retrouve sa forme. « Réinitialiser la vue » l'arrête pour de bon (le
-                  modèle reste enregistré).</li>
-                <li>Enregistré avec une étoile, un modèle garde la tuile du favori comme vignette principale, et le mur garde
-                  son étoile.</li>
+                <li><strong>« Copier le lien »</strong> : copie un lien qui contient toute la configuration. Ouvrez-le
+                  dans l'autre navigateur (envoyez-le-vous par message, par exemple). La configuration est dans la
+                  partie de l'adresse après « # » : elle n'est envoyée à aucun serveur.</li>
+                <li><strong>« Télécharger »</strong> : enregistre la configuration dans un fichier
+                  (<code>streamwall-configuration-<em>date</em>.json</code>). Plus sûr qu'un lien très long, qu'une
+                  messagerie pourrait couper.</li>
+                <li><strong>« Importer… »</strong> : dans l'autre navigateur, choisit ce fichier.</li>
               </ul>
+              <p>Avant tout changement, une fenêtre résume ce que contient la configuration et propose :</p>
+              <ul>
+                <li><strong>« Remplacer ma configuration »</strong> : ce navigateur prend exactement la configuration
+                  importée (la page se recharge) ;</li>
+                <li><strong>« Ajouter à la mienne »</strong> : ajoute seulement les chaînes (décochées) et les
+                  dispositions qui manquent, sans rien retirer ni changer vos réglages ;</li>
+                <li><strong>« Annuler »</strong> (ou Échap) : ne change rien.</li>
+              </ul>
+              <p class="help-note">
+                Le lien et le fichier sont une copie au moment où vous les créez : les changements faits ensuite dans un
+                navigateur n'apparaissent pas dans l'autre. Ils ne contiennent ni mot de passe ni connexion Twitch.
+              </p>
             </section>
-            <section class="help-lang" lang="en" aria-labelledby="help-templates-title-en">
-              <h3 id="help-templates-title-en">Layout templates</h3>
+            <section class="help-lang" lang="en" aria-labelledby="help-transfer-title-en">
+              <h3 id="help-transfer-title-en">Changing browsers</h3>
               <p>
-                A <strong>layout template</strong> only remembers the <strong>shape</strong> of the tiles — for instance
-                “one big tile with five small ones around it” —, without any stream, with one <strong>main tile</strong>.
-                You then apply it to any streams. Templates have their own tab, next to the favorite layouts, in the
-                “Change streams” window.
-              </p>
-              <figure class="help-figure">
-                <img src="assets/help/en/help-templates.png?v=1.3.3b" width="936" height="526" loading="lazy" decoding="async"
-                  alt="Screenshot of the Layout templates tab: the tab, a saved template with its thumbnail, its name, its Edit and share buttons, then the Create a template button, numbered 1 to 5." />
-              </figure>
-              <ol class="help-legend">
-                <li><strong>The “Layout templates” tab</strong>, next to “Favorite layouts”.</li>
-                <li><strong>The template's name</strong>: one click applies it (see below). Its thumbnail shows its shape, the
-                  main tile in purple; the name of the template applied to the screen is purple.</li>
-                <li><strong>Edit</strong> (pencil): applies the template and opens the templates panel, where “Save template”
-                  will update it.</li>
-                <li><strong>Share icon</strong>: copies a link to this template. Whoever opens it finds it in their
-                  templates, already applied to their own streams. The “×” cross deletes the template.</li>
-                <li><strong>“Create a template”</strong>: switches to Rearrange mode and opens the templates panel.</li>
-              </ol>
-              <p>
-                <strong>You create a template on the wall itself</strong>, in Rearrange mode: arrange the tiles (corners,
-                stars…), then save. The menu's <strong>“Layout templates”</strong> button opens a dropdown panel, laid over
-                the wall.
-              </p>
-              <figure class="help-figure">
-                <img src="assets/help/en/help-templates-panel.png?v=1.3.3b" width="1800" height="860" loading="lazy" decoding="async"
-                  alt="Screenshot of Rearrange mode with the templates panel open: the menu button, the gallery of suggested layouts, the name and the Save template button, and the main stream's crown, numbered 1 to 4." />
-              </figure>
-              <ol class="help-legend">
-                <li><strong>“Layout templates”</strong> (Rearrange mode) opens or closes the panel. Escape or a click
-                  elsewhere closes it too.</li>
-                <li><strong>Suggested layouts</strong>: one click applies one to your streams (“Main + 5”, “2 × 2”…); you can
-                  then adjust it.</li>
-                <li><strong>Name + “Save template”</strong> (or Enter): the displayed layout becomes a template. Reusing a name
-                  updates that template.</li>
-                <li><strong>The crown</strong>, next to the star, marks the <strong>main stream</strong> — the first featured
-                  one (★), otherwise the first stream. Its tile becomes the template's main tile.</li>
-              </ol>
-              <p>
-                <strong>Applying a template</strong> spreads the displayed streams over its tiles: the main stream in the
-                main tile, the next ones in the other tiles. The <strong>extra streams are turned off</strong> (unchecked,
-                not forgotten); if some are missing, hidden streams are shown again, and if some are still missing, a
-                message tells how many to add.
-              </p>
-              <figure class="help-figure">
-                <img src="assets/help/en/help-templates-wall.png?v=1.3.3b" width="1100" height="620" loading="lazy" decoding="async"
-                  alt="Screenshot of a wall of six streams laid out with the Main + 5 template: the solid crown of the big main tile and the Make main crown of a small tile, numbered 1 and 2, each tile also showing its Reload button (all shown together here: they only appear when the mouse goes to their tile's corner)." />
-              </figure>
-              <ol class="help-legend">
-                <li><strong>The solid crown</strong>: the main tile, with the sound.</li>
-                <li><strong>Make main</strong> (the crown at the top right of the other tiles): this stream and the main one
-                  <strong>swap places</strong>; the promoted stream gets the sound and the former main stream is muted. The
-                  layout does not change, nor do the other streams.</li>
-              </ol>
-              <p>
-                These crowns are <strong>not reserved for templates</strong>: a template is just a saved arrangement, and
-                the wall is then used exactly as usual. They are on every tile as soon as there are two streams, along with
-                the “Reload” button, and only appear when the mouse goes to <strong>their tile's corner</strong> (the
-                screenshot shows them all at once) — see <button type="button" class="help-link" data-help-target="help-wall">The wall and sound</button>.
+                Your settings are remembered in <strong>this browser</strong> only. To find them in another browser or on
+                another device, open the “Change streams” window (the <strong>+</strong> button): the
+                <strong>“Transfer my configuration”</strong> section, at the bottom, below the layouts, carries your
+                channels, your
+                layouts, the tile sizes, the featured streams, the chat settings, the theme and the language.
               </p>
               <ul>
-                <li>Adding or removing a stream, or featuring one (★), suspends the template (its name is no longer
-                  purple); it comes back when the screen gets its shape back. “Reset view” stops it for good (the template
-                  stays saved).</li>
-                <li>Saved with a star, a template keeps the featured tile as its main tile, and the wall keeps its star.</li>
+                <li><strong>“Copy link”</strong>: copies a link that holds the whole configuration. Open it in the other
+                  browser (send it to yourself in a message, for instance). The configuration is in the part of the
+                  address after “#”: it is sent to no server.</li>
+                <li><strong>“Download”</strong>: saves the configuration to a file
+                  (<code>streamwall-configuration-<em>date</em>.json</code>). Safer than a very long link, which a
+                  messaging app might cut.</li>
+                <li><strong>“Import…”</strong>: in the other browser, picks that file.</li>
               </ul>
+              <p>Before anything changes, a window sums up what the configuration holds and offers:</p>
+              <ul>
+                <li><strong>“Replace my configuration”</strong>: this browser takes exactly the imported configuration
+                  (the page reloads);</li>
+                <li><strong>“Add to mine”</strong>: only adds the missing channels (unticked) and layouts, without
+                  removing anything or changing your settings;</li>
+                <li><strong>“Cancel”</strong> (or Escape): changes nothing.</li>
+              </ul>
+              <p class="help-note">
+                The link and the file are a copy taken when you create them: changes made afterwards in one browser do
+                not show up in the other. They hold no password and no Twitch login.
+              </p>
             </section>
           </div>
 
@@ -1624,14 +1643,9 @@
                       <td>Déplace le coin par petits pas (2 % de la zone) ; avec <kbd>Maj</kbd>, par pas cinq fois plus grands.</td>
                     </tr>
                     <tr>
-                      <td>Champs de la fenêtre « Changer les streams »</td>
+                      <td>Champ de la fenêtre « Changer les streams »</td>
                       <td><kbd>Entrée</kbd></td>
-                      <td>Ajoute la chaîne / enregistre la disposition.</td>
-                    </tr>
-                    <tr>
-                      <td>Onglets de la fenêtre « Changer les streams »</td>
-                      <td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Début</kbd> / <kbd>Fin</kbd></td>
-                      <td>Passe d'un onglet à l'autre (Dispositions favorites, Modèles de disposition).</td>
+                      <td>Ajoute la chaîne.</td>
                     </tr>
                     <tr>
                       <td>Fenêtre « Changer les streams »</td>
@@ -1639,14 +1653,19 @@
                       <td>La ferme (comme « Valider »).</td>
                     </tr>
                     <tr>
-                      <td>Panneau « Modèles de disposition »</td>
-                      <td><kbd>Entrée</kbd> (dans le nom)</td>
-                      <td>Enregistre le modèle.</td>
+                      <td>Fenêtre « Importer une configuration »</td>
+                      <td><kbd>Échap</kbd></td>
+                      <td>La ferme sans rien changer.</td>
                     </tr>
                     <tr>
-                      <td>Panneau « Modèles de disposition »</td>
-                      <td><kbd>Échap</kbd></td>
-                      <td>Le ferme et rend le focus à son bouton.</td>
+                      <td>Nom d'une disposition (fenêtre « Changer les streams »)</td>
+                      <td><kbd>Entrée</kbd></td>
+                      <td>Enregistre la disposition.</td>
+                    </tr>
+                    <tr>
+                      <td>Renommer une disposition</td>
+                      <td><kbd>Entrée</kbd> / <kbd>Échap</kbd></td>
+                      <td>Valide / annule le nouveau nom (Échap ne ferme pas la fenêtre).</td>
                     </tr>
                     <tr>
                       <td>Cette fenêtre d'aide</td>
@@ -1688,14 +1707,9 @@
                       <td>Moves the corner in small steps (2% of the area); with <kbd>Shift</kbd>, in steps five times larger.</td>
                     </tr>
                     <tr>
-                      <td>Fields of the “Change streams” window</td>
+                      <td>Field of the “Change streams” window</td>
                       <td><kbd>Enter</kbd></td>
-                      <td>Adds the channel / saves the layout.</td>
-                    </tr>
-                    <tr>
-                      <td>Tabs of the “Change streams” window</td>
-                      <td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd> / <kbd>End</kbd></td>
-                      <td>Switches between the tabs (Favorite layouts, Layout templates).</td>
+                      <td>Adds the channel.</td>
                     </tr>
                     <tr>
                       <td>“Change streams” window</td>
@@ -1703,14 +1717,19 @@
                       <td>Closes it (like “Done”).</td>
                     </tr>
                     <tr>
-                      <td>“Layout templates” panel</td>
-                      <td><kbd>Enter</kbd> (in the name)</td>
-                      <td>Saves the template.</td>
+                      <td>“Import a configuration” window</td>
+                      <td><kbd>Esc</kbd></td>
+                      <td>Closes it without changing anything.</td>
                     </tr>
                     <tr>
-                      <td>“Layout templates” panel</td>
-                      <td><kbd>Esc</kbd></td>
-                      <td>Closes it and gives the focus back to its button.</td>
+                      <td>Layout name (“Change streams” window)</td>
+                      <td><kbd>Enter</kbd></td>
+                      <td>Saves the layout.</td>
+                    </tr>
+                    <tr>
+                      <td>Renaming a layout</td>
+                      <td><kbd>Enter</kbd> / <kbd>Esc</kbd></td>
+                      <td>Confirms / cancels the new name (Esc does not close the window).</td>
                     </tr>
                     <tr>
                       <td>This help window</td>
@@ -1739,13 +1758,14 @@
               <ul>
                 <li><strong>Mémorisé sur cet appareil</strong> (dans le navigateur, sans aucun serveur) : les chaînes
                   connues et affichées, les favoris, le mode Réorganiser, le chat et sa synchronisation, le thème, la langue, les tailles
-                  ajustées à la main, les dispositions favorites (avec, pour chacune, ses étoiles et ses tailles de tuiles)
-                  et les modèles de disposition (avec celui qui est appliqué).</li>
+                  ajustées à la main et les dispositions (avec celle qui est appliquée). Pour les emporter dans un autre
+                  navigateur, voir
+                  <button type="button" class="help-link" data-help-target="help-transfer">Changer de navigateur</button>.</li>
                 <li><strong>L'adresse de la page</strong> contient la liste des streams affichés
                   (<code>…#chaine1/chaine2</code>) : copier l'adresse suffit pour partager les streams (sans les tailles
-                  ajustées à la main ni les étoiles). Le lien d'une disposition favorite partage en plus ses étoiles et la
-                  taille de ses tuiles, et celui d'un modèle de disposition, sa forme. Ajouter <code>?lang=en</code> ouvre
-                  le site en anglais.</li>
+                  ajustées à la main ni les étoiles). Le lien d'une disposition partage en plus ses étoiles et la
+                  taille de ses tuiles (ou seulement sa forme). Ajouter <code>?lang=en</code> ouvre le site en
+                  anglais.</li>
                 <li>Pour tout remettre à zéro, effacez les données du site dans les réglages de votre navigateur.</li>
               </ul>
             </section>
@@ -1754,13 +1774,13 @@
               <ul>
                 <li><strong>Remembered on this device</strong> (in the browser, with no server at all): the known
                   and displayed channels, the featured streams, Rearrange mode, the chat and its sync, the theme, the language,
-                  the sizes adjusted by hand, the favorite layouts (with, for each, its stars and its tile sizes) and
-                  the layout templates (with the one that is applied).</li>
+                  the sizes adjusted by hand and the layouts (with the one that is applied). To take them to another
+                  browser, see
+                  <button type="button" class="help-link" data-help-target="help-transfer">Changing browsers</button>.</li>
                 <li><strong>The page address</strong> contains the list of displayed streams
                   (<code>…#channel1/channel2</code>): copying the address is enough to share the streams (without the
-                  sizes adjusted by hand or the stars). A favorite layout's link also shares its stars and its tile
-                  sizes, and a layout template's link, its shape. Adding <code>?lang=en</code> opens the site in
-                  English.</li>
+                  sizes adjusted by hand or the stars). A layout's link also shares its stars and its tile sizes (or
+                  only its shape). Adding <code>?lang=en</code> opens the site in English.</li>
                 <li>To reset everything, clear the site's data in your browser settings.</li>
               </ul>
             </section>
@@ -1777,7 +1797,25 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-versions-title">
               <h3 id="help-versions-title">Historique des versions</h3>
               <article class="help-version">
-                <h4>v1.3.3a <span class="help-version-badge">version actuelle</span></h4>
+                <h4>v1.4 <span class="help-version-badge">version actuelle</span></h4>
+                <p class="help-note">10 décembre 2026 · Dispositions réunies, configuration transférable</p>
+                <ul>
+                  <li>Les dispositions favorites et les modèles de disposition ne font plus qu'un : les
+                    <strong>dispositions</strong>. Une disposition retient la forme du mur (tailles des tuiles, streams mis
+                    en avant) et, si vous le souhaitez, ses streams. Vos dispositions favorites et vos modèles y sont
+                    repris automatiquement.</li>
+                  <li>Les dispositions se gèrent dans la fenêtre du bouton « + », sous la liste des chaînes :
+                    enregistrer le mur, appliquer, renommer, partager ou supprimer une disposition, et choisir une
+                    disposition conseillée, au même endroit.</li>
+                  <li>Quand vous modifiez la disposition affichée, la fenêtre le signale et propose « Mettre à jour » ou
+                    « Rétablir ».</li>
+                  <li>Nouveau : « Transférer ma configuration », dans la fenêtre « Changer les streams », emporte vos
+                    chaînes, dispositions et réglages dans un autre navigateur, par un lien ou un fichier. À l'import,
+                    vous choisissez de remplacer votre configuration ou d'y ajouter ce qui manque.</li>
+                </ul>
+              </article>
+              <article class="help-version">
+                <h4>v1.3.3a</h4>
                 <p class="help-note">10 décembre 2026 · Correctif : chat chargé à la demande, reprise des streams plus sûre</p>
                 <ul>
                   <li>Le chat n'est plus chargé quand son panneau est fermé : il ne prend plus de connexion aux
@@ -1895,7 +1933,22 @@
             <section class="help-lang" lang="en" aria-labelledby="help-versions-title-en">
               <h3 id="help-versions-title-en">Version history</h3>
               <article class="help-version">
-                <h4>v1.3.3a <span class="help-version-badge">current version</span></h4>
+                <h4>v1.4 <span class="help-version-badge">current version</span></h4>
+                <p class="help-note">December 10, 2026 · Layouts merged, portable configuration</p>
+                <ul>
+                  <li>Favorite layouts and layout templates are now one thing: <strong>layouts</strong>. A layout
+                    remembers the shape of the wall (tile sizes, featured streams) and, if you like, its streams. Your
+                    favorite layouts and templates are carried over automatically.</li>
+                  <li>Layouts are managed in the “+” button's window, below the list of channels: save the wall, apply,
+                    rename, share or delete a layout, and pick a suggested layout, all in one place.</li>
+                  <li>When you change the displayed layout, the window says so and offers “Update” or “Restore”.</li>
+                  <li>New: “Transfer my configuration”, in the “Change streams” window, takes your channels, layouts and
+                    settings to another browser, with a link or a file. On import, you choose to replace your
+                    configuration or to add what is missing.</li>
+                </ul>
+              </article>
+              <article class="help-version">
+                <h4>v1.3.3a</h4>
                 <p class="help-note">December 10, 2026 · Fix: chat loaded on demand, safer stream restarts</p>
                 <ul>
                   <li>The chat is no longer loaded while its panel is closed: it no longer takes bandwidth from the

@@ -99,7 +99,6 @@ button, textarea, select, input {
    ========================================================================== */
 
 .app-header {
-  /* Ancre le panneau déroulant des modèles (#template-panel, voir plus bas). */
   position: relative;
   display: flex;
   align-items: center;
@@ -392,9 +391,7 @@ html[data-theme="light"] .theme-icon--sun {
       l'écran quand il est remonté), est posé au-dessus d'elles et fait partie
       de l'en-tête — le survoler, c'est survoler l'en-tête ;
     - au focus clavier (Tab), `:focus-visible` plutôt que `:focus-within`, sinon
-      l'en-tête resterait affiché après un simple clic sur l'un de ses boutons ;
-    - tant que le panneau des modèles (#template-panel, enfant de l'en-tête)
-      est ouvert, pour qu'il ne disparaisse pas sous le curseur.
+      l'en-tête resterait affiché après un simple clic sur l'un de ses boutons.
    Le retrait attend 0,4s (`transition-delay`) : un écart de souris d'un
    instant ne fait pas remonter l'en-tête. Réservé aux appareils à souris
    (`hover: hover`) : sur écran tactile, rien ne permettrait de faire revenir
@@ -427,8 +424,7 @@ html[data-theme="light"] .theme-icon--sun {
   }
 
   html[data-header-autohide] .app-header:hover,
-  html[data-header-autohide] .app-header:has(:focus-visible),
-  html[data-header-autohide] .app-header:has(.template-panel:not([hidden])) {
+  html[data-header-autohide] .app-header:has(:focus-visible) {
     transform: none;
     box-shadow: var(--shadow-modal);
     transition-delay: 0s;
@@ -1245,8 +1241,7 @@ html[data-theme="light"] .player-card-main-icon {
   padding: 20px;
   /* Sur un écran de faible hauteur (téléphone en paysage), la modale défile
      plutôt que de sortir de l'écran, ses boutons devenant inatteignables : elle
-     est assez haute (liste des chaînes, dispositions favorites et leur
-     explication). `dvh` (hauteur visible, sans la barre d'adresse mobile)
+     est assez haute (liste des chaînes, transfert de la configuration). `dvh` (hauteur visible, sans la barre d'adresse mobile)
      écrase `vh` là où il est compris. La fenêtre d'aide (.help-modal, plus
      bas) a sa propre hauteur et son propre défilement. */
   max-height: calc(100vh - 32px);
@@ -1313,16 +1308,9 @@ html[data-theme="light"] .player-card-main-icon {
   margin: 16px 0;
 }
 
-.modal-preset-save-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-/* Liste des chaînes connues (chacune avec sa case à cocher) ET liste des
-   dispositions favorites : même habillage (bordure arrondie + scroll). */
-.modal-channels-list,
-.modal-presets-list {
+/* Liste des chaînes connues (chacune avec sa case à cocher) : bordure
+   arrondie + défilement. */
+.modal-channels-list {
   list-style: none;
   margin: 0 0 4px;
   padding: 0;
@@ -1332,11 +1320,8 @@ html[data-theme="light"] .player-card-main-icon {
   border-radius: var(--radius);
 }
 
-/* Une ligne de la liste des chaînes ET une ligne de la liste des
-   dispositions favorites partagent la même mise en page (flex + bordure
-   de séparation). */
-.modal-channel-row,
-.modal-preset-item {
+/* Une ligne de la liste des chaînes (flex + bordure de séparation). */
+.modal-channel-row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1344,13 +1329,11 @@ html[data-theme="light"] .player-card-main-icon {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.modal-channel-row:last-child,
-.modal-preset-item:last-child {
+.modal-channel-row:last-child {
   border-bottom: none;
 }
 
-.modal-channel-row:hover,
-.modal-preset-item:hover {
+.modal-channel-row:hover {
   background: var(--bg-hover);
 }
 
@@ -1361,10 +1344,8 @@ html[data-theme="light"] .player-card-main-icon {
   flex-shrink: 0;
 }
 
-/* Nom de la chaîne (simple texte) / nom de la disposition (bouton qui
-   l'applique au clic) : même habillage typographique. */
-.modal-channel-label,
-.modal-preset-apply {
+/* Nom de la chaîne (simple texte). */
+.modal-channel-label {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1372,139 +1353,88 @@ html[data-theme="light"] .player-card-main-icon {
   cursor: pointer;
 }
 
-.modal-preset-apply {
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  font-size: inherit;
-  text-align: left;
-  padding: 0;
-}
-
-.modal-preset-count {
-  color: var(--text-secondary);
-  font-size: 12px;
-  flex-shrink: 0;
-}
-
-/* Petite icône (une grande tuile et deux petites) qui signale qu'une
-   disposition favorite retient des tailles de tuiles ajustées à la main (voir
-   hasCustomSizes() et renderPresetsList() dans app.js). Même discrétion que le
-   nombre de streams à côté d'elle. */
-.modal-preset-layout {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  color: var(--text-secondary);
-}
-
-.modal-preset-layout svg {
-  width: 15px;
-  height: 15px;
-}
-
-/* Bouton de partage d'une disposition favorite ou d'un modèle (copie son lien
-   dans le presse-papiers, voir buildPresetShareUrl()/buildTemplateShareUrl()
-   et copyShareLink() dans app.js) et bouton "Créer un modèle" d'une
-   disposition favorite (startTemplateSessionFromPreset()) : actions neutres,
-   pas destructives, donc pas de rouge au survol contrairement au bouton « × »
-   juste après. */
-.modal-preset-share,
-.modal-preset-template,
-.modal-template-edit {
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 4px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal-preset-share svg {
-  width: 14px;
-  height: 14px;
-}
-
-.modal-preset-template svg,
-.modal-template-edit svg {
-  width: 15px;
-  height: 15px;
-}
-
-.modal-preset-share:hover,
-.modal-preset-template:hover,
-.modal-template-edit:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
-}
-
-/* ---- Onglets "Dispositions favorites" / "Modèles de disposition" ---- */
-
-/* Rangée d'onglets (motif ARIA tablist, voir selectModalTab() dans app.js) :
-   l'onglet choisi est souligné de violet, comme un onglet de Twitch. */
-.modal-tabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.modal-tab {
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px; /* le soulignement recouvre la bordure de la rangée */
-  padding: 8px 10px;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.modal-tab:hover {
-  color: var(--text-primary);
-}
-
-.modal-tab[aria-selected="true"] {
-  color: var(--text-primary);
-  border-bottom-color: var(--twitch-purple);
-}
-
-.modal-tab:focus-visible {
-  outline: 2px solid var(--twitch-purple-light);
-  outline-offset: -2px;
-  border-radius: 4px 4px 0 0;
-}
-
-/* ---- Onglet "Modèles de disposition" ---- */
-
-/* Message SOUS une liste (et non sous un champ de saisie, d'où la marge
-   négative de .modal-message) : résultat de l'application ou de
-   l'enregistrement d'un modèle. */
+/* Message SOUS un bouton ou une liste (et non sous un champ de saisie, d'où
+   la marge négative de .modal-message). */
 .modal-message--below {
   margin: 8px 0 0;
 }
 
-/* "Créer un modèle" et sa courte explication, sous la liste. */
-.modal-template-create-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
+/* La fenêtre "Changer les streams" contient aussi les dispositions : un peu
+   plus large que les autres, pour cinq dispositions conseillées par rangée. */
+.modal--streams {
+  width: 480px;
 }
 
-.modal-template-create-help {
-  margin: 0;
+/* Son pied (message des dispositions, "Valider") reste collé en bas quand
+   elle défile : le message d'une disposition appliquée ou enregistrée se
+   voit, et "Valider" est toujours à portée. Les marges négatives l'étendent
+   sur la marge intérieure de la fenêtre (20px), pour que la liste qui défile
+   dessous ne dépasse pas sur les côtés. */
+.modal--streams .modal-actions {
+  position: sticky;
+  bottom: -20px;
+  margin: 16px -20px -20px;
+  padding: 10px 20px 20px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ---- Titres de section (dispositions, transfert de la configuration) ---- */
+
+.modal-section-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.modal-transfer .modal-help {
+  margin-bottom: 10px;
+}
+
+/* Les trois boutons (lien, fichier, import) : passent à la ligne si la
+   fenêtre est étroite. */
+.modal-transfer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- Fenêtre d'import d'une configuration (#import-overlay) ---- */
+
+.import-modal {
+  width: 460px;
+}
+
+/* Un choix : son bouton, et ce qu'il fait juste à côté. */
+.import-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.import-choice .menu-btn {
+  flex-shrink: 0;
+  min-width: 190px;
+}
+
+.import-choice-help {
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
-/* Petite image d'une forme (SVG construit par createLayoutThumbnail() dans
-   app.js) : une vignette par rectangle, la principale en violet Twitch. */
+@media (max-width: 520px) {
+  .import-choice {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+}
+
+/* ---- Vignette d'une disposition ---- */
+
+/* Petite image d'une disposition (SVG construit par createLayoutThumbnail()
+   dans app.js) : une vignette par tuile, la principale en violet Twitch, le
+   second stream mis en avant en violet plus pâle. */
 .layout-thumb {
   display: block;
   width: 100%;
@@ -1522,165 +1452,279 @@ html[data-theme="light"] .player-card-main-icon {
   stroke: var(--twitch-purple);
 }
 
-/* Vignette du modèle au début de sa ligne dans la liste. */
-.modal-template-thumb {
-  width: 44px;
-  flex-shrink: 0;
-}
-
-/* Le modèle qui s'applique à l'écran : son nom en violet (violet plein en
-   thème clair, où le violet pâle manque de contraste sur fond blanc). */
-.modal-template-item.is-active .modal-preset-apply {
-  color: var(--twitch-purple-light);
-  font-weight: 600;
-}
-
-html[data-theme="light"] .modal-template-item.is-active .modal-preset-apply {
-  color: var(--twitch-purple);
+.layout-thumb-cell.is-featured {
+  fill: var(--twitch-purple);
+  fill-opacity: 0.5;
+  stroke: var(--twitch-purple);
 }
 
 /* ==========================================================================
-   PANNEAU DES MODÈLES (MODE RÉORGANISER)
+   DISPOSITIONS (FENÊTRE "CHANGER LES STREAMS")
    --------------------------------------------------------------------------
-   Voir openTemplatePanel() dans app.js. En mode Réorganiser, le bouton
-   "Modèles de disposition" du menu (#btn-templates) ouvre ce panneau
-   DÉROULANT (#template-panel), posé par-dessus le mur, sous l'en-tête et
-   aligné sur la gauche du bouton — le mur ne change pas de taille. Il propose les
-   dispositions conseillées et "Enregistrer le modèle", qui fait de la
-   disposition affichée un modèle.
+   Voir la section 11 d'app.js. La fenêtre du bouton « + » contient, sous la
+   liste des chaînes, la section des dispositions (#modal-layouts) : on y
+   enregistre le mur, on applique, met à jour, partage ou supprime une
+   disposition, et on choisit une disposition conseillée.
    ========================================================================== */
 
-/* Bouton du menu : icône de tuiles, libellé, chevron qui se retourne quand le
-   panneau est ouvert. */
-.menu-btn--dropdown {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* Titre de la section, et « Réorganiser le mur » à sa droite. */
+.modal-layouts-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-/* Le `display` ci-dessus primerait sur l'attribut `hidden` (posé hors mode
-   Réorganiser par updateTemplateButton()) : on le rétablit explicitement. */
-.menu-btn--dropdown[hidden] {
-  display: none;
-}
-
-.menu-btn-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.menu-btn-chevron {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  transition: transform 0.15s ease;
-}
-
-.menu-btn--dropdown[aria-expanded="true"] {
-  border-color: var(--twitch-purple);
-}
-
-.menu-btn--dropdown[aria-expanded="true"] .menu-btn-chevron {
-  transform: rotate(180deg);
-}
-
-/* Le libellé "Modèles de disposition" est long : sous 1200 px, seuls l'icône
-   et le chevron restent (aria-label et title gardent le nom complet). */
-@media (max-width: 1200px) {
-  .menu-btn-wide-label {
-    display: none;
-  }
-}
-
-/* Le panneau s'ancre à l'en-tête (position: relative, voir .app-header).
-   `left` est calculé par positionTemplatePanel() (app.js) pour aligner son bord
-   gauche sur celui du bouton, sans sortir de la fenêtre ; 16 px n'est que la
-   valeur de départ. */
-.template-panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 16px;
-  z-index: 60; /* au-dessus des tuiles et de leurs poignées, sous la modale (100) */
-  width: 440px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 80px);
-  max-height: calc(100dvh - 80px);
-  overflow-y: auto;
-  padding: 14px 16px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  box-shadow: var(--shadow-modal);
-}
-
-.template-panel[hidden] {
-  display: none;
-}
-
-.template-panel-title {
-  margin: 0 0 4px;
-  font-size: 15px;
-}
-
-.template-panel-help {
-  margin: 0 0 10px;
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-.template-panel-label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-/* « Modification de « … » » : le modèle que l'enregistrement mettra à jour. */
-.template-panel-editing {
-  display: block;
-  margin-top: 10px;
+/* « Réorganiser le mur » : un lien discret, en haut à droite de la section. */
+.layouts-link-btn {
+  background: none;
+  border: none;
+  padding: 2px 0;
   color: var(--twitch-purple-light);
+  font: inherit;
   font-size: 12px;
   font-weight: 600;
+  cursor: pointer;
 }
 
-.template-panel-editing[hidden] {
+.layouts-link-btn:hover {
+  text-decoration: underline;
+}
+
+.layouts-link-btn:focus-visible {
+  outline: 2px solid var(--twitch-purple-light);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.layouts-link-btn[hidden] {
   display: none;
 }
 
-html[data-theme="light"] .template-panel-editing {
+html[data-theme="light"] .layouts-link-btn {
   color: var(--twitch-purple);
 }
 
-.template-panel-save-row {
+/* Disposition affichée : un bandeau discret, violet quand elle a été modifiée
+   (avec « Mettre à jour » et « Rétablir »). */
+.layouts-status {
   display: flex;
-  gap: 8px;
-  margin-top: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--bg-panel-alt);
+  font-size: 12px;
 }
 
-/* La ligne du message est toujours réservée (masquée par `visibility`, pas
-   retirée) : le panneau ne change pas de hauteur à chaque message. */
-.template-panel-feedback {
-  margin: 8px 0 0;
-  min-height: 1.3em;
+.layouts-status[hidden] {
+  display: none;
 }
 
-.template-panel-feedback[hidden] {
-  display: block;
-  visibility: hidden;
+.layouts-status.is-modified {
+  border-color: var(--twitch-purple);
 }
 
-/* Galerie des dispositions conseillées : une grille de vignettes (4 par
-   rangée dans la largeur du panneau), chacune avec son libellé. */
-.template-gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+.layouts-status-text {
+  flex: 1;
+  min-width: 160px;
+}
+
+.layouts-status-actions {
+  display: flex;
   gap: 6px;
 }
 
-.template-gallery-item {
+.layouts-small-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.layouts-small-btn[hidden] {
+  display: none;
+}
+
+.layouts-save-row {
+  display: flex;
+  gap: 8px;
+}
+
+.layouts-keep-streams {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.layouts-keep-streams input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--twitch-purple);
+}
+
+.layouts-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 14px 0 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.layouts-count {
+  font-weight: 400;
+}
+
+/* Liste des dispositions enregistrées. */
+.layouts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+
+.layouts-empty {
+  padding: 14px 10px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Une disposition : vignette, nom et streams (un clic l'applique), boutons. */
+.layout-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.layout-item:last-child {
+  border-bottom: none;
+}
+
+.layout-item:hover {
+  background: var(--bg-hover);
+}
+
+.layout-item-thumb {
+  width: 48px;
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+.layout-item-apply {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.layout-item-apply:focus-visible {
+  outline: 2px solid var(--twitch-purple-light);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.layout-item-name,
+.layout-item-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout-item-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.layout-item-meta {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+/* Forme seule : en italique, pour la distinguer d'une liste de streams. */
+.layout-item-meta.is-shape {
+  font-style: italic;
+}
+
+/* La disposition affichée : son nom en violet (violet plein en thème clair, où
+   le violet pâle manque de contraste sur fond blanc). */
+.layout-item.is-active .layout-item-name {
+  color: var(--twitch-purple-light);
+}
+
+html[data-theme="light"] .layout-item.is-active .layout-item-name {
+  color: var(--twitch-purple);
+}
+
+/* Le champ du nom, pendant un renommage. */
+.layout-item-rename-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+}
+
+/* Boutons d'une ligne (appliquer la forme, renommer, partager) : actions
+   neutres, pas destructives, donc pas de rouge au survol contrairement au
+   bouton « × » juste après. */
+.layout-item-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.layout-item-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.layout-item-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-panel-alt);
+}
+
+.layout-item-btn:focus-visible,
+.layout-item-delete:focus-visible {
+  outline: 2px solid var(--twitch-purple-light);
+  outline-offset: 0;
+}
+
+/* Galerie des dispositions conseillées : une grille de vignettes (5 par
+   rangée dans la largeur de la fenêtre), chacune avec son libellé. */
+.layouts-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 6px;
+}
+
+.layouts-gallery-item {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1696,35 +1740,50 @@ html[data-theme="light"] .template-panel-editing {
   cursor: pointer;
 }
 
-.template-gallery-item:hover {
+.layouts-gallery-item:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
-/* La disposition conseillée appliquée au mur : contour violet. */
-.template-gallery-item[aria-pressed="true"] {
+/* La disposition conseillée affichée : contour violet. */
+.layouts-gallery-item[aria-pressed="true"] {
   border-color: var(--twitch-purple);
   box-shadow: 0 0 0 1px var(--twitch-purple);
   color: var(--text-primary);
 }
 
-.template-gallery-item:focus-visible {
+.layouts-gallery-item:focus-visible {
   outline: 2px solid var(--twitch-purple-light);
   outline-offset: 1px;
 }
 
 /* Libellé sur deux lignes au plus ("Principal + 3 à droite"). */
-.template-gallery-label {
+.layouts-gallery-label {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
+/* Message des dispositions, à gauche de « Valider » dans le pied de la
+   fenêtre. Sa place est toujours réservée (masqué par `visibility`, pas
+   retiré) : le pied ne change pas de hauteur à chaque message. */
+.layouts-feedback {
+  flex: 1;
+  align-self: center;
+  margin: 0;
+  min-height: 1.3em;
+}
+
+.layouts-feedback[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
 /* Bouton « × » pour oublier une chaîne / supprimer une disposition :
    même style (rouge Twitch au survol pour une action destructive). */
 .modal-channel-forget,
-.modal-preset-delete {
+.layout-item-delete {
   background: transparent;
   border: none;
   color: var(--text-secondary);
@@ -1737,7 +1796,7 @@ html[data-theme="light"] .template-panel-editing {
 }
 
 .modal-channel-forget:hover,
-.modal-preset-delete:hover {
+.layout-item-delete:hover {
   color: #fff;
   background: #e91916;
 }
@@ -2258,9 +2317,8 @@ html[data-theme="light"] .help-link {
 
   /*
    * En-tête sur petit écran : le menu (jusqu'à 8 éléments en mode
-   * Réorganiser : Réinitialiser la vue, Modèles de disposition, +,
-   * Réorganiser, chat, masquage de la barre, aide et lien
-   * GitHub) plus le logo ne tiennent pas toujours sur une ligne. Plutôt
+   * Réorganiser : Réinitialiser la vue, Dispositions, +, Réorganiser, chat,
+   * masquage de la barre, aide et lien GitHub) plus le logo ne tiennent pas toujours sur une ligne. Plutôt
    * que de faire déborder la page, le logo garde sa taille (`flex-shrink:
    * 0`) et c'est le MENU qui rétrécit et défile horizontalement au doigt
    * (`min-width: 0` l'autorise à devenir plus étroit que son contenu ;

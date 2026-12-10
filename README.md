@@ -41,12 +41,12 @@ une soirée entre amis ou plusieurs points de vue d'un même événement.
   défilement, quel que soit leur nombre — même avec un seul stream.
 - **Vous gardez la main** : glissez les tuiles pour les changer de place, mettez-en deux en avant, agrandissez
   n'importe laquelle par un coin — les autres se réorganisent autour d'elle pour continuer à tout remplir.
-- **Vos réglages vous suivent** : enregistrez une *disposition favorite* (streams, ordre, favoris et taille des
-  tuiles) et retrouvez-la en un clic, ou partagez-la par un lien.
-- **Des modèles de disposition** : arrangez votre mur (ou partez d'une disposition conseillée comme « Principal + 5 ») et
-  enregistrez sa forme ; vos streams s'y répartissent ensuite.
+- **Des dispositions en un clic** : enregistrez votre mur — la taille des tuiles, les favoris et, si vous voulez, les
+  streams — et retrouvez-le en un clic, appliquez sa forme à d'autres streams, ou partagez-le par un lien.
+- **Vos réglages vous suivent** : un lien ou un fichier emporte vos chaînes, dispositions et réglages dans un autre
+  navigateur.
 - **Des boutons dans le coin de chaque tuile** : ⟳ recharge ce seul stream s'il est figé, et un clic sur la couronne bascule
-  son stream en principal, qui prend le son, sans rien déranger — avec ou sans modèle.
+  son stream en principal, qui prend le son, sans rien déranger.
 - **Rien à installer, rien à créer** : c'est un simple site statique. Aucun compte, aucun serveur — vos réglages
   restent dans votre navigateur.
 
@@ -89,12 +89,12 @@ Python.
   </tr>
   <tr>
     <td align="center">
-      <img src="assets/help/help-templates-wall.png" alt="Six streams disposés selon le modèle Principal + 5, chaque tuile montrant ses boutons Recharger et couronne">
+      <img src="assets/help/help-templates-wall.png" alt="Six streams disposés selon la disposition Principal + 5, chaque tuile montrant ses boutons Recharger et couronne">
       <br><sub><b>Boutons des tuiles</b> (souris dans leur coin) : ⟳ recharge, la couronne bascule un stream en principal</sub>
     </td>
     <td align="center">
-      <img src="assets/help/help-templates-panel.png" alt="Le panneau des modèles ouvert en mode Réorganiser : dispositions conseillées et enregistrement">
-      <br><sub><b>Panneau des modèles</b> : dispositions conseillées, enregistrement</sub>
+      <img src="assets/help/help-add-streams.png" alt="La fenêtre Changer les streams : saisie d'une chaîne, liste des chaînes avec leur badge LIVE ou HORS LIGNE">
+      <br><sub><b>Fenêtre ＋</b> : ajouter des streams, voir qui est en direct, gérer vos dispositions</sub>
     </td>
   </tr>
 </table>
@@ -111,7 +111,7 @@ Python.
 - Un seul stream démarre avec le son (le premier stream mis en avant, sinon le premier affiché) : pas de cacophonie.
   Si on retire le stream qui a le son, le principal le prend.
 - Lecteurs officiels Twitch : pause, volume, qualité et plein écran comme d'habitude.
-- **Dans le coin en haut à droite de chaque tuile**, deux boutons, sans rien à activer (modèle de disposition ou non) :
+- **Dans le coin en haut à droite de chaque tuile**, deux boutons, sans rien à activer :
   - **⟳ Recharger** relance le lecteur de ce seul stream (figé, en retard sur le direct…) ; les autres continuent, et il
     garde son son ;
   - **la couronne** : pleine sur le stream principal ; sur les autres tuiles, **« Mettre en principal »** échange ce
@@ -131,32 +131,30 @@ Python.
   les chaînes que vous n'affichez pas. La liste est triée : les chaînes en direct d'abord, puis par ordre alphabétique.
 
 **Mode Réorganiser** (bouton aux quatre flèches)
-- Ses deux boutons, « Réinitialiser la vue » et « Modèles de disposition », apparaissent à gauche du menu : les autres
-  ne bougent pas.
+- Son bouton « Réinitialiser la vue » apparaît à gauche du menu : les autres ne bougent pas.
 - **Glisser-déposer** de n'importe quel point d'une tuile, ou **flèches du clavier**.
 - **Mise en avant** (★) de deux streams au maximum, qui occupent chacun un quart de l'écran, en haut.
 - **Redimensionnement par les quatre coins** de chaque tuile, avec aimantation aux bords et bouton
   « Réinitialiser la vue ». Les tailles sont mémorisées.
 - **⟳ Recharger** et la **couronne « Mettre en principal »** sont dans la barre de chaque tuile.
 
-**Dispositions favorites**
-- Enregistrez la combinaison de streams affichée **avec son ordre, ses favoris et la taille de chaque tuile**.
-- Un clic la rétablit ; un bouton copie un lien de partage vers ses streams, **avec ses favoris et la taille de ses
-  tuiles**.
+**Dispositions** (dans la fenêtre du bouton **＋**, sous la liste des chaînes)
+- Enregistrez le mur affiché sous un nom : **la taille de chaque tuile, les streams mis en avant** et, case cochée,
+  **les streams eux-mêmes** à leur place. Décochée, seule la **forme** est retenue.
+- Un clic la rétablit : avec ses streams, ou en **répartissant vos streams affichés** sur ses tuiles (le stream
+  principal dans la tuile principale, ceux en trop décochés sans être oubliés). **« Appliquer à mes streams »**
+  n'applique que la forme d'une disposition avec streams.
+- Le panneau signale la disposition **affichée**, ou **modifiée** depuis (une tuile agrandie, un stream déplacé…),
+  avec **« Mettre à jour »** et **« Rétablir »**.
+- **Dispositions conseillées** (« Principal + 5 », « 2 × 2 »…) à appliquer en un clic, puis à ajuster.
+- Renommer, supprimer, et **partager** chaque disposition par un lien : ses streams avec leurs favoris et tailles, ou
+  sa forme seule, que le destinataire retrouve dans ses dispositions.
+- Les dispositions favorites et modèles de disposition des versions précédentes y sont repris automatiquement.
 
-**Modèles de disposition** (un onglet à côté des dispositions favorites)
-- Une **forme de tuiles sans streams**, créée sur le mur lui-même, en mode Réorganiser : le bouton **« Modèles de
-  disposition »** du menu ouvre un panneau déroulant avec les **dispositions conseillées** (« Principal + 5 », « 2 × 2 »…,
-  un clic en applique une) et **« Enregistrer le modèle »**, qui fait de la disposition affichée un modèle.
-- Sa **vignette principale** est la tuile du **stream principal** (le premier mis en avant ★, sinon le premier stream),
-  signalé par une **couronne** à côté de son étoile.
-- On peut aussi partir d'une disposition favorite déjà enregistrée, et un modèle enregistré se **modifie** de la même
-  façon.
-- Appliqué, le modèle **répartit vos streams** sur ses vignettes — le principal dans la ★ — et **désactive ceux en
-  trop** (sans les oublier).
-- Un modèle n'est qu'une **organisation enregistrée** : une fois appliqué, le mur s'utilise exactement comme d'habitude
-  (la couronne « Mettre en principal » et ⟳ Recharger marchent avec ou sans modèle).
-- Chaque modèle se **partage** par un lien : le destinataire le retrouve dans ses modèles, appliqué à ses streams.
+**Changer de navigateur**
+- En bas de la fenêtre ＋, **« Transférer ma configuration »** : un **lien** (la configuration est dans la partie après
+  `#`, jamais envoyée à un serveur) ou un **fichier** emporte vos chaînes, dispositions et réglages ailleurs.
+- À l'import, choisissez de **remplacer** votre configuration ou d'y **ajouter** ce qui manque.
 
 **Confort**
 - Panneau de **chat Twitch** (masqué par défaut ; bouton bulle du menu, barrée quand il est affiché) avec choix de la
@@ -173,7 +171,7 @@ Python.
 - Lien vers le **code source** (logo GitHub, tout à droite du menu).
 - **Sur téléphone**, des boutons faciles à toucher.
 - **Fenêtre d'aide intégrée** (bouton ⓘ) avec captures d'écran : toutes les options du site y sont expliquées, ainsi
-  que l'historique des versions (version actuelle : **v1.3.3a**).
+  que l'historique des versions (version actuelle : **v1.4**).
 - Utilisable **au clavier**, avec gestion du focus dans les fenêtres.
 
 ## 🚀 Installation rapide
@@ -206,13 +204,14 @@ Ouvrez ensuite **http://localhost:8080**.
 | **Mettre un stream en avant** | Mode **Réorganiser**, puis l'étoile **☆** de la tuile (deux au maximum) |
 | **Agrandir une tuile** | Mode **Réorganiser**, puis tirer un de ses **quatre coins** |
 | **Revenir aux tailles par défaut** | Mode **Réorganiser**, puis **Réinitialiser la vue** |
-| **Retrouver une composition** | Enregistrez une *disposition favorite* dans la fenêtre ＋, puis cliquez sur son nom |
-| **Réutiliser une forme de mur** | Mode **Réorganiser** → **Modèles de disposition** : une disposition conseillée ou vos réglages, un nom, **Enregistrer le modèle** |
-| **Passer un stream en principal** | Souris dans le coin en haut à droite de sa tuile, puis la **couronne** (avec ou sans modèle) |
+| **Retrouver une composition** | Bouton **＋**, rubrique **Dispositions** : un nom, **Enregistrer**, puis un clic sur son nom pour la retrouver |
+| **Réutiliser une forme de mur** | Bouton **＋**, rubrique **Dispositions** : décochez « Retenir les streams » avant d'enregistrer, ou choisissez une disposition conseillée |
+| **Passer un stream en principal** | Souris dans le coin en haut à droite de sa tuile, puis la **couronne** |
 | **Relancer un stream figé** | Souris dans le coin en haut à droite de sa tuile, puis **⟳** : seul ce lecteur est rechargé |
 | **Voir le chat du stream principal** | Ouvrez le chat (**bulle** du menu) : la synchronisation des chats est active par défaut |
-| **Partager mes streams** | Copiez l'adresse de la page (`…#chaine1/chaine2`) ou le lien d'une disposition favorite (tailles et favoris compris) |
-| **Partager une forme de mur** | Le bouton de partage d'un *modèle de disposition* |
+| **Partager mes streams** | Copiez l'adresse de la page (`…#chaine1/chaine2`) ou le lien d'une disposition (tailles et favoris compris) |
+| **Partager une forme de mur** | Le bouton de partage d'une disposition enregistrée en forme seule |
+| **Retrouver ma configuration ailleurs** | Fenêtre **＋** → **Transférer ma configuration** : **Copier le lien** ou **Télécharger**, puis ouvrez le lien ou **Importer…** dans l'autre navigateur |
 | **Profiter du plein écran (F11)** | Le bouton **flèche vers le haut** du menu masque la barre ; survolez le haut de l'écran pour la retrouver |
 | **Tout comprendre** | Bouton **ⓘ** du menu : l'aide intégrée |
 
@@ -251,8 +250,9 @@ modifier. Autres hébergeurs (Netlify, Vercel, Nginx, Docker…) :
 ## 🔒 Vie privée
 
 StreamWall ne possède ni serveur ni base de données : **aucune donnée n'est envoyée à StreamWall**. Vos chaînes, vos
-favoris, vos tailles de tuiles, vos dispositions favorites et vos modèles de disposition sont enregistrés dans le
-`localStorage` de *votre* navigateur. Seuls les lecteurs et le chat, fournis par Twitch, communiquent avec Twitch et suivent ses propres
+favoris, vos tailles de tuiles et vos dispositions sont enregistrés dans le
+`localStorage` de *votre* navigateur. Le lien de transfert porte votre configuration dans la partie de l'adresse
+après `#`, que le navigateur n'envoie à aucun serveur. Seuls les lecteurs et le chat, fournis par Twitch, communiquent avec Twitch et suivent ses propres
 règles — ainsi que le badge LIVE de la liste des chaînes, qui demande au serveur d'images de Twitch si chaque chaîne
 est en direct (rien n'est envoyé ailleurs).
 
@@ -271,14 +271,15 @@ est en direct (rien n'est envoyé ailleurs).
 
 ## 📖 Documentation
 
-La **[documentation technique](documentation.md)** détaille le fonctionnement interne (21 sections : affichage des
-streams, modèle de données, disposition dynamique, mise en avant, redimensionnement manuel, dispositions favorites,
-fenêtre d'aide, modèles de disposition, boutons des tuiles…), ainsi que :
+La **[documentation technique](documentation.md)** détaille le fonctionnement interne (22 sections : affichage des
+streams, modèle de données, disposition dynamique, mise en avant, redimensionnement manuel, dispositions,
+fenêtre d'aide, transfert de la configuration, boutons des tuiles…), ainsi que :
 
 - [Lancer le projet en local](documentation.md#lancer-le-projet-en-local)
 - [Déploiement](documentation.md#déploiement)
 - [Langues (français / anglais)](documentation.md#17-langues-français--anglais)
-- [Modèles de disposition](documentation.md#18-modèles-de-disposition-vignette-principale-application-partage)
+- [Dispositions](documentation.md#13-dispositions--un-seul-système-forme-streams-partage)
+- [Transférer la configuration vers un autre navigateur](documentation.md#18-transférer-la-configuration-vers-un-autre-navigateur)
 - [Boutons des tuiles (Recharger, Mettre en principal)](documentation.md#19-boutons-des-tuiles-recharger-mettre-en-principal)
 - [Référencement (SEO)](documentation.md#référencement-seo)
 - [Personnalisation](documentation.md#personnalisation) (couleurs, logo, réglages de la disposition, fenêtre d'aide, traductions)

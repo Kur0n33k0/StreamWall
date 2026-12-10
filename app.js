@@ -57,14 +57,17 @@
  *      OAuth applicatif ou un bouton dédié dans StreamWall.
  *   9. Le menu est affiché en haut à droite de la page (cf. index.html +
  *      style.css).
- *  10. Dispositions favorites ("presets") : la combinaison de streams
- *      actuellement affichée — avec son ordre, les streams mis en avant et la
- *      taille ajustée à la main de chaque tuile — peut être enregistrée sous
- *      un nom, pour être rappelée en un clic plus tard (sauvegardé en
- *      localStorage). Chaque preset a son propre bouton de partage (copie un
- *      lien pointant vers SES chaînes, avec ses favoris et ses tailles,
- *      indépendamment de ce qui est affiché à l'instant t), et un bouton
- *      "Créer un modèle" qui en tire un modèle de disposition (point 14).
+ *  10. Dispositions (section 11) : le mur affiché peut être enregistré sous
+ *      un nom — toujours la FORME de ses tuiles (leur nombre, les streams mis
+ *      en avant, la taille ajustée à la main de chacune) et, si on le
+ *      souhaite, SES STREAMS. Un clic la rétablit : avec ses streams, ce sont
+ *      eux qui s'affichent ; en forme seule, les streams affichés sont répartis
+ *      sur ses tuiles (le principal dans la principale). Tout se passe dans la
+ *      fenêtre du bouton "+", sous la liste des chaînes, avec des dispositions
+ *      conseillées, la disposition affichée ("modifiée" → "Mettre à jour"), et
+ *      un lien de partage pour chacune.
+ *      Remplace les anciennes "dispositions favorites" et "modèles de
+ *      disposition", convertis au chargement.
  *  11. Redimensionnement manuel (mode "Réorganiser" uniquement) : chaque tuile
  *      a une poignée dans CHACUN de ses quatre angles ; tirer l'une d'elles
  *      (souris, doigt, ou flèches du clavier) agrandit ou réduit la tuile en
@@ -82,20 +85,12 @@
  *      passent par i18n.js (dictionnaires + moteur, chargé avant ce fichier) ;
  *      le bouton "EN / FR" de l'aide change la langue, qui est mémorisée et
  *      peut aussi venir de l'adresse (`?lang=en`). Voir la section 15.
- *  14. Modèles de disposition (fin de la section 11, onglet à côté des
- *      dispositions favorites) : une FORME de tuiles sans chaînes, dont une
- *      vignette est la PRINCIPALE. Pas d'écran à part pour la créer : en
- *      mode Réorganiser, une barre au-dessus du mur propose des dispositions
- *      conseillées (un clic en applique une) et "Enregistrer le modèle", qui
- *      fait de la disposition affichée un modèle — sa vignette principale est
- *      la tuile du stream principal — le premier mis en avant (étoile),
- *      sinon le premier stream —, signalée par une couronne.
- *      Appliqué, un modèle répartit les streams affichés sur ses vignettes (le
- *      principal dans la principale) et désactive ceux en trop. Un modèle
- *      n'est qu'une organisation enregistrée : il n'ouvre aucun "mode" à
- *      part, le mur s'utilise ensuite exactement comme d'habitude (point 15).
- *      Chaque modèle se partage par un lien qui porte sa forme.
- *  15. Boutons de chaque tuile (section 6), modèle appliqué ou non : au
+ *  14. Transfert de la configuration (section 12) : en bas de la fenêtre
+ *      "Changer les streams", toute la configuration (chaînes, dispositions,
+ *      tailles, réglages, thème, langue) s'exporte en lien ou en fichier, et
+ *      s'importe dans un autre navigateur — en remplaçant la sienne ou en y
+ *      ajoutant ce qui manque.
+ *  15. Boutons de chaque tuile (section 6), disposition appliquée ou non : au
  *      survol de son coin (hors mode Réorganiser), "Recharger" relance son
  *      seul lecteur (`reloadPlayer()`) et la couronne "Mettre en principal"
  *      échange ce stream avec le principal, sans changer la disposition
@@ -137,14 +132,19 @@
   const STORAGE_KEY_CHAT_SYNC = "streamwall:chatFollowsMain";
   const STORAGE_KEY_REORDER_MODE = "streamwall:reorderMode";
   const STORAGE_KEY_THEME = "streamwall:theme";
-  const STORAGE_KEY_PRESETS = "streamwall:presets";
   const STORAGE_KEY_FEATURED = "streamwall:featuredChannel";
   /** Dispositions ajustées à la main (épingles par emplacement) — voir section 5. */
   const STORAGE_KEY_LAYOUTS = "streamwall:layouts";
-  /** Modèles de disposition (formes de tuiles avec une vignette principale) et
-   *  modèle actuellement appliqué — voir la fin de la section 11. */
-  const STORAGE_KEY_TEMPLATES = "streamwall:templates";
-  const STORAGE_KEY_ACTIVE_TEMPLATE = "streamwall:activeTemplate";
+  /** Dispositions enregistrées et disposition appliquée en dernier — voir la
+   *  section 11. */
+  const STORAGE_KEY_SAVED_LAYOUTS = "streamwall:savedLayouts";
+  const STORAGE_KEY_ACTIVE_LAYOUT = "streamwall:activeLayout";
+  /** Clés des versions précédentes (dispositions favorites, modèles de
+   *  disposition et modèle appliqué) : relues une seule fois pour être
+   *  converties en dispositions, puis effacées (voir `migrateLegacyLayouts()`). */
+  const LEGACY_STORAGE_KEY_PRESETS = "streamwall:presets";
+  const LEGACY_STORAGE_KEY_TEMPLATES = "streamwall:templates";
+  const LEGACY_STORAGE_KEY_ACTIVE_TEMPLATE = "streamwall:activeTemplate";
 
   /** Écart (en pixels) entre les tuiles. Uniquement utilisé par le calcul de
    *  disposition en JavaScript (section 5) : la zone vidéo n'est plus une
@@ -211,12 +211,10 @@
    *  plus anciennes sont évincées au-delà. */
   const MAX_STORED_LAYOUTS = 20;
 
-  /** Nombre d'emplacements (de tuiles) d'un modèle de disposition : au moins
-   *  deux — un modèle sert à échanger les streams avec la vignette principale,
-   *  ce qui n'a pas de sens avec une seule tuile —, et au plus 25, borne de
-   *  sécurité pour un stockage modifié à la main (voir `sanitizeTemplates()`). */
-  const MIN_TEMPLATE_SLOTS = 2;
-  const MAX_TEMPLATE_SLOTS = 25;
+  /** Nombre maximal de tuiles d'une disposition enregistrée : une borne de
+   *  sécurité pour un stockage modifié à la main ou une configuration importée
+   *  (voir `sanitizeLayout()`, section 11). */
+  const MAX_LAYOUT_SLOTS = 50;
 
   /**
    * État de l'application, gardé en mémoire dans ce module.
@@ -242,13 +240,6 @@
    *                 mémorisé : à chaque chargement, l'en-tête est affiché.
    * - dragSourceChannel : mémorise la carte en cours de déplacement pendant
    *                       un drag and drop.
-   * - presets     : dispositions favorites, sous la forme
-   *                 `{ id: string, name: string, channels: string[],
-   *                 layout?: { featured: string[], pins: Record<number, Pin> } }[]`
-   *                 (voir section 11). `layout`, les streams mis en avant et
-   *                 les tailles ajustées à la main au moment de
-   *                 l'enregistrement, est absent des dispositions créées
-   *                 avant qu'elles ne retiennent les tailles.
    * - featuredChannels : tableau ORDONNÉ des chaînes actuellement mises en
    *                 avant, DEUX au maximum (voir `MAX_FEATURED_CHANNELS`
    *                 et `isFeatureSplitActive()`, section 3). L'ordre
@@ -256,18 +247,15 @@
    *                 gauche (et démarre avec le son, voir
    *                 `mountPlayer()`), la seconde (s'il y en a une)
    *                 le quart supérieur droit, juste à côté.
-   * - templates   : modèles de disposition, sous la forme
-   *                 `{ id: string, name: string, cells: Pin[], main: number }[]`
-   *                 (voir la fin de la section 11) : une FORME de tuiles, sans
-   *                 chaînes, dont une vignette (`cells[main]`) est la
-   *                 principale.
-   * - activeTemplateId : identifiant du modèle appliqué en dernier, ou `null`.
-   *                 Il ne s'applique que tant que l'écran a sa forme (même
-   *                 nombre de streams, aucune mise en avant : voir
-   *                 `getActiveTemplate()`) ; il ne sert qu'à signaler ce
-   *                 modèle dans la liste et la galerie des modèles (le bouton
-   *                 "Mettre en principal" des tuiles, lui, ne dépend pas d'un
-   *                 modèle : voir `promoteToMain()`).
+   * - layouts     : dispositions enregistrées, sous la forme
+   *                 `{ id, name, slots, featured, pins, channels }[]` (voir
+   *                 l'en-tête de la section 11) : la FORME des tuiles
+   *                 (nombre, streams mis en avant, tailles ajustées) et, ou
+   *                 non (`channels: null`), les streams.
+   * - activeLayout : la disposition appliquée en dernier, `{ id, shapeOnly }`
+   *                 (`shapeOnly` : appliquée en forme seule), ou `null`. Elle
+   *                 n'est signalée comme "affichée" que tant que l'écran a sa
+   *                 forme (voir `getActiveLayout()`).
    */
   const state = {
     entries: [],
@@ -280,10 +268,9 @@
     theme: "dark",
     headerAutoHide: false,
     dragSourceChannel: null,
-    presets: [],
     featuredChannels: [],
-    templates: [],
-    activeTemplateId: null,
+    layouts: [],
+    activeLayout: null,
   };
 
   /* ==========================================================================
@@ -303,8 +290,8 @@
     // ouvre la fenêtre "Changer les streams" (voir openModal()). L'autre
     // point d'entrée est le bouton de l'état vide (btnEmptyAdd, plus bas),
     // quand aucun stream n'est affiché. Pas de bouton "Copier le lien" dans
-    // le menu : le partage se fait par preset (voir modalPresetsList,
-    // section 11).
+    // le menu : on partage une disposition (bouton de sa ligne, section 11)
+    // ou toute la configuration (bas de la fenêtre, section 12).
     btnAdd: document.getElementById("btn-add"),
     btnToggleReorder: document.getElementById("btn-toggle-reorder"),
     // "Réinitialiser la vue" : visible uniquement en mode Réorganiser, actif
@@ -324,33 +311,35 @@
     // <datalist> d'auto-complétion du champ d'ajout, voir
     // renderKnownChannelsDatalist() (section 11 de documentation.md).
     modalKnownChannels: document.getElementById("modal-known-channels"),
-    modalPresetNameInput: document.getElementById("modal-preset-name-input"),
-    modalPresetSaveBtn: document.getElementById("modal-preset-save-btn"),
-    modalPresetFeedback: document.getElementById("modal-preset-feedback"),
-    modalPresetsList: document.getElementById("modal-presets-list"),
-    // Les deux onglets du bas de la fenêtre ("Dispositions favorites" et
-    // "Modèles de disposition") et leurs panneaux, voir selectModalTab().
-    modalTabPresets: document.getElementById("modal-tab-presets"),
-    modalTabTemplates: document.getElementById("modal-tab-templates"),
-    modalPanelPresets: document.getElementById("modal-panel-presets"),
-    modalPanelTemplates: document.getElementById("modal-panel-templates"),
-    // Modèles de disposition (fin de la section 11) : la liste des modèles
-    // enregistrés, son message et le bouton "Créer un modèle" (onglet de la
-    // fenêtre), puis le bouton "Modèles de disposition" du menu (mode
-    // Réorganiser) et son PANNEAU DÉROULANT (galerie des dispositions
-    // conseillées, nom, "Enregistrer le modèle", modèle en cours de
-    // modification, message), voir openTemplatePanel().
-    modalTemplatesList: document.getElementById("modal-templates-list"),
-    modalTemplateFeedback: document.getElementById("modal-template-feedback"),
-    templateCreateBtn: document.getElementById("template-create-btn"),
-    btnTemplates: document.getElementById("btn-templates"),
-    templatePanel: document.getElementById("template-panel"),
-    templateNameInput: document.getElementById("template-name-input"),
-    templateSaveBtn: document.getElementById("template-save-btn"),
-    templatePanelEditing: document.getElementById("template-panel-editing"),
-    templatePanelFeedback: document.getElementById("template-panel-feedback"),
-    templateGallery: document.getElementById("template-gallery"),
     modalConfirm: document.getElementById("modal-confirm"),
+    // Transfert de la configuration (bas de la fenêtre "Changer les
+    // streams") et sa fenêtre de confirmation d'import, voir la section 12.
+    configCopyLinkBtn: document.getElementById("config-copy-link-btn"),
+    configDownloadBtn: document.getElementById("config-download-btn"),
+    configImportBtn: document.getElementById("config-import-btn"),
+    configImportInput: document.getElementById("config-import-input"),
+    configFeedback: document.getElementById("config-feedback"),
+    importOverlay: document.getElementById("import-overlay"),
+    importSummary: document.getElementById("import-summary"),
+    importReplaceBtn: document.getElementById("import-replace-btn"),
+    importMergeBtn: document.getElementById("import-merge-btn"),
+    importCancelBtn: document.getElementById("import-cancel-btn"),
+    // Dispositions (section 11), dans la fenêtre "Changer les streams" :
+    // disposition affichée ("Mettre à jour", "Rétablir"), enregistrement (nom,
+    // "Retenir les streams"), liste, dispositions conseillées, et leur message
+    // dans le pied de la fenêtre.
+    layoutsReorderBtn: document.getElementById("layouts-reorder-btn"),
+    layoutsStatus: document.getElementById("layouts-status"),
+    layoutsStatusText: document.getElementById("layouts-status-text"),
+    layoutsUpdateBtn: document.getElementById("layouts-update-btn"),
+    layoutsRestoreBtn: document.getElementById("layouts-restore-btn"),
+    layoutNameInput: document.getElementById("layout-name-input"),
+    layoutKeepStreams: document.getElementById("layout-keep-streams"),
+    layoutSaveBtn: document.getElementById("layout-save-btn"),
+    layoutsCount: document.getElementById("layouts-count"),
+    layoutsList: document.getElementById("layouts-list"),
+    layoutsGallery: document.getElementById("layouts-gallery"),
+    layoutsFeedback: document.getElementById("layouts-feedback"),
     // Fenêtre d'aide (bouton « i » de l'en-tête), voir la section 14.
     btnHelp: document.getElementById("btn-help"),
     helpOverlay: document.getElementById("help-overlay"),
@@ -446,8 +435,8 @@
    * Échappe les caractères HTML spéciaux d'une chaîne, pour pouvoir
    * l'insérer sans risque dans un gabarit `innerHTML`. Contrairement aux
    * noms de chaînes Twitch (restreints à [a-z0-9_] par construction), les
-   * noms de dispositions favorites (presets) sont du texte libre saisi par
-   * l'utilisateur : ils DOIVENT être échappés avant insertion.
+   * noms de dispositions sont du texte libre saisi par l'utilisateur : ils
+   * DOIVENT être échappés avant insertion (ou posés par `textContent`).
    * @param {string} value
    * @returns {string}
    */
@@ -595,7 +584,8 @@
 
   function readChannelsFromHash() {
     const hash = window.location.hash.replace(/^#/, "");
-    if (!hash) return [];
+    // Un lien de configuration (`#config=…`, section 12) ne porte aucune chaîne.
+    if (!hash || hash.startsWith(CONFIG_HASH_PREFIX)) return [];
     return hash
       .split("/")
       .map(sanitizeChannelName)
@@ -610,8 +600,8 @@
   /**
    * Sauvegarde l'état courant en localStorage (liste complète des chaînes
    * connues, visibilité du chat, chaîne de chat, mode Réorganiser, thème,
-   * dispositions favorites, chaîne mise en avant, modèles de disposition et
-   * modèle appliqué). L'en-tête masqué ne l'est pas : il vaut pour la visite
+   * chaînes mises en avant, dispositions enregistrées et disposition
+   * appliquée). L'en-tête masqué ne l'est pas : il vaut pour la visite
    * en cours seulement (voir `applyHeaderAutoHide()`).
    */
   function persistState() {
@@ -623,10 +613,13 @@
       localStorage.setItem(STORAGE_KEY_CHAT_SYNC, JSON.stringify(state.chatSync));
       localStorage.setItem(STORAGE_KEY_REORDER_MODE, JSON.stringify(state.reorderMode));
       localStorage.setItem(STORAGE_KEY_THEME, state.theme);
-      localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(state.presets));
       localStorage.setItem(STORAGE_KEY_FEATURED, JSON.stringify(state.featuredChannels));
-      localStorage.setItem(STORAGE_KEY_TEMPLATES, JSON.stringify(state.templates));
-      localStorage.setItem(STORAGE_KEY_ACTIVE_TEMPLATE, state.activeTemplateId || "");
+      localStorage.setItem(STORAGE_KEY_SAVED_LAYOUTS, JSON.stringify(state.layouts));
+      if (state.activeLayout) {
+        localStorage.setItem(STORAGE_KEY_ACTIVE_LAYOUT, JSON.stringify(state.activeLayout));
+      } else {
+        localStorage.removeItem(STORAGE_KEY_ACTIVE_LAYOUT);
+      }
     } catch (err) {
       // localStorage peut être indisponible (navigation privée stricte, etc.)
       console.warn("StreamWall: impossible d'écrire dans localStorage.", err);
@@ -647,6 +640,15 @@
       savedEntries = [];
     }
     if (!Array.isArray(savedEntries)) savedEntries = [];
+    // Défense si le localStorage a été modifié à la main : des noms de chaînes
+    // valides (ils sont insérés dans des gabarits HTML), sans doublon.
+    const seenNames = new Set();
+    savedEntries = savedEntries.flatMap((entry) => {
+      const name = entry && typeof entry.name === "string" ? sanitizeChannelName(entry.name) : "";
+      if (!name || seenNames.has(name)) return [];
+      seenNames.add(name);
+      return [{ name, visible: entry.visible === true }];
+    });
 
     if (hashChannels.length > 0) {
       const savedByName = new Map(savedEntries.map((e) => [e.name, e]));
@@ -718,17 +720,6 @@
     }
 
     try {
-      const savedPresets = localStorage.getItem(STORAGE_KEY_PRESETS);
-      state.presets = savedPresets ? JSON.parse(savedPresets) : [];
-    } catch (err) {
-      state.presets = [];
-    }
-    if (!Array.isArray(state.presets)) state.presets = [];
-    // Écarte les dispositions illisibles, et la partie "tailles" de celles
-    // dont elle est corrompue (voir sanitizePresets(), section 11).
-    state.presets = sanitizePresets(state.presets);
-
-    try {
       // Une version antérieure de StreamWall stockait ici une simple
       // chaîne de caractères (un seul stream pouvait être mis en avant),
       // pas un JSON valide : `JSON.parse()` échoue alors proprement sur
@@ -749,26 +740,27 @@
       .filter((channel) => typeof channel === "string")
       .slice(0, MAX_FEATURED_CHANNELS);
 
+    // Dispositions enregistrées (section 11) : les illisibles sont écartées
+    // (voir sanitizeLayouts()).
     try {
-      const savedTemplates = localStorage.getItem(STORAGE_KEY_TEMPLATES);
-      state.templates = savedTemplates ? JSON.parse(savedTemplates) : [];
+      const savedLayouts = localStorage.getItem(STORAGE_KEY_SAVED_LAYOUTS);
+      state.layouts = sanitizeLayouts(savedLayouts ? JSON.parse(savedLayouts) : []);
     } catch (err) {
-      state.templates = [];
+      state.layouts = [];
     }
-    if (!Array.isArray(state.templates)) state.templates = [];
-    // Écarte les modèles illisibles ou dont les tuiles ne pavent pas la zone
-    // (voir sanitizeTemplates(), section 11).
-    state.templates = sanitizeTemplates(state.templates);
-
     try {
-      state.activeTemplateId = localStorage.getItem(STORAGE_KEY_ACTIVE_TEMPLATE) || null;
+      const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE_LAYOUT);
+      state.activeLayout = sanitizeActiveLayout(savedActive ? JSON.parse(savedActive) : null);
     } catch (err) {
-      state.activeTemplateId = null;
+      state.activeLayout = null;
     }
-    // Un modèle supprimé entre-temps (ou écarté ci-dessus) ne peut plus être
-    // "appliqué" ; une disposition conseillée (`builtin:…`), si.
-    if (!getTemplateById(state.activeTemplateId)) {
-      state.activeTemplateId = null;
+    // Dispositions favorites et modèles de disposition d'une version
+    // précédente : convertis en dispositions, une fois pour toutes.
+    if (migrateLegacyLayouts()) persistState();
+    // Une disposition supprimée entre-temps (ou écartée ci-dessus) ne peut
+    // plus être "appliquée" ; une disposition conseillée (`builtin:…`), si.
+    if (state.activeLayout && !getLayoutById(state.activeLayout.id)) {
+      state.activeLayout = null;
     }
 
     const visible = getVisibleChannels();
@@ -1873,9 +1865,7 @@
    * visibles avec leurs favoris actifs : celle sous laquelle `manualLayouts`
    * mémorise leurs tailles ajustées à la main. Même règle que
    * `applyGridLayout()` : une mise en avant sans autre stream à côté d'elle
-   * n'est pas active (voir `isFeatureSplitActive()`). Utilisée par les
-   * dispositions favorites, qui enregistrent puis restaurent ces tailles
-   * (section 11).
+   * n'est pas active (voir `isFeatureSplitActive()`).
    * @returns {string|null} `null` s'il n'y a aucun stream visible
    */
   function getCurrentLayoutSignature() {
@@ -1888,9 +1878,10 @@
   /**
    * Copie profonde d'un ensemble d'épingles (numéro d'emplacement ->
    * rectangle en fractions). Indispensable quand on le passe d'un endroit à
-   * un autre (disposition favorite <-> `manualLayouts`) : un redimensionnement
-   * modifie les épingles EN PLACE, et partager le même objet ferait changer
-   * la disposition favorite en douce, sans qu'on l'ait enregistrée.
+   * un autre (disposition enregistrée <-> `manualLayouts`) : un
+   * redimensionnement modifie les épingles EN PLACE, et partager le même objet
+   * ferait changer la disposition enregistrée en douce, sans qu'on l'ait
+   * mise à jour.
    * @param {Record<number, Pin>} pins
    * @returns {Record<number, Pin>}
    */
@@ -2033,8 +2024,9 @@
    *  3. la poignée de chaque tuile atteignable au clavier, et l'état du
    *     bouton "Réinitialiser la vue" ;
    *  4. la tuile du stream principal (`is-main`), s'il y a plusieurs streams
-   *     (`has-several`, qui fait apparaître les couronnes des tuiles), et le
-   *     modèle de disposition qui s'applique (voir `getActiveTemplate()`).
+   *     (`has-several`, qui fait apparaître les couronnes des tuiles), et la
+   *     section des dispositions (disposition affichée ou modifiée, voir
+   *     `updateLayoutsState()`).
    *
    * Le mode Réorganiser ne change RIEN à ce calcul : la zone ne contient que
    * les tuiles des streams (le bouton "+" qui ajoute un stream est dans le
@@ -2070,6 +2062,7 @@
         el.btnResetLayout.hidden = !state.reorderMode;
         el.btnResetLayout.disabled = true;
       }
+      updateLayoutsState(visible);
       return;
     }
 
@@ -2112,18 +2105,12 @@
     // 4. Le stream PRINCIPAL (celui qui a le son : le premier mis en avant,
     // sinon le premier affiché) occupe toujours l'emplacement 0 : sa tuile
     // porte `is-main` (couronne pleine), les autres un bouton "Mettre en
-    // principal" (voir createPlayerCard()) — c'est aussi la vignette
-    // principale d'un modèle enregistré depuis le mur. La classe
-    // `has-several` de la zone fait apparaître ces couronnes dès qu'il y a
-    // au moins deux streams, modèle de disposition appliqué ou non : avec un
-    // seul stream, il n'y a rien à échanger.
+    // principal" (voir createPlayerCard()) — c'est aussi la tuile principale
+    // d'une disposition enregistrée depuis le mur. La classe `has-several` de
+    // la zone fait apparaître ces couronnes dès qu'il y a au moins deux
+    // streams, disposition appliquée ou non : avec un seul stream, il n'y a
+    // rien à échanger.
     el.playersGrid.classList.toggle("has-several", slotCount > 1);
-    // Le modèle de disposition qui s'applique (fin de la section 11) n'est
-    // plus que signalé dans la galerie du panneau des modèles. Recalculé à
-    // chaque fois : ajouter un stream ou en mettre un en avant change la
-    // forme de l'écran, et le modèle cesse alors de s'appliquer
-    // (getActiveTemplate()).
-    updateTemplateGallerySelection(getActiveTemplate(visible));
 
     const slotByChannel = new Map();
     const cardsByChannel = new Map(
@@ -2154,6 +2141,10 @@
       });
     });
     currentLayout = { signature, pins, isManual, cells, keptSlots, width, height, offsetX, offsetY, slotByChannel };
+    // Dispositions (section 11) : la disposition affichée l'est-elle encore,
+    // a-t-elle été modifiée ? Recalculé à chaque fois : cocher un stream,
+    // redimensionner une tuile ou changer les étoiles change la réponse.
+    updateLayoutsState(visible);
     // Le stream principal a pu changer (couronne, étoile, ordre, ajout…).
     syncChatToMain(channelsBySlot[0]);
 
@@ -2656,19 +2647,13 @@
    * manuelle de la configuration affichée (nombre de streams et de
    * favoris) et revient à la disposition par défaut. Les dispositions
    * mémorisées pour d'AUTRES configurations ne sont pas touchées.
-   * Si un modèle de disposition était appliqué à l'écran, sa forme vient
-   * d'être oubliée avec ces tailles : il cesse donc de s'appliquer (il n'est
-   * plus signalé comme appliqué dans la liste des modèles) — le modèle
-   * lui-même reste enregistré, prêt à être réappliqué.
+   * Si une disposition aux tailles ajustées était affichée, la fenêtre « + »
+   * la signale alors comme modifiée : « Rétablir » la ramène.
    */
   function resetManualLayout() {
     if (!currentLayout) return;
     manualLayouts.delete(currentLayout.signature);
     saveManualLayouts();
-    if (getActiveTemplate()) {
-      state.activeTemplateId = null;
-      persistState();
-    }
     applyGridLayout();
   }
 
@@ -2800,8 +2785,8 @@
                PRINCIPAL — celui qui a le son et occupe l'emplacement 0 : le
                premier mis en avant, sinon le premier stream. Affichée sur sa
                seule tuile (classe is-main posée par applyGridLayout()), en
-               mode Réorganiser ; c'est la vignette principale d'un modèle
-               enregistré depuis le mur. Sur les AUTRES tuiles, à la même
+               mode Réorganiser ; c'est la tuile principale d'une
+               disposition enregistrée depuis le mur. Sur les AUTRES tuiles, à la même
                place, le bouton "Mettre en principal" (promoteToMain()). -->
           <span class="player-card-main-icon" role="img">${CROWN_ICON_SVG}</span>
           <button class="player-card-header-btn player-card-header-promote" type="button" data-action="promote">${CROWN_ICON_SVG}</button>
@@ -2812,7 +2797,7 @@
       </div>
       <!--
         Boutons du coin supérieur droit de la tuile, HORS mode Réorganiser
-        (voir style.css), qu'un modèle de disposition soit appliqué ou non :
+        (voir style.css), qu'une disposition soit appliquée ou non :
          - "Recharger", sur toutes les tuiles : relance le lecteur de ce seul
            stream (reloadPlayer()) ;
          - sur la tuile principale, une couronne pleine qui la signale (simple
@@ -3261,8 +3246,8 @@
 
   /**
    * "Mettre en principal" (couronne d'une tuile : dans son coin au survol, ou
-   * dans sa barre en mode Réorganiser), qu'un modèle de disposition soit
-   * appliqué ou non : ÉCHANGE ce stream avec le stream PRINCIPAL, celui de
+   * dans sa barre en mode Réorganiser), qu'une disposition soit appliquée ou
+   * non : ÉCHANGE ce stream avec le stream PRINCIPAL, celui de
    * l'emplacement 0 (le premier mis en avant, sinon le premier affiché : voir
    * `applyGridLayout()`). Chacun prend la tuile de l'autre, la disposition ne
    * bouge pas (les tailles appartiennent aux emplacements, voir
@@ -3342,7 +3327,7 @@
     // Le stream retiré avait le son : le principal le prend, sauf si un autre
     // stream affiché l'a déjà. Si tout était coupé, tout le reste.
     if (isSoundRemoved && visible.every(isPlayerMuted)) setPlayerMuted(main, false);
-    // Un nouveau principal (disposition favorite) démarre avec le son : on coupe
+    // Un nouveau principal (disposition appliquée) démarre avec le son : on coupe
     // les streams déjà affichés, pour ne pas en entendre deux à la fois.
     if (!state.players.has(main)) visible.forEach((channel) => setPlayerMuted(channel, true));
 
@@ -3366,10 +3351,6 @@
     // On ne s'appuie pas sur l'attribut `hidden` seul pour la zone, car
     // elle a un `display` explicite dans le CSS, ce qui prime sur `hidden`.
     el.playersGrid.style.display = hasChannels ? "block" : "none";
-    // Bouton "Modèles de disposition" du menu : en mode Réorganiser, dès qu'un
-    // stream est affiché (fin de la section 11).
-    updateTemplateButton(visible);
-
     // Appelée même sans stream : applyGridLayout() remet alors à zéro l'état
     // du bouton "Réinitialiser la vue" (sinon il resterait actif pour une
     // disposition qui n'existe plus). `visible` est réutilisé tel quel :
@@ -3384,7 +3365,7 @@
    * Applique la classe CSS qui active/désactive le mode "Réorganiser" et
    * met à jour l'état `aria-pressed` du bouton correspondant. Redessine
    * ensuite la zone : les en-têtes, les poignées de redimensionnement et le
-   * bouton "Modèles de disposition" du menu apparaissent ou disparaissent,
+   * bouton "Réinitialiser la vue" du menu apparaissent ou disparaissent,
    * sans changer la place ni la taille d'aucune tuile.
    *
    * Les boutons propres à ce mode sont à GAUCHE du menu, aligné à droite : les
@@ -3799,9 +3780,9 @@
     // ouverture de la modale plutôt qu'immédiatement.
     renderKnownChannelsDatalist();
     // Fenêtre "Changer les streams" ouverte (case cochée/décochée, chaîne
-    // ajoutée…) : le modèle qui s'applique à l'écran peut avoir changé (liste
-    // des modèles).
-    if (!el.modalOverlay.hidden) renderTemplatesList();
+    // ajoutée…) : le lien de configuration est recalculé, prêt pour le clic
+    // sur « Copier le lien » (section 12).
+    if (!el.modalOverlay.hidden) prepareConfigLink().catch(() => {});
   }
 
   function addChannelEntry(rawName) {
@@ -4123,437 +4104,226 @@
   }
 
   /* ==========================================================================
-   * 11. DISPOSITIONS FAVORITES (PRESETS) ET MODÈLES DE DISPOSITION
+   * 11. DISPOSITIONS : UN SEUL SYSTÈME (FORME DES TUILES, AVEC OU SANS STREAMS)
    * ========================================================================== */
 
+  /*
+   * Une DISPOSITION est une organisation du mur enregistrée sous un nom. Elle
+   * retient toujours sa FORME :
+   *  - `slots`    : le nombre de tuiles ;
+   *  - `featured` : le nombre de streams mis en avant (★, de 0 à 2), qui
+   *                 occupent les premiers emplacements ;
+   *  - `pins`     : la taille des tuiles ajustée à la main, par emplacement,
+   *                 sous la même forme que `manualLayouts` (section 5) ; `{}`
+   *                 veut dire « disposition automatique », celle par défaut, qui
+   *                 s'adapte à la forme de l'écran ;
+   * et, si on le souhaite (case « Retenir les streams » à l'enregistrement),
+   * SES STREAMS :
+   *  - `channels` : les chaînes, dans l'ordre des emplacements (la première est
+   *                 le stream principal), ou `null` pour une forme seule.
+   *
+   * APPLIQUER une disposition :
+   *  - AVEC ses streams : ce sont eux qui s'affichent, dans leur ordre, avec
+   *    leurs étoiles et la taille de leurs tuiles ; les autres chaînes sont
+   *    décochées, pas oubliées (`placeLayoutStreams()`) ;
+   *  - en FORME SEULE (disposition sans streams, disposition conseillée, ou
+   *    bouton « Appliquer à mes streams » d'une disposition avec streams) : les
+   *    streams affichés sont répartis sur ses tuiles — le stream principal dans
+   *    la principale —, ceux en trop sont décochés, et s'il en manque, des
+   *    chaînes connues mais masquées sont réaffichées (`dispatchStreamsOnLayout()`).
+   * Dans les deux cas, la forme est écrite comme une disposition ajustée à la
+   * main (`manualLayouts`) sous sa signature (`<étoiles>:<tuiles>`, voir
+   * `getLayoutSignature()`), et tout le reste — calcul, redimensionnement,
+   * réorganisation — est la mécanique habituelle. Rien n'est verrouillé : les
+   * étoiles font partie de la forme au lieu de la « suspendre », et le mur
+   * s'utilise ensuite exactement comme d'habitude.
+   *
+   * La disposition appliquée en dernier est retenue (`state.activeLayout`) :
+   * tant que l'écran a sa forme (même nombre de tuiles et d'étoiles), le
+   * panneau la signale comme AFFICHÉE, ou MODIFIÉE si une tuile a été
+   * redimensionnée ou un stream changé de place depuis — avec « Mettre à jour »,
+   * qui l'enregistre telle qu'elle est maintenant, et « Rétablir ».
+   *
+   * Tout se passe dans la fenêtre du bouton « + » (« Changer les streams »),
+   * sous la liste des chaînes (#modal-layouts) : enregistrer le mur, la liste
+   * des dispositions et les dispositions conseillées. Chaque disposition se
+   * partage par un lien.
+   *
+   * Ce système remplace les anciennes « dispositions favorites » (des streams
+   * avec leurs tailles) et les anciens « modèles de disposition » (une forme
+   * seule), qui se recoupaient et se bloquaient l'un l'autre. Les deux sont
+   * convertis au chargement (`migrateLegacyLayouts()`), et leurs liens de
+   * partage s'ouvrent toujours.
+   *
+   * @typedef {{id: string, name: string, slots: number, featured: number,
+   *            pins: Record<number, Pin>, channels: string[]|null,
+   *            builtin?: boolean}} Layout
+   */
+
+  /** Longueur maximale du nom d'une disposition. */
+  const LAYOUT_NAME_MAX_LENGTH = 40;
+
   /**
-   * Génère un identifiant unique pour une disposition favorite. Pas besoin
-   * de garanties cryptographiques, juste assez d'entropie pour éviter les
-   * collisions entre deux enregistrements successifs dans ce navigateur.
+   * Génère un identifiant unique pour une disposition. Pas besoin de garanties
+   * cryptographiques, juste assez d'entropie pour éviter les collisions entre
+   * deux enregistrements successifs dans ce navigateur.
    * @returns {string}
    */
-  function generatePresetId() {
-    return `preset-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function showPresetFeedback(message, isError) {
-    el.modalPresetFeedback.textContent = message;
-    el.modalPresetFeedback.hidden = false;
-    el.modalPresetFeedback.classList.toggle("modal-message--error", isError);
-    el.modalPresetFeedback.classList.toggle("modal-message--success", !isError);
-  }
-
-  function hidePresetFeedback() {
-    el.modalPresetFeedback.hidden = true;
-    el.modalPresetFeedback.classList.remove("modal-message--error", "modal-message--success");
+  function generateLayoutId() {
+    return `layout-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   }
 
   /**
-   * Une disposition favorite retient, en plus de ses chaînes (`channels`, dans
-   * leur ordre d'affichage), la DISPOSITION des tuiles au moment de
-   * l'enregistrement (`layout`) :
-   *  - `featured` : les streams mis en avant (étoiles) parmi ses chaînes, dans
-   *    l'ordre de `state.featuredChannels` — c'est cet ordre qui donne le
-   *    numéro d'emplacement de chaque favori (voir `applyGridLayout()`) ;
-   *  - `pins` : les tailles ajustées à la main, sous la même forme que dans
-   *    `manualLayouts` (numéro d'emplacement -> rectangle en fractions de la
-   *    zone, voir la section 5). `{}` = la disposition par défaut, sans rien
-   *    redimensionné.
-   * Les tailles appartiennent aux EMPLACEMENTS et non aux chaînes (section 5) ;
-   * comme la disposition retient aussi l'ordre des chaînes et leurs favoris,
-   * chaque tuile retrouve exactement la même place et la même taille quand on
-   * l'applique. Les dispositions enregistrées avant cette fonctionnalité n'ont
-   * pas de `layout` : elles ne rétablissent que leurs chaînes, comme avant.
-   * @typedef {{featured: string[], pins: Record<number, Pin>}} PresetLayout
+   * Nombre d'étoiles qui comptent vraiment pour la forme : une mise en avant
+   * sans autre stream à côté n'en est pas une (même règle que
+   * `isFeatureSplitActive()`).
+   * @param {{slots: number, featured: number}} layout
+   * @returns {number}
    */
+  function getEffectiveFeatured(layout) {
+    return layout.featured > 0 && layout.slots > layout.featured ? layout.featured : 0;
+  }
 
   /**
-   * Vérifie la partie `layout` d'une disposition favorite relue depuis
-   * localStorage : des favoris qui sont bien parmi ses chaînes (au plus
-   * `MAX_FEATURED_CHANNELS`, sans doublon), et des épingles valides
-   * (`isValidPin()`) dont le numéro d'emplacement existe. Même exigence que
-   * `loadManualLayouts()` pour les dispositions ajustées à la main.
-   * @param {{channels: string[], layout: unknown}} preset
+   * Signature (`manualLayouts`) sous laquelle s'écrit la forme d'une disposition.
+   * @param {{slots: number, featured: number}} layout
+   * @returns {string}
+   */
+  function getSignatureOfLayout(layout) {
+    return getLayoutSignature(getEffectiveFeatured(layout), layout.slots);
+  }
+
+  /**
+   * La disposition retient-elle des tailles AJUSTÉES À LA MAIN (au moins une
+   * épingle) ? Sinon, c'est la disposition automatique.
+   * @param {{pins: Record<number, Pin>}} layout
    * @returns {boolean}
    */
-  function isValidPresetLayout(preset) {
-    const layout = preset.layout;
-    if (layout === null || typeof layout !== "object") return false;
+  function hasCustomSizes(layout) {
+    return Object.keys(layout.pins).length > 0;
+  }
 
-    const { featured, pins } = layout;
-    const featuredOk =
-      Array.isArray(featured) &&
-      featured.length <= MAX_FEATURED_CHANNELS &&
-      featured.every((channel, index) => preset.channels.includes(channel) && featured.indexOf(channel) === index);
-    if (!featuredOk) return false;
-
-    if (pins === null || typeof pins !== "object" || Array.isArray(pins)) return false;
-    return Object.entries(pins).every(
-      ([slot, pin]) => /^\d+$/.test(slot) && Number(slot) < preset.channels.length && isValidPin(pin)
+  /**
+   * Deux ensembles d'épingles sont-ils les mêmes (mêmes emplacements, mêmes
+   * rectangles à `tolerance` près) ?
+   * @param {Record<number, Pin>} a
+   * @param {Record<number, Pin>} b
+   * @param {number} [tolerance]
+   * @returns {boolean}
+   */
+  function samePins(a, b, tolerance = 1e-4) {
+    const slotsA = Object.keys(a);
+    if (slotsA.length !== Object.keys(b).length) return false;
+    return slotsA.every(
+      (slot) => b[slot] && ["x0", "y0", "x1", "y1"].every((key) => Math.abs(a[slot][key] - b[slot][key]) <= tolerance)
     );
   }
 
   /**
-   * Nettoie la liste des dispositions favorites relue depuis localStorage,
-   * sans jamais planter : écarte les entrées inexploitables (ni nom ni liste
-   * de chaînes), et, pour les autres, retire `layout` s'il est corrompu — la
-   * disposition ne rétablira alors que ses chaînes, comme une ancienne.
-   * @param {unknown[]} presets
-   * @returns {Array<{id: string, name: string, channels: string[], layout?: PresetLayout}>}
+   * Nom de disposition nettoyé (espaces autour retirés, longueur bornée).
+   * @param {unknown} raw
+   * @returns {string} chaîne vide si inexploitable
    */
-  function sanitizePresets(presets) {
-    return presets.filter((preset) => {
-      if (preset === null || typeof preset !== "object") return false;
-      if (typeof preset.name !== "string" || !Array.isArray(preset.channels)) return false;
-      if (!preset.channels.every((channel) => typeof channel === "string")) return false;
-      if (preset.layout !== undefined && !isValidPresetLayout(preset)) delete preset.layout;
-      return true;
-    });
+  function cleanLayoutName(raw) {
+    return typeof raw === "string" ? raw.trim().slice(0, LAYOUT_NAME_MAX_LENGTH) : "";
   }
 
   /**
-   * Indique si une disposition favorite retient des tailles AJUSTÉES À LA MAIN
-   * (au moins une épingle). Une disposition enregistrée avec la disposition
-   * par défaut a bien un `layout`, mais sans épingle : rien de particulier
-   * à signaler dans la liste.
-   * @param {{layout?: PresetLayout}} preset
-   * @returns {boolean}
-   */
-  function hasCustomSizes(preset) {
-    return Boolean(preset.layout) && Object.keys(preset.layout.pins).length > 0;
-  }
-
-  /**
-   * Relève la disposition des tuiles affichées en ce moment : les favoris
-   * actifs (streams visibles mis en avant, dans l'ordre des emplacements) et
-   * les tailles ajustées à la main mémorisées pour cette combinaison
-   * (`manualLayouts`, voir `getCurrentLayoutSignature()`). Sans redimensionnement
-   * manuel, `pins` est vide : la disposition par défaut.
-   * @returns {PresetLayout}
-   */
-  function captureCurrentLayout() {
-    const signature = getCurrentLayoutSignature();
-    const manual = signature === null ? undefined : manualLayouts.get(signature);
-    return {
-      featured: getActiveFeaturedChannels(getVisibleChannels()),
-      pins: manual ? copyPins(manual) : {},
-    };
-  }
-
-  /**
-   * Rétablit la disposition des tuiles d'une disposition favorite. À appeler
-   * APRÈS avoir mis à jour `state.entries` (les chaînes visibles et leur
-   * ordre) : la signature de la combinaison en dépend.
-   *  - les favoris (étoiles) deviennent exactement ceux enregistrés : c'est
-   *    ce qui ramène chaque favori à son emplacement ;
-   *  - les tailles de la combinaison remplacent celles qui y étaient
-   *    mémorisées (`manualLayouts`), ou, si la disposition avait été
-   *    enregistrée sans redimensionnement, les effacent : on retrouve la
-   *    disposition par défaut. Comme toute disposition ajustée, elles sont
-   *    ensuite écrites en localStorage (`saveManualLayouts()`).
-   * Les épingles sont COPIÉES (voir `copyPins()`), pour qu'un
-   * redimensionnement ultérieur ne modifie pas la disposition favorite.
-   * @param {{channels: string[], layout: PresetLayout}} preset
-   */
-  function applyPresetLayout(preset) {
-    const { featured, pins } = preset.layout;
-    state.featuredChannels = featured
-      .filter((channel) => preset.channels.includes(channel))
-      .slice(0, MAX_FEATURED_CHANNELS);
-
-    const signature = getCurrentLayoutSignature();
-    if (signature === null) return;
-    // `delete` puis `set` : la combinaison repasse en fin de liste, donc
-    // "récente" pour l'éviction (voir saveManualLayouts()).
-    manualLayouts.delete(signature);
-    if (Object.keys(pins).length > 0) manualLayouts.set(signature, copyPins(pins));
-    saveManualLayouts();
-  }
-
-  /**
-   * Construit une adresse de partage : celle du site (`location.origin` +
-   * `location.pathname`, SANS le hash ni les paramètres courants), suivie des
-   * paramètres demandés et, s'il y a des chaînes, d'un hash
-   * `#chaine1/chaine2/...` (même format que `writeChannelsToHash()`). Quand le
-   * site est dans une langue autre que le français, le lien porte en tête
-   * `?lang=xx` : il s'ouvre dans la langue de celui qui le partage (le
-   * destinataire peut ensuite la changer avec le bouton de langue).
-   * `URLSearchParams` se charge d'encoder les valeurs (le nom d'un modèle est
-   * du texte libre).
-   * @param {Record<string, string>} params paramètres à ajouter
-   * @param {string[]|null} channels chaînes du hash, ou `null` pour aucun hash
+   * Un nom libre parmi `layouts` (sans tenir compte de la casse) : `name`
+   * lui-même s'il est libre, sinon `name (2)`, `name (3)`… — pour ne jamais
+   * écraser en douce une disposition (import, migration).
+   * @param {string} name
+   * @param {Layout[]} [layouts]
    * @returns {string}
    */
-  function buildShareUrl(params, channels) {
-    const query = new URLSearchParams();
-    const language = i18n.getLanguage();
-    if (language !== i18n.DEFAULT_LANGUAGE) query.set("lang", language);
-    Object.entries(params).forEach(([key, value]) => query.set(key, value));
-    const search = query.toString();
-    const hash = channels ? `#${channels.join("/")}` : "";
-    return `${window.location.origin}${window.location.pathname}${search ? `?${search}` : ""}${hash}`;
+  function getFreeLayoutName(name, layouts = state.layouts) {
+    const isTaken = (candidate) => layouts.some((layout) => layout.name.toLowerCase() === candidate.toLowerCase());
+    if (!isTaken(name)) return name;
+    const base = name.slice(0, LAYOUT_NAME_MAX_LENGTH - 5);
+    let suffix = 2;
+    while (isTaken(`${base} (${suffix})`)) suffix++;
+    return `${base} (${suffix})`;
   }
 
   /**
-   * Construit l'URL de partage d'une disposition favorite : SES chaînes
-   * (`preset.channels`, dans leur ordre), pas forcément celles affichées
-   * à l'instant t — voir `buildShareUrl()`, qui part de `location.origin` +
-   * `location.pathname` plutôt que de `location.href`, précisément pour NE PAS
-   * reprendre le hash courant.
-   *
-   * Le lien porte aussi LA DISPOSITION DES TUILES quand la disposition favorite
-   * la retient (`layout`), dans deux paramètres que
-   * `importSharedLayoutFromUrl()` relit à l'ouverture :
-   *  - `stars` : les streams mis en avant, par leur RANG dans la liste des
-   *    chaînes du hash (`0.2` = la 1re et la 3e) ;
-   *  - `sizes` : les tailles ajustées à la main, `emplacement-x0.y0.x1.y1`
-   *    en millièmes de la zone, séparées par `_` (voir `encodePin()`).
-   * Les deux sont présents, éventuellement vides, dès que la disposition a un
-   * `layout` : un `sizes` vide veut dire "taille par défaut", ce qui compte
-   * aussi (le destinataire ne doit pas garder ses propres tailles). Une
-   * disposition ancienne, sans `layout`, ne partage que ses chaînes, comme
-   * avant.
-   * @param {{channels: string[], layout?: PresetLayout}} preset
-   * @returns {string}
+   * Relit une disposition venue de localStorage, d'un fichier ou d'un lien,
+   * sans jamais planter : renvoie une copie propre, ou `null` si elle est
+   * inexploitable. Exige un nom, de 1 à `MAX_LAYOUT_SLOTS` tuiles, un nombre
+   * d'étoiles possible, des épingles valides (`isValidPin()`) dont l'emplacement
+   * existe, et, pour une disposition avec streams, autant de noms de chaînes
+   * valides et distincts que de tuiles. Les noms de chaînes sont repassés par
+   * `sanitizeChannelName()` : ils sont ensuite insérés dans des gabarits HTML
+   * (section 6), une donnée importée ne doit donc rien pouvoir y glisser.
+   * @param {unknown} raw
+   * @returns {Layout|null}
    */
-  function buildPresetShareUrl(preset) {
-    const params = {};
-    if (preset.layout) {
-      params.stars = preset.layout.featured.map((channel) => preset.channels.indexOf(channel)).join(".");
-      params.sizes = Object.entries(preset.layout.pins)
-        .map(([slot, pin]) => `${slot}-${encodePin(pin)}`)
-        .join("_");
-    }
-    return buildShareUrl(params, preset.channels);
-  }
+  function sanitizeLayout(raw) {
+    if (raw === null || typeof raw !== "object") return null;
+    const name = cleanLayoutName(raw.name);
+    const { slots } = raw;
+    if (!name || !Number.isInteger(slots) || slots < 1 || slots > MAX_LAYOUT_SLOTS) return null;
 
-  function renderPresetsList() {
-    el.modalPresetsList.innerHTML = "";
+    const featured = raw.featured === undefined ? 0 : raw.featured;
+    if (!Number.isInteger(featured) || featured < 0 || featured > Math.min(MAX_FEATURED_CHANNELS, slots)) return null;
 
-    if (state.presets.length === 0) {
-      const empty = document.createElement("li");
-      empty.className = "modal-channels-empty";
-      empty.textContent = t("preset.empty");
-      el.modalPresetsList.appendChild(empty);
-      return;
-    }
+    const pins = raw.pins === undefined ? {} : raw.pins;
+    if (pins === null || typeof pins !== "object" || Array.isArray(pins)) return null;
+    const pinsOk = Object.entries(pins).every(
+      ([slot, pin]) => /^\d+$/.test(slot) && Number(slot) < slots && isValidPin(pin)
+    );
+    if (!pinsOk) return null;
 
-    state.presets.forEach((preset) => {
-      const row = document.createElement("li");
-      row.className = "modal-preset-item";
-      // Pastille discrète quand la disposition retient des tailles ajustées à
-      // la main (icône : une grande tuile et deux petites).
-      const sizesBadge = hasCustomSizes(preset)
-        ? `<span class="modal-preset-layout" role="img">
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"
-              stroke-linejoin="round">
-              <rect x="3.5" y="4.5" width="10" height="15" rx="1.5" />
-              <rect x="16" y="4.5" width="4.5" height="6.5" rx="1.2" />
-              <rect x="16" y="13" width="4.5" height="6.5" rx="1.2" />
-            </svg>
-          </span>`
-        : "";
-      // Le gabarit ne contient QUE de la structure fixe : le nom de la
-      // disposition (texte libre saisi par l'utilisateur, contrairement aux
-      // noms de chaînes restreints à [a-z0-9_]) et tous les libellés sont posés
-      // ensuite par `textContent` / `setAttribute`, qui n'interprètent jamais
-      // de HTML — aucune injection possible, même avec des guillemets dans le
-      // nom, et les textes suivent la langue courante.
-      row.innerHTML = `
-        <button type="button" class="modal-preset-apply"></button>
-        ${sizesBadge}
-        <span class="modal-preset-count"></span>
-        <button type="button" class="modal-preset-template">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"
-            stroke-linejoin="round">
-            <rect x="3.5" y="4.5" width="17" height="15" rx="1.5" />
-            <path d="M12 4.5v15M12 12h8.5" />
-            <path d="M7.75 9.4l.8 1.6 1.75.25-1.27 1.23.3 1.75-1.58-.83-1.57.83.3-1.75L5.2 11.25l1.75-.25z"
-              fill="currentColor" stroke="none" />
-          </svg>
-        </button>
-        <button type="button" class="modal-preset-share">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M9 15l6-6M10.5 7.5l1-1a3.5 3.5 0 015 5l-1 1M13.5 16.5l-1 1a3.5 3.5 0 01-5-5l1-1"
-              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-            />
-          </svg>
-        </button>
-        <button type="button" class="modal-preset-delete">×</button>
-      `;
-
-      const applyButton = row.querySelector(".modal-preset-apply");
-      applyButton.textContent = preset.name;
-      // Infobulle du nom : ce que rétablit un clic. Les dispositions
-      // enregistrées avant que les tailles ne soient retenues (sans `layout`)
-      // ne rétablissent que leurs chaînes.
-      applyButton.title = t(preset.layout ? "preset.apply.full" : "preset.apply.legacy");
-      row.querySelector(".modal-preset-count").textContent = t("preset.count", { count: preset.channels.length });
-      const sizesIcon = row.querySelector(".modal-preset-layout");
-      if (sizesIcon) {
-        sizesIcon.setAttribute("aria-label", t("preset.sizes"));
-        sizesIcon.title = t("preset.sizes");
+    let channels = null;
+    if (Array.isArray(raw.channels)) {
+      channels = raw.channels.map((channel) => (typeof channel === "string" ? sanitizeChannelName(channel) : ""));
+      if (channels.length !== slots || channels.some((channel) => !channel) || new Set(channels).size !== slots) {
+        return null;
       }
-      const templateButton = row.querySelector(".modal-preset-template");
-      templateButton.setAttribute("aria-label", t("preset.makeTemplate", { name: preset.name }));
-      templateButton.title = t("preset.makeTemplate.title");
-      row.querySelector(".modal-preset-share").setAttribute("aria-label", t("preset.share", { name: preset.name }));
-      row.querySelector(".modal-preset-delete").setAttribute("aria-label", t("preset.delete", { name: preset.name }));
+    } else if (raw.channels !== null && raw.channels !== undefined) {
+      return null;
+    }
 
-      applyButton.addEventListener("click", () => {
-        applyPreset(preset);
-      });
-      // "Créer un modèle" : applique CETTE disposition et passe en mode
-      // Réorganiser pour l'enregistrer comme modèle (voir startTemplateFromPreset()).
-      templateButton.addEventListener("click", () => {
-        startTemplateFromPreset(preset);
-      });
-      row.querySelector(".modal-preset-share").addEventListener("click", () => {
-        copyShareLink(buildPresetShareUrl(preset));
-      });
-      row.querySelector(".modal-preset-delete").addEventListener("click", () => {
-        deletePreset(preset.id);
-      });
-
-      el.modalPresetsList.appendChild(row);
-    });
+    const id = typeof raw.id === "string" && raw.id && !raw.id.startsWith("builtin:") ? raw.id : generateLayoutId();
+    return { id, name, slots, featured, pins: copyPins(pins), channels };
   }
 
   /**
-   * Enregistre (ou met à jour si le nom existe déjà, insensible à la
-   * casse) une disposition favorite à partir des chaînes actuellement
-   * VISIBLES, dans leur ordre d'affichage actuel, avec la disposition de leurs
-   * tuiles : les streams mis en avant et les tailles ajustées à la main
-   * (voir `captureCurrentLayout()`). Mettre à jour une disposition ancienne
-   * (sans `layout`) lui fait retenir les tailles à son tour.
-   * @param {string} rawName
-   * @returns {{ok: true, message: string} | {ok: false, message: string}}
+   * Nettoie une liste de dispositions (voir `sanitizeLayout()`) : écarte les
+   * inexploitables, et rend identifiants et noms uniques.
+   * @param {unknown} list
+   * @returns {Layout[]}
    */
-  function savePresetFromCurrentState(rawName) {
-    const name = (rawName || "").trim().slice(0, 40);
-    if (!name) {
-      return { ok: false, message: t("preset.error.name") };
-    }
-
-    const channels = getVisibleChannels();
-    if (channels.length === 0) {
-      return { ok: false, message: t("preset.error.noStream") };
-    }
-
-    const layout = captureCurrentLayout();
-    const existing = state.presets.find((p) => p.name.toLowerCase() === name.toLowerCase());
-    if (existing) {
-      existing.channels = channels;
-      existing.layout = layout;
-    } else {
-      state.presets.push({ id: generatePresetId(), name, channels, layout });
-    }
-
-    persistState();
-    renderPresetsList();
-
-    // Le message dit ce qui a été retenu en plus des chaînes (rien à en dire
-    // pour une disposition par défaut sans favori).
-    const extras = [];
-    if (layout.featured.length > 0) extras.push(t("preset.extra.featured"));
-    if (Object.keys(layout.pins).length > 0) extras.push(t("preset.extra.sizes"));
-    const message =
-      extras.length > 0
-        ? t("preset.saved.with", { name, extras: extras.join(t("preset.extra.and")) })
-        : t("preset.saved", { name });
-    return { ok: true, message };
+  function sanitizeLayouts(list) {
+    if (!Array.isArray(list)) return [];
+    const result = [];
+    list.forEach((raw) => {
+      const layout = sanitizeLayout(raw);
+      if (!layout) return;
+      if (result.some((other) => other.id === layout.id)) layout.id = generateLayoutId();
+      layout.name = getFreeLayoutName(layout.name, result);
+      result.push(layout);
+    });
+    return result;
   }
 
   /**
-   * Applique une disposition favorite : les chaînes qu'elle contient
-   * deviennent visibles (dans son ordre), les autres chaînes actuellement
-   * connues repassent invisibles SANS être oubliées (même sémantique que
-   * décocher une case dans la liste). Une chaîne du preset qui n'a jamais
-   * été ajoutée est créée à la volée. Si la disposition retient la disposition
-   * des tuiles (`layout`), ses streams mis en avant et ses tailles sont
-   * rétablis aussi (voir `applyPresetLayout()`) ; sinon, favoris et tailles
-   * actuels ne sont pas touchés. Dans les deux cas, un modèle de disposition
-   * appliqué jusque-là cesse de l'être (fin de cette section) : l'écran prend
-   * la disposition de la disposition favorite, pas celle du modèle.
-   * @param {{id: string, name: string, channels: string[], layout?: PresetLayout}} preset
+   * Relit la disposition appliquée en dernier (`state.activeLayout`) :
+   * `{ id, shapeOnly }`, où `shapeOnly` dit si elle a été appliquée en forme
+   * seule (ses streams, si elle en a, n'entrent alors pas en compte pour savoir
+   * si elle a été modifiée).
+   * @param {unknown} raw
+   * @returns {{id: string, shapeOnly: boolean}|null}
    */
-  function applyPreset(preset) {
-    state.activeTemplateId = null;
-    const remaining = state.entries.filter((entry) => !preset.channels.includes(entry.name));
-    remaining.forEach((entry) => {
-      entry.visible = false;
-    });
-
-    const fromPreset = preset.channels.map((name) => {
-      const existing = state.entries.find((entry) => entry.name === name);
-      if (existing) {
-        existing.visible = true;
-        return existing;
-      }
-      return { name, visible: true };
-    });
-
-    state.entries = [...fromPreset, ...remaining];
-    // Après `state.entries` (la signature de la combinaison en dépend) et avant
-    // le rendu, qui lit les favoris et les tailles.
-    if (preset.layout) applyPresetLayout(preset);
-    // applyEntriesChange() refait aussi la liste des modèles (fenêtre ouverte),
-    // où plus aucun n'apparaît comme appliqué.
-    applyEntriesChange();
-    renderModalChannelsList();
+  function sanitizeActiveLayout(raw) {
+    if (raw === null || typeof raw !== "object" || typeof raw.id !== "string" || !raw.id) return null;
+    return { id: raw.id, shapeOnly: raw.shapeOnly === true };
   }
 
-  function deletePreset(id) {
-    state.presets = state.presets.filter((preset) => preset.id !== id);
-    persistState();
-    renderPresetsList();
-  }
-
-  /* ---- Modèles de disposition (formes de tuiles + vignette principale) ---- */
-
-  /*
-   * Une disposition favorite (ci-dessus) retient des CHAÎNES précises avec la
-   * disposition de leurs tuiles. Un MODÈLE DE DISPOSITION, lui, ne retient
-   * qu'une FORME : un pavage de la zone en vignettes (des épingles, en
-   * fractions de la zone, comme à la section 5), dont l'une est la VIGNETTE
-   * PRINCIPALE. Il s'applique à n'importe quels streams :
-   *
-   *  - APPLIQUER un modèle répartit les streams affichés sur ses vignettes
-   *    (`dispatchOnTemplate()`) : le stream principal actuel (le premier mis
-   *    en avant, sinon le premier affiché) dans la vignette principale, les
-   *    suivants dans les autres vignettes, dans l'ordre de lecture (haut en
-   *    bas, gauche à droite). Les streams EN TROP sont désactivés (décochés,
-   *    pas oubliés). S'il en manque, des streams connus mais masqués sont
-   *    réaffichés ; s'il en manque encore, le modèle n'est pas appliqué et un
-   *    message dit combien il faut en ajouter (une vignette vide laisserait
-   *    un trou, ce que la zone vidéo ne fait jamais).
-   *  - Techniquement, la forme est écrite comme une disposition ajustée à la
-   *    main (`manualLayouts`, section 5) sous la signature `0:<vignettes>` —
-   *    TOUTES les vignettes épinglées, la principale à l'emplacement 0 —, et le
-   *    modèle est retenu comme "appliqué" (`state.activeTemplateId`). Tout le
-   *    reste (calcul, redimensionnement, réorganisation, mémorisation) est la
-   *    mécanique existante, inchangée.
-   *  - Tant que l'écran a la forme du modèle (même nombre de streams, aucune
-   *    mise en avant : `getActiveTemplate()`), le modèle est signalé comme
-   *    appliqué dans sa liste et dans la galerie. C'est TOUT : appliquer un
-   *    modèle n'ouvre aucun "mode" à part. Les couronnes des tuiles (pleine
-   *    sur la principale, "Mettre en principal" sur les autres, voir
-   *    `promoteToMain()`) et le bouton "Recharger" existent avec ou sans
-   *    modèle (section 6).
-   *
-   * Les modèles se gèrent dans l'onglet "Modèles de disposition" de la fenêtre
-   * "Changer les streams", à côté de celui des dispositions favorites. On les
-   * crée — ou modifie — sur le VRAI mur, en mode Réorganiser : une barre
-   * au-dessus de lui propose les dispositions conseillées et "Enregistrer le
-   * modèle", qui fait de la disposition affichée un modèle (voir la partie
-   * "Barre des modèles" plus bas). Chaque modèle se partage par un lien
-   * (`template=`, voir `buildTemplateShareUrl()`).
-   */
+  /* ---- Formes en vignettes (dispositions conseillées, anciens modèles) ---- */
 
   /** Écart (en fraction de la zone) sous lequel deux bords de vignettes sont
-   *  considérés comme le même bord (voir `normalizeTemplateCells()`). */
-  const TEMPLATE_EDGE_TOLERANCE = 1e-4;
+   *  considérés comme le même bord (voir `normalizeShapeCells()`). */
+  const SHAPE_EDGE_TOLERANCE = 1e-4;
 
   /** Raccourci : une épingle (rectangle en fractions de la zone). */
   function makePin(x0, y0, x1, y1) {
@@ -4578,19 +4348,19 @@
   }
 
   /**
-   * DISPOSITIONS CONSEILLÉES : les formes prédéfinies proposées dans le panneau
-   * des modèles (mode Réorganiser) ; un clic en applique une au mur, comme un
-   * modèle (identifiant `builtin:<key>`, voir `toBuiltinTemplate()`). Chacune
-   * est un pavage exact de la zone, découpable en deux de proche en proche
-   * (comme le solveur sait le respecter, voir `isGuillotineTiling()`), ses
-   * vignettes dans l'ordre de lecture ; `main` est sa vignette principale
-   * (celle qui reçoit le stream principal). Le libellé de
-   * chacune est la clé `template.builtin.<key>` d'i18n.js.
+   * DISPOSITIONS CONSEILLÉES : les formes prédéfinies proposées en bas du
+   * panneau ; un clic en applique une aux streams affichés, en forme seule
+   * (identifiant `builtin:<key>`, voir `toBuiltinLayout()`). Chacune est un
+   * pavage exact de la zone, découpable en deux de proche en proche (comme le
+   * solveur sait le respecter, voir `isGuillotineTiling()`), ses vignettes dans
+   * l'ordre de lecture ; `main` est sa vignette principale (celle qui reçoit le
+   * stream principal). Le libellé de chacune est la clé
+   * `layout.builtin.<key>` d'i18n.js.
    * @type {{key: string, cells: Pin[], main: number}[]}
    */
   const THIRD = 1 / 3;
   const TWO_THIRDS = 2 / 3;
-  const BUILTIN_TEMPLATES = [
+  const BUILTIN_LAYOUTS = [
     { key: "duo", main: 0, cells: gridPins(2, 1) },
     {
       key: "main2",
@@ -4656,28 +4426,24 @@
    * @returns {number}
    */
   function compareReadingOrder(a, b) {
-    return Math.abs(a.y0 - b.y0) > TEMPLATE_EDGE_TOLERANCE ? a.y0 - b.y0 : a.x0 - b.x0;
+    return Math.abs(a.y0 - b.y0) > SHAPE_EDGE_TOLERANCE ? a.y0 - b.y0 : a.x0 - b.x0;
   }
 
   /**
    * Rend un ensemble de vignettes PROPRE : les bords presque égaux (à
-   * `TEMPLATE_EDGE_TOLERANCE` près) deviennent exactement égaux, et ceux qui
-   * frôlent les bords de la zone y sont collés. Des vignettes calculées en
-   * pixels puis ramenées en fractions (disposition affichée, disposition
-   * favorite) diffèrent sinon d'un iota d'une voisine à l'autre ; le solveur
-   * les tolère (`LAYOUT_EPSILON`), mais un bord partagé doit le rester
-   * exactement pour que les millièmes d'un lien de partage (voir `encodePin()`)
-   * tombent juste.
+   * `SHAPE_EDGE_TOLERANCE` près) deviennent exactement égaux, et ceux qui
+   * frôlent les bords de la zone y sont collés. Sert aux anciens liens de
+   * modèle, dont les millièmes (voir `encodePin()`) doivent retomber juste.
    * @param {Pin[]} pins
    * @returns {Pin[]} nouvelles épingles (l'entrée n'est pas modifiée)
    */
-  function normalizeTemplateCells(pins) {
+  function normalizeShapeCells(pins) {
     const snapAxis = (keys) => {
       const values = [...new Set(pins.flatMap((pin) => keys.map((key) => pin[key])))].sort((a, b) => a - b);
       const snapped = new Map();
       let anchor = null;
       values.forEach((value) => {
-        if (anchor === null || value - anchor > TEMPLATE_EDGE_TOLERANCE) anchor = value;
+        if (anchor === null || value - anchor > SHAPE_EDGE_TOLERANCE) anchor = value;
         snapped.set(value, anchor);
       });
       return snapped;
@@ -4686,8 +4452,8 @@
     const ys = snapAxis(["y0", "y1"]);
     const clean = (value) => {
       const rounded = Math.round(value * 1e6) / 1e6;
-      if (rounded < TEMPLATE_EDGE_TOLERANCE) return 0;
-      if (rounded > 1 - TEMPLATE_EDGE_TOLERANCE) return 1;
+      if (rounded < SHAPE_EDGE_TOLERANCE) return 0;
+      if (rounded > 1 - SHAPE_EDGE_TOLERANCE) return 1;
       return rounded;
     };
     return pins.map((pin) =>
@@ -4699,19 +4465,17 @@
    * Les vignettes se découpent-elles en deux, de proche en proche, par des
    * coupes horizontales ou verticales qui n'en traversent aucune (une
    * "partition guillotine") ? C'est la seule forme de pavage que le solveur
-   * (`solveLayout()`, section 5) sait respecter exactement : un "moulinet"
-   * (quatre vignettes tournant autour d'une cinquième) pave bien la zone, mais
-   * aucune coupe ne le sépare, et le solveur devrait abandonner des épingles.
-   * Les formes prédéfinies, la disposition affichée et celle d'une disposition
-   * favorite (toutes deux issues du solveur) le sont toujours ; ce contrôle
-   * écarte un lien de partage ou un stockage modifié à la main.
+   * (`solveLayout()`, section 5) sait respecter exactement quand TOUTES les
+   * tuiles sont épinglées : un "moulinet" (quatre vignettes tournant autour
+   * d'une cinquième) pave bien la zone, mais aucune coupe ne le sépare. Ce
+   * contrôle écarte un ancien lien de modèle ou un stockage modifié à la main.
    * @param {Pin[]} cells
    * @param {Pin} [region] la région à découper (la zone entière par défaut)
    * @returns {boolean}
    */
   function isGuillotineTiling(cells, region = makePin(0, 0, 1, 1)) {
     if (cells.length <= 1) return true;
-    const eps = TEMPLATE_EDGE_TOLERANCE;
+    const eps = SHAPE_EDGE_TOLERANCE;
     for (const [low, high] of [
       ["y0", "y1"],
       ["x0", "x1"],
@@ -4731,20 +4495,18 @@
   }
 
   /**
-   * Une forme de modèle est-elle exploitable ? De `MIN_TEMPLATE_SLOTS` à
-   * `MAX_TEMPLATE_SLOTS` vignettes valides (`isValidPin()`), qui PAVENT la
-   * zone — aucun chevauchement, surface totale égale à celle de la zone (à un
-   * millième près : les millièmes d'un lien de partage arrondissent) — et que
-   * le solveur sait respecter (`isGuillotineTiling()`), avec une vignette
+   * Une forme en vignettes (ancien modèle de disposition) est-elle
+   * exploitable ? De 1 à `MAX_LAYOUT_SLOTS` vignettes valides (`isValidPin()`),
+   * qui PAVENT la zone — aucun chevauchement, surface totale égale à celle de la
+   * zone (à un millième près : les millièmes d'un lien arrondissent) — et que le
+   * solveur sait respecter (`isGuillotineTiling()`), avec une vignette
    * principale qui existe.
    * @param {unknown} cells
    * @param {unknown} main
    * @returns {boolean}
    */
-  function isValidTemplateGeometry(cells, main) {
-    if (!Array.isArray(cells) || cells.length < MIN_TEMPLATE_SLOTS || cells.length > MAX_TEMPLATE_SLOTS) {
-      return false;
-    }
+  function isValidShapeGeometry(cells, main) {
+    if (!Array.isArray(cells) || cells.length < 1 || cells.length > MAX_LAYOUT_SLOTS) return false;
     if (!Number.isInteger(main) || main < 0 || main >= cells.length) return false;
     if (!cells.every(isValidPin)) return false;
 
@@ -4756,698 +4518,261 @@
         const b = cells[j];
         const overlapX = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
         const overlapY = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-        if (overlapX > TEMPLATE_EDGE_TOLERANCE && overlapY > TEMPLATE_EDGE_TOLERANCE) return false;
+        if (overlapX > SHAPE_EDGE_TOLERANCE && overlapY > SHAPE_EDGE_TOLERANCE) return false;
       }
     }
     return Math.abs(area - 1) < 1e-3 && isGuillotineTiling(cells);
   }
 
   /**
-   * Nettoie la liste des modèles relue depuis localStorage, sans jamais
-   * planter : écarte les entrées sans nom ou dont la forme n'est pas
-   * exploitable (voir `isValidTemplateGeometry()`).
-   * @param {unknown[]} templates
-   * @returns {Array<{id: string, name: string, cells: Pin[], main: number}>}
-   */
-  function sanitizeTemplates(templates) {
-    return templates.filter(
-      (template) =>
-        template !== null &&
-        typeof template === "object" &&
-        typeof template.id === "string" &&
-        typeof template.name === "string" &&
-        template.name.trim() !== "" &&
-        isValidTemplateGeometry(template.cells, template.main)
-    );
-  }
-
-  /**
-   * Met une forme dans l'ordre de stockage des modèles : vignettes nettoyées
-   * (`normalizeTemplateCells()`) et triées dans l'ordre de lecture, la
-   * vignette principale suivant le tri.
+   * Les épingles d'une forme en vignettes PAR EMPLACEMENT, prêtes pour une
+   * disposition : la vignette principale à l'emplacement 0 (celui du stream
+   * principal, qui démarre avec le son), puis les autres dans l'ordre de
+   * lecture. Toutes les tuiles sont épinglées : la forme est exacte.
    * @param {Pin[]} cells
    * @param {number} main indice de la vignette principale dans `cells`
-   * @returns {{cells: Pin[], main: number}}
-   */
-  function toTemplateShape(cells, main) {
-    const normalized = normalizeTemplateCells(cells);
-    const order = normalized.map((_, index) => index).sort((a, b) => compareReadingOrder(normalized[a], normalized[b]));
-    return { cells: order.map((index) => normalized[index]), main: order.indexOf(main) };
-  }
-
-  /**
-   * Les épingles d'un modèle PAR EMPLACEMENT, prêtes pour `manualLayouts` :
-   * la vignette principale à l'emplacement 0 (celui du stream principal, qui
-   * démarre avec le son), puis les autres dans l'ordre de lecture. Copies :
-   * redimensionner une tuile ensuite ne modifie pas le modèle (même règle que
-   * `copyPins()` pour les dispositions favorites).
-   * @param {{cells: Pin[], main: number}} template
    * @returns {Record<number, Pin>}
    */
-  function getTemplateSlotPins(template) {
-    const ordered = [template.cells[template.main], ...template.cells.filter((_, index) => index !== template.main)];
+  function getShapeSlotPins(cells, main) {
+    const normalized = normalizeShapeCells(cells);
+    const others = normalized.filter((_, index) => index !== main).sort(compareReadingOrder);
     const pins = {};
-    ordered.forEach((pin, slot) => {
+    [normalized[main], ...others].forEach((pin, slot) => {
       pins[slot] = makePin(pin.x0, pin.y0, pin.x1, pin.y1);
     });
     return pins;
   }
 
   /**
-   * Le modèle de disposition (enregistré, ou disposition conseillée) qui
-   * s'applique EN CE MOMENT à l'écran, ou `null`. Il faut que le dernier modèle
-   * appliqué existe encore, que le nombre de
-   * streams affichés soit son nombre de vignettes, et qu'aucune mise en avant
-   * ne soit active (une étoile change la forme de l'écran : section 5). Ajouter
-   * ou retirer un stream, ou en mettre un en avant, suspend donc le modèle ;
-   * revenir à sa forme le retrouve, car ses épingles restent mémorisées sous
-   * la signature `0:<vignettes>`.
-   * @param {string[]} [visibleChannels] - voir `getVisibleChannels()`.
-   * @returns {{id: string, name: string, cells: Pin[], main: number}|null}
-   */
-  function getActiveTemplate(visibleChannels) {
-    const template = getTemplateById(state.activeTemplateId);
-    if (!template) return null;
-    const visible = visibleChannels || getVisibleChannels();
-    if (visible.length !== template.cells.length || isFeatureSplitActive(visible)) return null;
-    return template;
-  }
-
-  /** Identifiant unique d'un modèle (même principe que `generatePresetId()`). */
-  function generateTemplateId() {
-    return `template-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  /**
-   * Taille de la zone vidéo (en pixels) à utiliser pour calculer une forme à
-   * partir de tuiles : celle du dernier calcul, sinon celle de la zone, sinon
-   * (zone masquée, aucun stream affiché) un écran 16:9 type.
-   * @returns {{width: number, height: number}}
-   */
-  function getTemplateZoneSize() {
-    if (currentLayout) return { width: currentLayout.width, height: currentLayout.height };
-    const { width, height } = getInnerSize(el.playersGrid);
-    return width > 0 && height > 0 ? { width, height } : { width: 1600, height: 900 };
-  }
-
-  /**
-   * Forme de modèle tirée de cellules en pixels rangées PAR EMPLACEMENT (comme
-   * `solveLayout()` les renvoie). La vignette principale est celle de
-   * l'emplacement `mainSlot` : par défaut l'emplacement 0, c'est-à-dire celui
-   * du stream principal.
-   * @param {Rect[]} cells
-   * @param {number} width
-   * @param {number} height
-   * @param {number} [mainSlot]
-   * @returns {{cells: Pin[], main: number}|null} `null` hors des bornes de taille
-   */
-  function shapeFromSlotCells(cells, width, height, mainSlot = 0) {
-    if (cells.length < MIN_TEMPLATE_SLOTS || cells.length > MAX_TEMPLATE_SLOTS) return null;
-    const shape = toTemplateShape(
-      cells.map((cell) => cellToPin(cell, width, height)),
-      mainSlot
-    );
-    return isValidTemplateGeometry(shape.cells, shape.main) ? shape : null;
-  }
-
-  /**
-   * Forme de la disposition AFFICHÉE par le mur, la vignette principale étant
-   * la tuile du stream principal (emplacement 0) : ce qu'enregistre
-   * "Enregistrer le modèle" (`saveTemplateFromWall()`).
-   * @returns {{cells: Pin[], main: number}|null} `null` avec moins de deux streams
-   */
-  function getCurrentLayoutShape() {
-    if (!currentLayout) return null;
-    return shapeFromSlotCells(currentLayout.cells, currentLayout.width, currentLayout.height);
-  }
-
-  /**
-   * Forme des tuiles d'une disposition favorite ENREGISTRÉE : on refait le
-   * calcul qu'elle produirait à l'affichage (ses favoris, ses tailles ajustées
-   * ou, sans tailles, la disposition par défaut — section 5) sur la zone
-   * actuelle. Une disposition ancienne, sans `layout`, donne la disposition par
-   * défaut de ses streams.
-   * @param {{channels: string[], layout?: PresetLayout}} preset
-   * @returns {{cells: Pin[], main: number}|null} `null` avec moins de deux streams
-   */
-  function getPresetShape(preset) {
-    const count = preset.channels.length;
-    const layout = preset.layout || { featured: [], pins: {} };
-    const featured = layout.featured.filter((channel) => preset.channels.includes(channel));
-    // Même règle que isFeatureSplitActive() : une mise en avant sans autre
-    // stream à côté ne compte pas.
-    const featuredCount = featured.length > 0 && count > featured.length ? featured.length : 0;
-    const isManual = Object.keys(layout.pins).length > 0;
-    const { width, height } = getTemplateZoneSize();
-    const pins = isManual ? layout.pins : getDefaultPins(featuredCount, count, width, height);
-    const { cells } = solveLayout(pinsToArray(pins, count), width, height, isManual);
-    return shapeFromSlotCells(cells, width, height);
-  }
-
-  /**
-   * Petite image (SVG) d'une forme : une vignette par rectangle, la principale
-   * en violet (voir `.layout-thumb` dans style.css). Purement décorative
-   * (`aria-hidden`) : le bouton qui la contient porte le nom accessible.
-   * @param {Pin[]} cells
-   * @param {number} main
-   * @returns {SVGSVGElement}
-   */
-  function createLayoutThumbnail(cells, main) {
-    const ns = "http://www.w3.org/2000/svg";
-    const width = 160;
-    const height = 90;
-    const gap = 1.5;
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("class", "layout-thumb");
-    cells.forEach((cell, index) => {
-      const rect = document.createElementNS(ns, "rect");
-      rect.setAttribute("x", (cell.x0 * width + gap).toFixed(2));
-      rect.setAttribute("y", (cell.y0 * height + gap).toFixed(2));
-      rect.setAttribute("width", Math.max(0, (cell.x1 - cell.x0) * width - 2 * gap).toFixed(2));
-      rect.setAttribute("height", Math.max(0, (cell.y1 - cell.y0) * height - 2 * gap).toFixed(2));
-      rect.setAttribute("rx", "2.5");
-      rect.setAttribute("class", index === main ? "layout-thumb-cell is-main" : "layout-thumb-cell");
-      svg.appendChild(rect);
-    });
-    return svg;
-  }
-
-  /* ---- Panneau des modèles (mode Réorganiser) : dispositions conseillées, enregistrement ---- */
-
-  /*
-   * PAS D'ÉCRAN À PART pour créer un modèle : on arrange le VRAI mur, en mode
-   * Réorganiser. Dans ce mode, le menu porte un bouton "Modèles de disposition"
-   * (#btn-templates, dès qu'il y a un stream : `updateTemplateButton()`) qui
-   * ouvre un PANNEAU DÉROULANT (#template-panel) posé par-dessus le mur — qui
-   * ne change donc pas de taille —, aligné sur la gauche du bouton. Il
-   * propose :
-   *  - les DISPOSITIONS CONSEILLÉES (`BUILTIN_TEMPLATES`) : un clic en applique
-   *    une aux streams affichés exactement comme un modèle enregistré
-   *    (`applyTemplate()` : répartition, streams en trop désactivés…), et elle
-   *    devient le modèle appliqué — "Mettre en principal" fonctionne donc
-   *    aussi avec elle ;
-   *  - "Enregistrer le modèle" (`saveTemplateFromWall()`) : la disposition
-   *    AFFICHÉE — la forme des tuiles, après tous les ajustements à la main —
-   *    devient un modèle. Sa vignette principale est la tuile du stream
-   *    PRINCIPAL — celui qu'on a mis en avant (★ ; avec deux étoiles, la
-   *    première), sinon le premier stream —, signalée en mode Réorganiser par
-   *    l'icône couronne à côté de son étoile.
-   * Les boutons "Créer un modèle" (onglet des modèles, ligne d'une disposition
-   * favorite) et "Modifier" (ligne d'un modèle) mènent simplement là : ils
-   * ferment la fenêtre, passent le mur en mode Réorganiser (après avoir
-   * appliqué la disposition favorite ou le modèle à modifier) et ouvrent le
-   * panneau. Il se ferme par son bouton, Échap, un clic ailleurs, ou en
-   * quittant le mode Réorganiser.
-   */
-
-  /**
-   * Modèle en cours de MODIFICATION (bouton "Modifier" d'un modèle), ou `null` :
-   * "Enregistrer le modèle" met alors à jour CE modèle (même s'il est renommé)
-   * au lieu d'en créer un. Oublié en quittant le mode Réorganiser et après
-   * l'enregistrement.
-   * @type {string|null}
-   */
-  let templateEditingId = null;
-
-  /**
-   * Une disposition conseillée sous forme de modèle (pour `applyTemplate()`,
-   * `getActiveTemplate()`…) : identifiant `builtin:<key>`, nom traduit.
+   * Une disposition conseillée sous forme de disposition (forme seule,
+   * identifiant `builtin:<key>`, nom traduit dans la langue courante).
    * @param {{key: string, cells: Pin[], main: number}} builtin
-   * @returns {{id: string, name: string, cells: Pin[], main: number}}
+   * @returns {Layout}
    */
-  function toBuiltinTemplate(builtin) {
+  function toBuiltinLayout(builtin) {
     return {
       id: `builtin:${builtin.key}`,
-      name: t(`template.builtin.${builtin.key}`),
-      cells: builtin.cells,
-      main: builtin.main,
+      name: t(`layout.builtin.${builtin.key}`),
+      slots: builtin.cells.length,
+      featured: 0,
+      pins: getShapeSlotPins(builtin.cells, builtin.main),
+      channels: null,
+      builtin: true,
     };
   }
 
   /**
-   * Le modèle d'un identifiant : un modèle enregistré, ou une disposition
-   * conseillée (`builtin:<key>`), qu'on applique de la même façon.
-   * @param {string|null} id
-   * @returns {{id: string, name: string, cells: Pin[], main: number}|null}
+   * La disposition d'un identifiant : une disposition enregistrée, ou une
+   * disposition conseillée (`builtin:<key>`).
+   * @param {string|null|undefined} id
+   * @returns {Layout|null}
    */
-  function getTemplateById(id) {
+  function getLayoutById(id) {
     if (!id) return null;
     if (id.startsWith("builtin:")) {
-      const builtin = BUILTIN_TEMPLATES.find((item) => `builtin:${item.key}` === id);
-      return builtin ? toBuiltinTemplate(builtin) : null;
+      const builtin = BUILTIN_LAYOUTS.find((item) => `builtin:${item.key}` === id);
+      return builtin ? toBuiltinLayout(builtin) : null;
     }
-    return state.templates.find((item) => item.id === id) || null;
+    return state.layouts.find((layout) => layout.id === id) || null;
   }
 
-  /** Message sous la liste des modèles (onglet de la fenêtre). */
-  function showTemplateFeedback(message, isError) {
-    el.modalTemplateFeedback.textContent = message;
-    el.modalTemplateFeedback.hidden = false;
-    el.modalTemplateFeedback.classList.toggle("modal-message--error", isError);
-    el.modalTemplateFeedback.classList.toggle("modal-message--success", !isError);
-  }
+  /* ---- Conversion des anciennes dispositions favorites et anciens modèles ---- */
 
-  function hideTemplateFeedback() {
-    el.modalTemplateFeedback.hidden = true;
-    el.modalTemplateFeedback.classList.remove("modal-message--error", "modal-message--success");
-  }
-
-  /** Message dans le panneau des modèles (disposition appliquée, modèle
-   *  enregistré, ou erreur). */
-  function showTemplatePanelFeedback(message, isError) {
-    el.templatePanelFeedback.textContent = message;
-    el.templatePanelFeedback.hidden = false;
-    el.templatePanelFeedback.classList.toggle("modal-message--error", isError);
-    el.templatePanelFeedback.classList.toggle("modal-message--success", !isError);
-  }
-
-  function hideTemplatePanelFeedback() {
-    el.templatePanelFeedback.hidden = true;
-    el.templatePanelFeedback.classList.remove("modal-message--error", "modal-message--success");
+  /**
+   * Une ancienne DISPOSITION FAVORITE (`{ name, channels, layout?: { featured,
+   * pins } }`) en disposition avec streams. Ses chaînes étaient rangées dans
+   * leur ordre d'affichage et ses étoiles à part ; les emplacements, eux,
+   * donnaient les favoris d'abord : les chaînes sont donc remises dans l'ordre
+   * des emplacements (favoris d'abord), ce qui garde ses tailles à leur place.
+   * Une disposition trop ancienne pour retenir les tailles prend la
+   * disposition automatique ; des tailles illisibles sont abandonnées.
+   * @param {unknown} preset
+   * @returns {Layout|null}
+   */
+  function convertLegacyPreset(preset) {
+    if (preset === null || typeof preset !== "object" || !Array.isArray(preset.channels)) return null;
+    const channels = preset.channels.filter((channel) => typeof channel === "string");
+    const saved = preset.layout && typeof preset.layout === "object" ? preset.layout : {};
+    const featured = Array.isArray(saved.featured)
+      ? saved.featured.filter((channel) => channels.includes(channel)).slice(0, MAX_FEATURED_CHANNELS)
+      : [];
+    const ordered = [...featured, ...channels.filter((channel) => !featured.includes(channel))];
+    const base = { id: preset.id, name: preset.name, slots: ordered.length, featured: featured.length, channels: ordered };
+    return sanitizeLayout({ ...base, pins: saved.pins || {} }) || sanitizeLayout({ ...base, pins: {} });
   }
 
   /**
-   * Galerie des dispositions conseillées (panneau des modèles) : un bouton par
-   * forme, avec sa
-   * vignette (la principale en violet) et son libellé. Construite une fois (et
-   * refaite au changement de langue) : la disposition appliquée n'est ensuite
-   * que mise en valeur (`updateTemplateGallerySelection()`), pour ne pas
-   * recréer — et faire perdre le focus à — un bouton qu'on vient de cliquer.
+   * Un ancien MODÈLE DE DISPOSITION (`{ name, cells, main }`) en disposition
+   * forme seule, toutes tuiles épinglées, sans étoile.
+   * @param {unknown} template
+   * @returns {Layout|null}
    */
-  function renderTemplateGallery() {
-    el.templateGallery.innerHTML = "";
-    BUILTIN_TEMPLATES.forEach((builtin) => {
-      const template = toBuiltinTemplate(builtin);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "template-gallery-item";
-      button.dataset.templateId = template.id;
-      button.setAttribute("aria-pressed", "false");
-      button.setAttribute("aria-label", t("template.gallery.item", { label: template.name, count: template.cells.length }));
-      button.title = button.getAttribute("aria-label");
-      button.appendChild(createLayoutThumbnail(template.cells, template.main));
-      const caption = document.createElement("span");
-      caption.className = "template-gallery-label";
-      caption.textContent = template.name;
-      button.appendChild(caption);
-      button.addEventListener("click", () => {
-        // Le nom est recalculé au clic : la langue a pu changer depuis.
-        applyTemplate(toBuiltinTemplate(builtin), showTemplatePanelFeedback);
-      });
-      el.templateGallery.appendChild(button);
-    });
-    updateTemplateGallerySelection(getActiveTemplate());
-  }
-
-  /**
-   * Met en valeur (`aria-pressed`) la disposition conseillée qui s'applique au
-   * mur, s'il y en a une. Appelée par `applyGridLayout()` à chaque calcul.
-   * @param {{id: string}|null} activeTemplate
-   */
-  function updateTemplateGallerySelection(activeTemplate) {
-    const activeId = activeTemplate ? activeTemplate.id : null;
-    el.templateGallery.querySelectorAll(".template-gallery-item").forEach((button) => {
-      const pressed = String(button.dataset.templateId === activeId);
-      if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
+  function convertLegacyTemplate(template) {
+    if (template === null || typeof template !== "object" || !isValidShapeGeometry(template.cells, template.main)) {
+      return null;
+    }
+    return sanitizeLayout({
+      id: template.id,
+      name: template.name,
+      slots: template.cells.length,
+      featured: 0,
+      pins: getShapeSlotPins(template.cells, template.main),
+      channels: null,
     });
   }
 
-  /** Affiche, dans le panneau, le modèle en cours de modification (s'il y en a). */
-  function updateTemplateEditingLabel() {
-    const editing = templateEditingId ? getTemplateById(templateEditingId) : null;
-    el.templatePanelEditing.hidden = !editing;
-    if (editing) el.templatePanelEditing.textContent = t("templatePanel.editing", { name: editing.name });
-  }
-
   /**
-   * Affiche le bouton "Modèles de disposition" du menu en mode Réorganiser,
-   * dès qu'au moins un stream est affiché ; le masque sinon — en refermant le
-   * panneau, s'il était ouvert. Appelée par `renderPlayersGrid()`.
-   * @param {string[]} visible
+   * Convertit, une fois pour toutes, les dispositions favorites et les modèles
+   * de disposition des versions précédentes (clés `streamwall:presets`,
+   * `streamwall:templates` et `streamwall:activeTemplate`) en dispositions,
+   * ajoutées à celles déjà là ; un nom pris par les deux reçoit un numéro.
+   * Les anciennes clés sont ensuite effacées. Appelée par `loadInitialState()`.
+   * @returns {boolean} vrai s'il y avait quelque chose à convertir
    */
-  function updateTemplateButton(visible) {
-    const show = state.reorderMode && visible.length > 0;
-    el.btnTemplates.hidden = !show;
-    if (!show) closeTemplatePanel(false);
-  }
-
-  /** Le panneau des modèles est-il ouvert ? */
-  function isTemplatePanelOpen() {
-    return !el.templatePanel.hidden;
-  }
-
-  /** Marge minimale (en pixels) entre le panneau des modèles et les bords de
-   *  la fenêtre (voir `positionTemplatePanel()`). */
-  const TEMPLATE_PANEL_MARGIN = 16;
-
-  /**
-   * Place le panneau des modèles sous le bouton du menu, son bord GAUCHE
-   * aligné sur celui du bouton. S'il déborderait alors de la fenêtre (bouton
-   * proche du bord droit, écran étroit), il glisse vers la gauche juste assez
-   * pour rester entier, à `TEMPLATE_PANEL_MARGIN` du bord. Le panneau est
-   * positionné dans l'en-tête (`position: relative`) : on convertit donc la
-   * position du bouton, mesurée dans la fenêtre, dans le repère de l'en-tête.
-   * Appelée à l'ouverture et quand la fenêtre change de taille.
-   */
-  function positionTemplatePanel() {
-    const header = el.templatePanel.offsetParent;
-    if (!header) return;
-    const headerLeft = header.getBoundingClientRect().left;
-    const buttonLeft = el.btnTemplates.getBoundingClientRect().left;
-    const maxLeft = window.innerWidth - TEMPLATE_PANEL_MARGIN - el.templatePanel.offsetWidth;
-    const left = Math.max(TEMPLATE_PANEL_MARGIN, Math.min(buttonLeft, maxLeft));
-    el.templatePanel.style.left = `${Math.round(left - headerLeft)}px`;
-  }
-
-  /**
-   * Ouvre le panneau déroulant des modèles, sous le bouton du menu (aligné sur
-   * sa gauche, voir `positionTemplatePanel()`) : la galerie des dispositions
-   * conseillées est construite au premier passage, la disposition appliquée y
-   * est mise en valeur, et le modèle en cours de modification affiché.
-   */
-  function openTemplatePanel() {
-    if (el.templateGallery.childElementCount === 0) renderTemplateGallery();
-    updateTemplateGallerySelection(getActiveTemplate());
-    updateTemplateEditingLabel();
-    el.templatePanel.hidden = false;
-    // Après l'affichage : la largeur du panneau n'est connue qu'une fois rendu.
-    positionTemplatePanel();
-    el.btnTemplates.setAttribute("aria-expanded", "true");
-  }
-
-  /**
-   * Referme le panneau des modèles, en oubliant le modèle en cours de
-   * modification et le dernier message.
-   * @param {boolean} restoreFocus rendre le focus au bouton du menu (Échap)
-   */
-  function closeTemplatePanel(restoreFocus) {
-    if (!isTemplatePanelOpen()) return;
-    el.templatePanel.hidden = true;
-    el.btnTemplates.setAttribute("aria-expanded", "false");
-    templateEditingId = null;
-    updateTemplateEditingLabel();
-    hideTemplatePanelFeedback();
-    if (restoreFocus && !el.btnTemplates.hidden) el.btnTemplates.focus();
-  }
-
-  /** Bouton "Modèles de disposition" du menu : ouvre ou ferme le panneau. */
-  function toggleTemplatePanel() {
-    if (isTemplatePanelOpen()) {
-      closeTemplatePanel(false);
-    } else {
-      openTemplatePanel();
-      el.templateNameInput.focus();
-    }
-  }
-
-  /**
-   * Un clic (ou un appui) ailleurs que dans le panneau et son bouton le
-   * referme, comme un menu déroulant. Les clics dans la fenêtre "Changer les
-   * streams" comptent aussi ("ailleurs").
-   * @param {PointerEvent} event
-   */
-  function onTemplatePanelOutsidePointer(event) {
-    if (!isTemplatePanelOpen()) return;
-    if (el.templatePanel.contains(event.target) || el.btnTemplates.contains(event.target)) return;
-    closeTemplatePanel(false);
-  }
-
-  /**
-   * Échap referme le panneau et rend le focus au bouton du menu (sauf si la
-   * fenêtre "Changer les streams" ou l'aide sont ouvertes : Échap les ferme,
-   * elles).
-   * @param {KeyboardEvent} event
-   */
-  function onTemplatePanelKeyDown(event) {
-    if (event.key !== "Escape" || !isTemplatePanelOpen()) return;
-    if (!el.modalOverlay.hidden || isHelpOpen()) return;
-    event.preventDefault();
-    closeTemplatePanel(true);
-  }
-
-  /**
-   * "Enregistrer le modèle" (panneau des modèles) : la disposition AFFICHÉE
-   * devient un modèle (`getCurrentLayoutShape()`), sa vignette principale
-   * étant la tuile du stream principal (le premier mis en avant, sinon le
-   * premier stream). En modification ("Modifier"), c'est
-   * le modèle modifié qui est mis à jour (nom compris ; un nom déjà pris par un
-   * autre modèle est refusé) ; sinon, un nom déjà pris (sans tenir compte de la
-   * casse) met à jour le modèle de ce nom, comme pour les dispositions
-   * favorites. Sans mise en avant active, le modèle devient ensuite le modèle
-   * appliqué, sans que rien ne bouge : chaque tuile est épinglée là où elle est.
-   */
-  function saveTemplateFromWall() {
-    const name = el.templateNameInput.value.trim().slice(0, 40);
-    if (!name) {
-      showTemplatePanelFeedback(t("template.error.name"), true);
-      el.templateNameInput.focus();
-      return;
-    }
-
-    applyGridLayout();
-    const shape = getCurrentLayoutShape();
-    if (!shape) {
-      showTemplatePanelFeedback(t("templatePanel.error.fewStreams", { min: MIN_TEMPLATE_SLOTS, max: MAX_TEMPLATE_SLOTS }), true);
-      return;
-    }
-
-    const sameName = state.templates.find((item) => item.name.toLowerCase() === name.toLowerCase()) || null;
-    let template = null;
-    if (templateEditingId) {
-      template = state.templates.find((item) => item.id === templateEditingId) || null;
-      if (sameName && sameName !== template) {
-        showTemplatePanelFeedback(t("template.error.duplicate", { name: sameName.name }), true);
-        el.templateNameInput.focus();
-        return;
+  function migrateLegacyLayouts() {
+    const read = (key) => {
+      try {
+        return localStorage.getItem(key);
+      } catch (err) {
+        return null;
       }
-    } else {
-      template = sameName;
+    };
+    const parse = (text) => {
+      try {
+        return JSON.parse(text);
+      } catch (err) {
+        return null;
+      }
+    };
+    const presetsText = read(LEGACY_STORAGE_KEY_PRESETS);
+    const templatesText = read(LEGACY_STORAGE_KEY_TEMPLATES);
+    const activeTemplate = read(LEGACY_STORAGE_KEY_ACTIVE_TEMPLATE);
+    if (presetsText === null && templatesText === null && activeTemplate === null) return false;
+
+    const presets = parse(presetsText);
+    const templates = parse(templatesText);
+    const converted = [
+      ...(Array.isArray(presets) ? presets.map(convertLegacyPreset) : []),
+      ...(Array.isArray(templates) ? templates.map(convertLegacyTemplate) : []),
+    ].filter(Boolean);
+    state.layouts = sanitizeLayouts([...state.layouts, ...converted]);
+
+    // Le modèle appliqué (ou la disposition conseillée) le reste.
+    if (activeTemplate && getLayoutById(activeTemplate)) {
+      state.activeLayout = { id: activeTemplate, shapeOnly: true };
     }
 
-    if (template) {
-      template.name = name;
-      template.cells = shape.cells;
-      template.main = shape.main;
-    } else {
-      template = { id: generateTemplateId(), name, cells: shape.cells, main: shape.main };
-      state.templates.push(template);
-    }
-
-    // Le modèle devient le modèle appliqué. Le mur garde sa forme exacte :
-    // chaque emplacement est épinglé sur sa cellule affichée (nettoyée comme
-    // celles du modèle), dans l'ordre des emplacements du mur — pas dans celui
-    // du modèle, ce qui ferait changer des streams de tuile.
-    // Avec une mise en avant active, le mur garde ses étoiles et sa
-    // disposition de mise en avant : le modèle est enregistré, sans être
-    // "appliqué" (une étoile change la forme de l'écran, voir
-    // getActiveTemplate()).
-    const visible = getVisibleChannels();
-    if (currentLayout && !isFeatureSplitActive(visible)) {
-      const { cells, width, height } = currentLayout;
-      const normalized = normalizeTemplateCells(cells.map((cell) => cellToPin(cell, width, height)));
-      const pins = {};
-      normalized.forEach((pin, slot) => {
-        pins[slot] = pin;
-      });
-      const signature = getLayoutSignature(0, visible.length);
-      manualLayouts.delete(signature);
-      manualLayouts.set(signature, pins);
-      saveManualLayouts();
-      state.activeTemplateId = template.id;
-    }
-
-    templateEditingId = null;
-    el.templateNameInput.value = "";
-    // Redessine tout (ordre des cartes, étoiles, adresse) et enregistre.
-    applyEntriesChange();
-    updateTemplateEditingLabel();
-    renderTemplatesList();
-    showTemplatePanelFeedback(t("template.saved", { name, count: shape.cells.length }), false);
-  }
-
-  /**
-   * Passe en mode Réorganiser pour créer ou modifier un modèle : ferme la
-   * fenêtre "Changer les streams", active le mode (mémorisé, comme avec son
-   * bouton), ouvre le panneau des modèles et met le focus sur le nom.
-   * @param {string} name nom proposé dans le champ
-   * @param {string|null} editingId modèle modifié, ou `null` pour en créer un
-   * @param {string} [message] message à afficher dans le panneau
-   */
-  function showTemplatePanel(name, editingId, message) {
-    closeModal();
-    if (!state.reorderMode) {
-      state.reorderMode = true;
-      persistState();
-    }
-    updateReorderModeUI();
-    closeTemplatePanel(false);
-    openTemplatePanel();
-    templateEditingId = editingId;
-    updateTemplateEditingLabel();
-    el.templateNameInput.value = (name || "").slice(0, 40);
-    if (message) showTemplatePanelFeedback(message, false);
-    el.templateNameInput.focus();
-  }
-
-  /**
-   * "Créer un modèle" (onglet des modèles) : passe en mode Réorganiser, où l'on
-   * arrange le mur puis l'enregistre. Il faut au moins deux streams affichés.
-   */
-  function startTemplateCreation() {
-    if (getVisibleChannels().length < MIN_TEMPLATE_SLOTS) {
-      showTemplateFeedback(t("templatePanel.error.fewStreams", { min: MIN_TEMPLATE_SLOTS, max: MAX_TEMPLATE_SLOTS }), true);
-      return;
-    }
-    showTemplatePanel("", null, t("templatePanel.started"));
-  }
-
-  /**
-   * "Créer un modèle" sur la ligne d'une disposition favorite : l'applique
-   * (streams, ordre, étoiles, tailles), puis passe en mode Réorganiser avec son
-   * nom proposé. Il faut qu'elle compte au moins deux streams.
-   * @param {{id: string, name: string, channels: string[], layout?: PresetLayout}} preset
-   */
-  function startTemplateFromPreset(preset) {
-    if (preset.channels.length < MIN_TEMPLATE_SLOTS) {
-      showPresetFeedback(t("preset.makeTemplate.error", { min: MIN_TEMPLATE_SLOTS }), true);
-      return;
-    }
-    applyPreset(preset);
-    showTemplatePanel(preset.name, null, t("templatePanel.started"));
-  }
-
-  /**
-   * "Modifier" sur la ligne d'un modèle : l'applique au mur (il faut assez de
-   * streams), puis passe en mode Réorganiser ; "Enregistrer le modèle" le mettra
-   * à jour.
-   * @param {{id: string, name: string, cells: Pin[], main: number}} template
-   */
-  function startTemplateEdition(template) {
-    const result = dispatchOnTemplate(template);
-    if (!result.ok) {
-      showTemplateFeedback(
-        t("template.error.notEnough", { name: template.name, slots: template.cells.length, count: result.missing }),
-        true
+    try {
+      [LEGACY_STORAGE_KEY_PRESETS, LEGACY_STORAGE_KEY_TEMPLATES, LEGACY_STORAGE_KEY_ACTIVE_TEMPLATE].forEach((key) =>
+        localStorage.removeItem(key)
       );
-      return;
+    } catch (err) {
+      // localStorage indisponible : la conversion sera simplement refaite.
     }
-    applyEntriesChange();
-    showTemplatePanel(template.name, template.id);
+    return true;
   }
 
-  /* ---- Liste des modèles, application ---- */
+  /* ---- Relever le mur, appliquer une disposition ---- */
 
   /**
-   * Liste des modèles enregistrés (onglet "Modèles de disposition") : vignette,
-   * nom (un clic l'applique), nombre de vignettes, "Modifier" (l'applique et
-   * passe en mode Réorganiser), partage, suppression. Le modèle qui s'applique à l'écran est
-   * signalé (`is-active`, `aria-current`). Comme pour les dispositions
-   * favorites, le nom (texte libre) n'est jamais inséré comme HTML.
+   * Les streams affichés dans l'ordre des emplacements : les favoris actifs
+   * d'abord (dans l'ordre de `state.featuredChannels`), puis les autres dans
+   * l'ordre d'affichage — exactement comme `applyGridLayout()` les place.
+   * @param {string[]} visible
+   * @returns {string[]}
    */
-  function renderTemplatesList() {
-    el.modalTemplatesList.innerHTML = "";
-
-    if (state.templates.length === 0) {
-      const empty = document.createElement("li");
-      empty.className = "modal-channels-empty";
-      empty.textContent = t("template.empty");
-      el.modalTemplatesList.appendChild(empty);
-      return;
-    }
-
-    const active = getActiveTemplate();
-    state.templates.forEach((template) => {
-      const row = document.createElement("li");
-      row.className = "modal-preset-item modal-template-item";
-      row.innerHTML = `
-        <span class="modal-template-thumb"></span>
-        <button type="button" class="modal-preset-apply"></button>
-        <span class="modal-preset-count"></span>
-        <button type="button" class="modal-template-edit">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
-          </svg>
-        </button>
-        <button type="button" class="modal-preset-share">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M9 15l6-6M10.5 7.5l1-1a3.5 3.5 0 015 5l-1 1M13.5 16.5l-1 1a3.5 3.5 0 01-5-5l1-1"
-              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-            />
-          </svg>
-        </button>
-        <button type="button" class="modal-preset-delete">×</button>
-      `;
-      row.querySelector(".modal-template-thumb").appendChild(createLayoutThumbnail(template.cells, template.main));
-
-      const applyButton = row.querySelector(".modal-preset-apply");
-      applyButton.textContent = template.name;
-      applyButton.title = t("template.apply");
-      if (active && active.id === template.id) {
-        row.classList.add("is-active");
-        applyButton.setAttribute("aria-current", "true");
-        applyButton.title = t("template.active");
-      }
-      row.querySelector(".modal-preset-count").textContent = t("template.count", { count: template.cells.length });
-      const editButton = row.querySelector(".modal-template-edit");
-      editButton.setAttribute("aria-label", t("template.edit", { name: template.name }));
-      editButton.title = t("template.edit.title");
-      row.querySelector(".modal-preset-share").setAttribute("aria-label", t("template.share", { name: template.name }));
-      row.querySelector(".modal-preset-delete").setAttribute("aria-label", t("template.delete", { name: template.name }));
-
-      applyButton.addEventListener("click", () => {
-        applyTemplate(template);
-      });
-      // "Modifier" : applique ce modèle et passe en mode Réorganiser, où
-      // "Enregistrer le modèle" le mettra à jour (voir startTemplateEdition()).
-      editButton.addEventListener("click", () => {
-        startTemplateEdition(template);
-      });
-      row.querySelector(".modal-preset-share").addEventListener("click", () => {
-        copyShareLink(buildTemplateShareUrl(template));
-      });
-      row.querySelector(".modal-preset-delete").addEventListener("click", () => {
-        deleteTemplate(template.id);
-      });
-
-      el.modalTemplatesList.appendChild(row);
-    });
+  function getChannelsBySlot(visible) {
+    const activeFeatured = isFeatureSplitActive(visible) ? getActiveFeaturedChannels(visible) : [];
+    return [...activeFeatured, ...visible.filter((channel) => !activeFeatured.includes(channel))];
   }
 
   /**
-   * Répartit les streams sur un modèle (voir l'en-tête de cette partie), sans
-   * rien redessiner : l'appelant s'en charge (`applyTemplate()`, ou `init()`
-   * pour un modèle reçu par un lien de partage).
-   *  1. Ordre de répartition : le stream principal actuel (le premier mis en
-   *     avant, sinon le premier affiché), les autres streams mis en avant,
-   *     puis les autres streams affichés dans leur ordre ; à la suite, si
-   *     besoin, les streams connus mais masqués, dans leur ordre.
-   *  2. Les N premiers (N = nombre de vignettes) deviennent les streams
-   *     affichés, DANS cet ordre ; tous les autres sont désactivés (décochés,
-   *     pas oubliés).
-   *  3. La forme du modèle remplace la disposition mémorisée pour N streams
-   *     sans mise en avant (`manualLayouts`, signature `0:N`), et les streams
-   *     affichés perdent leur étoile — une mise en avant changerait la forme.
-   *  4. Le modèle devient le modèle appliqué (`state.activeTemplateId`).
-   * @param {{id: string, cells: Pin[], main: number}} template
+   * Relève le mur tel qu'il est affiché : nombre de tuiles, streams mis en
+   * avant (seulement s'ils comptent pour la forme, voir
+   * `isFeatureSplitActive()`), tailles ajustées à la main mémorisées pour cette
+   * combinaison (`manualLayouts`, COPIÉES : un redimensionnement ultérieur ne
+   * doit pas modifier la disposition en douce) et streams dans l'ordre des
+   * emplacements.
+   * @returns {{slots: number, featured: number, pins: Record<number, Pin>, channels: string[]}|null}
+   *   `null` sans aucun stream affiché
+   */
+  function captureWall() {
+    const visible = getVisibleChannels();
+    if (visible.length === 0) return null;
+    const featured = isFeatureSplitActive(visible) ? getActiveFeaturedChannels(visible).length : 0;
+    const manual = manualLayouts.get(getLayoutSignature(featured, visible.length));
+    return {
+      slots: visible.length,
+      featured,
+      pins: manual ? copyPins(manual) : {},
+      channels: getChannelsBySlot(visible),
+    };
+  }
+
+  /**
+   * Écrit la forme d'une disposition dans `manualLayouts`, sous sa signature :
+   * ses tailles (copiées) si elle en a, sinon rien — on retrouve alors la
+   * disposition automatique. `delete` puis `set` : la combinaison repasse en
+   * fin de liste, donc "récente" pour l'éviction (voir `saveManualLayouts()`).
+   * @param {Layout} layout
+   */
+  function writeLayoutSizes(layout) {
+    const signature = getSignatureOfLayout(layout);
+    manualLayouts.delete(signature);
+    if (hasCustomSizes(layout)) manualLayouts.set(signature, copyPins(layout.pins));
+    saveManualLayouts();
+  }
+
+  /**
+   * Applique une disposition AVEC ses streams, sans rien redessiner : ses
+   * chaînes deviennent visibles dans leur ordre (une chaîne jamais ajoutée ici
+   * est créée à la volée), les autres sont décochées sans être oubliées (même
+   * sens que décocher une case de la liste), ses étoiles et ses tailles sont
+   * rétablies.
+   * @param {Layout} layout
+   */
+  function placeLayoutStreams(layout) {
+    const { channels } = layout;
+    const byName = new Map(state.entries.map((entry) => [entry.name, entry]));
+    const rest = state.entries.filter((entry) => !channels.includes(entry.name));
+    rest.forEach((entry) => {
+      entry.visible = false;
+    });
+    state.entries = [
+      ...channels.map((name) => {
+        const entry = byName.get(name) || { name, visible: true };
+        entry.visible = true;
+        return entry;
+      }),
+      ...rest,
+    ];
+    state.featuredChannels = channels.slice(0, layout.featured);
+    writeLayoutSizes(layout);
+  }
+
+  /**
+   * Applique une disposition en FORME SEULE, sans rien redessiner :
+   *  1. ordre de répartition : les streams affichés dans l'ordre de leurs
+   *     emplacements (le principal d'abord, voir `getChannelsBySlot()`) ; à la
+   *     suite, si besoin, les chaînes connues mais masquées, dans leur ordre ;
+   *  2. les N premiers (N = nombre de tuiles) deviennent les streams affichés,
+   *     DANS cet ordre ; tous les autres sont décochés (pas oubliés) ;
+   *  3. les premiers d'entre eux prennent les étoiles de la disposition (les
+   *     autres n'en ont plus), et sa forme est écrite (`writeLayoutSizes()`).
+   * S'il manque des streams même en réaffichant tous les masqués, rien ne
+   * change : une tuile vide laisserait un trou, ce que le mur ne fait jamais.
+   * @param {Layout} layout
    * @returns {{ok: true, disabled: number, revived: number} | {ok: false, missing: number}}
    */
-  function dispatchOnTemplate(template) {
-    const slotCount = template.cells.length;
-    const visible = getVisibleChannels();
-    const activeFeatured = isFeatureSplitActive(visible) ? getActiveFeaturedChannels(visible) : [];
-    const ordered = [...activeFeatured, ...visible.filter((channel) => !activeFeatured.includes(channel))];
+  function dispatchStreamsOnLayout(layout) {
+    const ordered = getChannelsBySlot(getVisibleChannels());
     const hidden = state.entries.filter((entry) => !entry.visible).map((entry) => entry.name);
-
-    const missing = slotCount - ordered.length - hidden.length;
+    const missing = layout.slots - ordered.length - hidden.length;
     if (missing > 0) return { ok: false, missing };
 
-    const revived = hidden.slice(0, Math.max(0, slotCount - ordered.length));
-    const chosen = [...ordered.slice(0, slotCount), ...revived];
-    const disabled = ordered.length - Math.min(ordered.length, slotCount);
+    const revived = hidden.slice(0, Math.max(0, layout.slots - ordered.length));
+    const chosen = [...ordered.slice(0, layout.slots), ...revived];
+    const disabled = Math.max(0, ordered.length - layout.slots);
 
     const byName = new Map(state.entries.map((entry) => [entry.name, entry]));
     const rest = state.entries.filter((entry) => !chosen.includes(entry.name));
@@ -5462,69 +4787,603 @@
       }),
       ...rest,
     ];
-
-    state.featuredChannels = state.featuredChannels.filter((channel) => !chosen.includes(channel));
-    const signature = getLayoutSignature(0, slotCount);
-    // `delete` puis `set` : la combinaison repasse en fin de liste, donc
-    // "récente" pour l'éviction (voir saveManualLayouts()).
-    manualLayouts.delete(signature);
-    manualLayouts.set(signature, getTemplateSlotPins(template));
-    saveManualLayouts();
-    state.activeTemplateId = template.id;
+    state.featuredChannels = chosen.slice(0, layout.featured);
+    writeLayoutSizes(layout);
     return { ok: true, disabled, revived: revived.length };
   }
 
   /**
-   * Applique un modèle (clic sur son nom dans la liste, ou sur une disposition
-   * conseillée du panneau des modèles) : répartit les streams
-   * (`dispatchOnTemplate()`), redessine tout, et dit ce qui s'est passé —
-   * streams désactivés car en trop, streams masqués réaffichés pour le
-   * remplir, ou, s'il manque des streams, combien en ajouter.
-   * @param {{id: string, name: string, cells: Pin[], main: number}} template
-   * @param {(message: string, isError: boolean) => void} [feedback] où écrire
-   *   le message : sous la liste des modèles (par défaut) ou dans le panneau
+   * Applique une disposition à l'ÉTAT seulement (aucun rendu) : avec ses
+   * streams, ou en forme seule (voir l'en-tête de section), puis la retient
+   * comme disposition appliquée. Utilisée telle quelle par `init()` pour une
+   * disposition reçue par un lien, avant le premier rendu ; sinon par
+   * `applyLayout()`.
+   * @param {Layout} layout
+   * @param {{shapeOnly?: boolean, remember?: boolean}} [options]
+   *   `shapeOnly` : forme seule (forcé pour une disposition sans streams) ;
+   *   `remember` : la retenir comme disposition appliquée (faux pour une
+   *   disposition reçue par un lien mais pas enregistrée)
+   * @returns {{ok: true, disabled: number, revived: number} | {ok: false, missing: number}}
    */
-  function applyTemplate(template, feedback = showTemplateFeedback) {
-    const result = dispatchOnTemplate(template);
+  function applyLayoutToState(layout, { shapeOnly = false, remember = true } = {}) {
+    const asShape = shapeOnly || !layout.channels;
+    let result;
+    if (asShape) {
+      result = dispatchStreamsOnLayout(layout);
+    } else {
+      placeLayoutStreams(layout);
+      result = { ok: true, disabled: 0, revived: 0 };
+    }
+    if (result.ok) state.activeLayout = remember ? { id: layout.id, shapeOnly: asShape } : null;
+    return result;
+  }
+
+  /**
+   * Applique une disposition (clic sur son nom, sur une disposition conseillée,
+   * « Appliquer à mes streams », « Rétablir ») : état, rendu, puis message dans
+   * le panneau — streams décochés car en trop, streams masqués réaffichés pour
+   * la remplir, ou, s'il manque des streams, combien en ajouter.
+   * @param {Layout} layout
+   * @param {{shapeOnly?: boolean}} [options]
+   */
+  function applyLayout(layout, { shapeOnly = false } = {}) {
+    const result = applyLayoutToState(layout, { shapeOnly });
     if (!result.ok) {
-      feedback(
-        t("template.error.notEnough", { name: template.name, slots: template.cells.length, count: result.missing }),
+      showLayoutsFeedback(
+        t("layout.error.notEnough", { name: layout.name, slots: layout.slots, count: result.missing }),
         true
       );
       return;
     }
-
-    // applyEntriesChange() refait aussi la liste des modèles (fenêtre ouverte) :
-    // celui-ci y apparaît désormais comme appliqué.
+    // Redessine tout (streams, étoiles, adresse), enregistre, et met à jour la
+    // section (applyGridLayout() rappelle updateLayoutsState()).
     applyEntriesChange();
-    renderModalChannelsList();
+    if (!el.modalOverlay.hidden) renderModalChannelsList();
+    renderLayoutsList();
 
-    const parts = [t("template.applied", { name: template.name })];
-    if (result.disabled > 0) parts.push(t("template.applied.disabled", { count: result.disabled }));
-    if (result.revived > 0) parts.push(t("template.applied.revived", { count: result.revived }));
-    feedback(parts.join(" "), false);
+    const asShape = shapeOnly || !layout.channels;
+    const parts = [t(asShape ? "layout.applied.shape" : "layout.applied", { name: layout.name })];
+    if (result.disabled > 0) parts.push(t("layout.applied.disabled", { count: result.disabled }));
+    if (result.revived > 0) parts.push(t("layout.applied.revived", { count: result.revived }));
+    showLayoutsFeedback(parts.join(" "), false);
   }
 
-  function deleteTemplate(id) {
-    state.templates = state.templates.filter((template) => template.id !== id);
-    // La forme reste affichée (c'est une disposition ajustée comme une autre,
-    // "Réinitialiser la vue" l'efface), mais aucun modèle n'est plus signalé
-    // comme appliqué.
-    if (state.activeTemplateId === id) state.activeTemplateId = null;
-    if (templateEditingId === id) templateEditingId = null;
+  /**
+   * La disposition appliquée en dernier, si l'écran a encore sa FORME : même
+   * nombre de tuiles et même nombre d'étoiles qui comptent. Ajouter ou retirer
+   * un stream, ou changer les étoiles, la suspend donc ; revenir à sa forme la
+   * retrouve.
+   * @param {string[]} [visibleChannels] - voir `getVisibleChannels()`.
+   * @returns {Layout|null}
+   */
+  function getActiveLayout(visibleChannels) {
+    const layout = state.activeLayout ? getLayoutById(state.activeLayout.id) : null;
+    if (!layout) return null;
+    const visible = visibleChannels || getVisibleChannels();
+    const featured = isFeatureSplitActive(visible) ? getActiveFeaturedChannels(visible).length : 0;
+    if (visible.length !== layout.slots || featured !== getEffectiveFeatured(layout)) return null;
+    return layout;
+  }
+
+  /**
+   * La disposition affichée (`getActiveLayout()`) a-t-elle été modifiée depuis
+   * qu'on l'a appliquée : tailles des tuiles différentes, ou — si elle a été
+   * appliquée avec ses streams — streams différents ou à d'autres places ?
+   * @param {Layout} layout
+   * @param {string[]} visible
+   * @returns {boolean}
+   */
+  function isLayoutModified(layout, visible) {
+    const current = manualLayouts.get(getSignatureOfLayout(layout)) || {};
+    if (!samePins(current, layout.pins)) return true;
+    if (layout.channels && state.activeLayout && !state.activeLayout.shapeOnly) {
+      return getChannelsBySlot(visible).join("/") !== layout.channels.join("/");
+    }
+    return false;
+  }
+
+  /* ---- Enregistrer, mettre à jour, renommer, supprimer ---- */
+
+  /**
+   * Résumé d'une disposition pour les messages : « 4 streams, 1 mis en avant,
+   * tailles ajustées » / « forme seule : 4 tuiles… ».
+   * @param {Layout} layout
+   * @returns {string}
+   */
+  function describeLayout(layout) {
+    const parts = [t(layout.channels ? "layout.detail.streams" : "layout.detail.tiles", { count: layout.slots })];
+    const featured = getEffectiveFeatured(layout);
+    if (featured > 0) parts.push(t("layout.detail.featured", { count: featured }));
+    if (hasCustomSizes(layout)) parts.push(t("layout.detail.sizes"));
+    const details = parts.join(", ");
+    return layout.channels ? details : t("layout.detail.shapeOnly", { details });
+  }
+
+  /**
+   * « Enregistrer » : le mur AFFICHÉ devient une disposition — sa
+   * forme, et ses streams si « Retenir les streams » est cochée. Un nom déjà
+   * pris (sans tenir compte de la casse) met à jour la disposition de ce nom.
+   * Elle devient la disposition affichée, sans que rien ne bouge.
+   */
+  function saveLayoutFromWall() {
+    const name = cleanLayoutName(el.layoutNameInput.value);
+    if (!name) {
+      showLayoutsFeedback(t("layout.error.name"), true);
+      el.layoutNameInput.focus();
+      return;
+    }
+    const wall = captureWall();
+    if (!wall) {
+      showLayoutsFeedback(t("layout.error.noStream"), true);
+      return;
+    }
+
+    const withStreams = el.layoutKeepStreams.checked;
+    const data = { ...wall, channels: withStreams ? wall.channels : null };
+    let layout = state.layouts.find((item) => item.name.toLowerCase() === name.toLowerCase()) || null;
+    const isUpdate = Boolean(layout);
+    if (layout) {
+      Object.assign(layout, data, { name });
+    } else {
+      layout = { id: generateLayoutId(), name, ...data };
+      state.layouts.push(layout);
+    }
+    state.activeLayout = { id: layout.id, shapeOnly: !withStreams };
     persistState();
-    renderTemplatesList();
-    applyGridLayout();
+
+    el.layoutNameInput.value = "";
+    renderLayoutsList();
+    updateLayoutsState();
+    showLayoutsFeedback(
+      t(isUpdate ? "layout.updated.with" : "layout.saved", { name, details: describeLayout(layout) }),
+      false
+    );
   }
 
-  /* ---- Partage d'un modèle par un lien ---- */
+  /**
+   * « Mettre à jour » (barre de la disposition affichée) : la disposition
+   * affichée prend les tailles actuelles du mur, et ses streams actuels si
+   * elle a été appliquée avec eux. Sa forme (tuiles, étoiles) est forcément la
+   * même : sinon, elle ne serait plus « affichée ».
+   */
+  function updateActiveLayoutFromWall() {
+    const layout = getActiveLayout();
+    const wall = captureWall();
+    if (!layout || layout.builtin || !wall) return;
+    layout.pins = wall.pins;
+    if (layout.channels && !state.activeLayout.shapeOnly) layout.channels = wall.channels;
+    persistState();
+    renderLayoutsList();
+    updateLayoutsState();
+    showLayoutsFeedback(t("layout.updated", { name: layout.name }), false);
+  }
+
+  /** « Rétablir » (barre de la disposition affichée) : la réapplique telle
+   *  qu'elle a été enregistrée, de la même façon qu'elle avait été appliquée. */
+  function restoreActiveLayout() {
+    const layout = getActiveLayout();
+    if (layout) applyLayout(layout, { shapeOnly: state.activeLayout.shapeOnly });
+  }
+
+  /**
+   * Renomme une disposition. Refuse un nom vide ou déjà pris par une AUTRE
+   * disposition (sans tenir compte de la casse).
+   * @param {string} id
+   * @param {string} rawName
+   * @returns {boolean} vrai si le nom a été accepté (même inchangé)
+   */
+  function renameLayout(id, rawName) {
+    const layout = state.layouts.find((item) => item.id === id);
+    const name = cleanLayoutName(rawName);
+    if (!layout) return true;
+    if (!name) {
+      showLayoutsFeedback(t("layout.error.name"), true);
+      return false;
+    }
+    const other = state.layouts.find((item) => item !== layout && item.name.toLowerCase() === name.toLowerCase());
+    if (other) {
+      showLayoutsFeedback(t("layout.error.duplicate", { name: other.name }), true);
+      return false;
+    }
+    if (layout.name !== name) {
+      layout.name = name;
+      persistState();
+      showLayoutsFeedback(t("layout.renamed", { name }), false);
+    }
+    return true;
+  }
+
+  /**
+   * Supprime une disposition. Le mur ne bouge pas (sa forme reste une
+   * disposition ajustée comme une autre, que « Réinitialiser la vue » efface) ;
+   * elle n'est simplement plus signalée comme affichée.
+   * @param {string} id
+   */
+  function deleteLayout(id) {
+    const layout = state.layouts.find((item) => item.id === id);
+    if (!layout) return;
+    state.layouts = state.layouts.filter((item) => item !== layout);
+    if (state.activeLayout && state.activeLayout.id === id) state.activeLayout = null;
+    if (renamingLayoutId === id) renamingLayoutId = null;
+    persistState();
+    renderLayoutsList();
+    updateLayoutsState();
+    showLayoutsFeedback(t("layout.deleted", { name: layout.name }), false);
+  }
+
+  /* ---- Vignettes ---- */
+
+  /**
+   * Taille de la zone vidéo (en pixels) sur laquelle dessiner une vignette :
+   * celle du dernier calcul, sinon celle de la zone, sinon (zone masquée, aucun
+   * stream affiché) un écran 16:9 type.
+   * @returns {{width: number, height: number}}
+   */
+  function getLayoutZoneSize() {
+    if (currentLayout) return { width: currentLayout.width, height: currentLayout.height };
+    const { width, height } = getInnerSize(el.playersGrid);
+    return width > 0 && height > 0 ? { width, height } : { width: 1600, height: 900 };
+  }
+
+  /**
+   * Les tuiles d'une disposition, par emplacement, en fractions de la zone :
+   * exactement ses épingles si toutes les tuiles le sont, sinon le calcul
+   * qu'elle produirait à l'écran (section 5), sur la zone actuelle.
+   * @param {Layout} layout
+   * @returns {Pin[]}
+   */
+  function getLayoutCells(layout) {
+    const pinned = Object.keys(layout.pins).length;
+    if (pinned === layout.slots) return pinsToArray(layout.pins, layout.slots);
+    const { width, height } = getLayoutZoneSize();
+    const pins = pinned > 0 ? layout.pins : getDefaultPins(getEffectiveFeatured(layout), layout.slots, width, height);
+    const { cells } = solveLayout(pinsToArray(pins, layout.slots), width, height);
+    return cells.map((cell) => cellToPin(cell, width, height));
+  }
+
+  /**
+   * Petite image (SVG) d'une disposition : une vignette par tuile, la
+   * principale (emplacement 0) en violet, le second stream mis en avant en
+   * violet plus pâle (voir `.layout-thumb` dans style.css). Purement décorative
+   * (`aria-hidden`) : le bouton qui la contient porte le nom accessible.
+   * @param {Layout} layout
+   * @returns {SVGSVGElement}
+   */
+  function createLayoutThumbnail(layout) {
+    const ns = "http://www.w3.org/2000/svg";
+    const width = 160;
+    const height = 90;
+    const gap = 1.5;
+    const featured = getEffectiveFeatured(layout);
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "layout-thumb");
+    getLayoutCells(layout).forEach((cell, slot) => {
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", (cell.x0 * width + gap).toFixed(2));
+      rect.setAttribute("y", (cell.y0 * height + gap).toFixed(2));
+      rect.setAttribute("width", Math.max(0, (cell.x1 - cell.x0) * width - 2 * gap).toFixed(2));
+      rect.setAttribute("height", Math.max(0, (cell.y1 - cell.y0) * height - 2 * gap).toFixed(2));
+      rect.setAttribute("rx", "2.5");
+      let className = "layout-thumb-cell";
+      if (slot === 0) className += " is-main";
+      else if (slot < featured) className += " is-featured";
+      rect.setAttribute("class", className);
+      svg.appendChild(rect);
+    });
+    return svg;
+  }
+
+  /* ---- Les dispositions dans la fenêtre « Changer les streams » ---- */
+
+  /*
+   * La fenêtre du bouton « + » contient, sous la liste des chaînes, la section
+   * des dispositions (#modal-layouts). De haut en bas :
+   *  - « Réorganiser le mur » (hors mode Réorganiser) : ferme la fenêtre et
+   *    passe en mode Réorganiser, pour redimensionner les tuiles ;
+   *  - la DISPOSITION AFFICHÉE (#layouts-status), quand l'écran a la forme de
+   *    la dernière appliquée : « affichée », ou « modifiée » avec « Mettre à
+   *    jour » et « Rétablir » (`updateLayoutsState()`) ;
+   *  - ENREGISTRER : nom, case « Retenir les streams », bouton ;
+   *  - MES DISPOSITIONS (`renderLayoutsList()`) : vignette, nom (un clic
+   *    l'applique), streams ou « forme seule », « Appliquer à mes streams »
+   *    (dispositions avec streams), renommer, partager, supprimer ;
+   *  - les DISPOSITIONS CONSEILLÉES (`renderLayoutsGallery()`), appliquées en
+   *    forme seule.
+   * Leurs messages s'affichent dans le pied de la fenêtre, à côté de
+   * « Valider » (#layouts-feedback) : il reste visible quand la fenêtre défile.
+   * Rien n'est perdu à la fermeture : la disposition affichée reste retenue, et
+   * « Mettre à jour » est là à la prochaine ouverture.
+   */
+
+  /**
+   * Disposition dont le nom est en cours de modification dans la liste
+   * (bouton « Renommer »), ou `null`.
+   * @type {string|null}
+   */
+  let renamingLayoutId = null;
+
+  /** Message des dispositions (disposition appliquée, enregistrée, erreur…),
+   *  dans le pied de la fenêtre. */
+  function showLayoutsFeedback(message, isError) {
+    el.layoutsFeedback.textContent = message;
+    el.layoutsFeedback.hidden = false;
+    el.layoutsFeedback.classList.toggle("modal-message--error", isError);
+    el.layoutsFeedback.classList.toggle("modal-message--success", !isError);
+  }
+
+  function hideLayoutsFeedback() {
+    el.layoutsFeedback.hidden = true;
+    el.layoutsFeedback.classList.remove("modal-message--error", "modal-message--success");
+  }
+
+  /** Icônes (SVG fixes) des boutons d'une ligne de la liste. */
+  const LAYOUT_ROW_ICONS = {
+    shape: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linejoin="round" stroke-linecap="round">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="1.5" stroke-dasharray="2.6 2.2" />
+        <path d="M12 4.5v15M12 12h8.5" />
+      </svg>`,
+    rename: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+      </svg>`,
+    share: `<svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 15l6-6M10.5 7.5l1-1a3.5 3.5 0 015 5l-1 1M13.5 16.5l-1 1a3.5 3.5 0 01-5-5l1-1"
+          fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>`,
+  };
+
+  /**
+   * Liste des dispositions enregistrées (« Mes dispositions »). Le gabarit de
+   * chaque ligne ne contient QUE de la structure fixe : le nom (texte libre
+   * saisi par l'utilisateur) et tous les libellés sont posés ensuite par
+   * `textContent` / `setAttribute`, qui n'interprètent jamais de HTML — aucune
+   * injection possible, et les textes suivent la langue courante. La
+   * disposition affichée est signalée (`is-active`, `aria-current`).
+   */
+  function renderLayoutsList() {
+    el.layoutsList.innerHTML = "";
+    el.layoutsCount.textContent = state.layouts.length > 0 ? `(${state.layouts.length})` : "";
+
+    if (state.layouts.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "layouts-empty";
+      empty.textContent = t("layout.empty");
+      el.layoutsList.appendChild(empty);
+      return;
+    }
+
+    state.layouts.forEach((layout) => {
+      const row = document.createElement("li");
+      row.className = "layout-item";
+      row.dataset.layoutId = layout.id;
+      row.innerHTML = `
+        <span class="layout-item-thumb"></span>
+        <button type="button" class="layout-item-apply">
+          <span class="layout-item-name"></span>
+          <span class="layout-item-meta"></span>
+        </button>
+        ${layout.channels ? `<button type="button" class="layout-item-btn layout-item-shape">${LAYOUT_ROW_ICONS.shape}</button>` : ""}
+        <button type="button" class="layout-item-btn layout-item-rename">${LAYOUT_ROW_ICONS.rename}</button>
+        <button type="button" class="layout-item-btn layout-item-share">${LAYOUT_ROW_ICONS.share}</button>
+        <button type="button" class="layout-item-delete">×</button>
+      `;
+      row.querySelector(".layout-item-thumb").appendChild(createLayoutThumbnail(layout));
+
+      const applyButton = row.querySelector(".layout-item-apply");
+      row.querySelector(".layout-item-name").textContent = layout.name;
+      const meta = row.querySelector(".layout-item-meta");
+      if (layout.channels) {
+        meta.textContent = layout.channels.join(", ");
+        applyButton.title = t("layout.apply.streams", { channels: layout.channels.join(", ") });
+      } else {
+        meta.textContent = t("layout.meta.shape", { count: layout.slots });
+        meta.classList.add("is-shape");
+        applyButton.title = t("layout.apply.shape", { count: layout.slots });
+      }
+      applyButton.addEventListener("click", () => applyLayout(layout));
+
+      const shapeButton = row.querySelector(".layout-item-shape");
+      if (shapeButton) {
+        shapeButton.setAttribute("aria-label", t("layout.applyShape", { name: layout.name }));
+        shapeButton.title = t("layout.applyShape.title");
+        shapeButton.addEventListener("click", () => applyLayout(layout, { shapeOnly: true }));
+      }
+
+      const renameButton = row.querySelector(".layout-item-rename");
+      renameButton.setAttribute("aria-label", t("layout.rename", { name: layout.name }));
+      renameButton.title = t("layout.rename.title");
+      renameButton.addEventListener("click", () => startLayoutRename(row, layout));
+
+      const shareButton = row.querySelector(".layout-item-share");
+      shareButton.setAttribute("aria-label", t("layout.share", { name: layout.name }));
+      shareButton.title = t("layout.share.title");
+      shareButton.addEventListener("click", () => copyShareLink(buildLayoutShareUrl(layout)));
+
+      const deleteButton = row.querySelector(".layout-item-delete");
+      deleteButton.setAttribute("aria-label", t("layout.delete", { name: layout.name }));
+      deleteButton.title = t("layout.delete.title");
+      deleteButton.addEventListener("click", () => deleteLayout(layout.id));
+
+      el.layoutsList.appendChild(row);
+      if (renamingLayoutId === layout.id) startLayoutRename(row, layout);
+    });
+    updateLayoutsState();
+  }
+
+  /**
+   * « Renommer » : le nom devient un champ de saisie, à sa place. Entrée (ou
+   * quitter le champ) valide, Échap annule ; un nom refusé (vide, déjà pris)
+   * laisse le champ ouvert avec un message.
+   * @param {HTMLLIElement} row
+   * @param {Layout} layout
+   */
+  function startLayoutRename(row, layout) {
+    renamingLayoutId = layout.id;
+    const applyButton = row.querySelector(".layout-item-apply");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "modal-add-input layout-item-rename-input";
+    input.maxLength = LAYOUT_NAME_MAX_LENGTH;
+    input.autocomplete = "off";
+    input.value = layout.name;
+    input.setAttribute("aria-label", t("layout.rename.input", { name: layout.name }));
+    applyButton.replaceWith(input);
+    row.classList.add("is-renaming");
+    input.focus();
+    input.select();
+
+    let done = false;
+    const finish = (commit) => {
+      if (done) return;
+      if (commit && !renameLayout(layout.id, input.value)) {
+        input.focus();
+        return;
+      }
+      done = true;
+      renamingLayoutId = null;
+      renderLayoutsList();
+      const renamed = el.layoutsList.querySelector(`[data-layout-id="${CSS.escape(layout.id)}"] .layout-item-rename`);
+      if (renamed && document.activeElement === document.body) renamed.focus();
+    };
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        finish(true);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(false);
+      }
+    });
+    // Quitter le champ valide, sauf s'il est retiré parce que la liste est
+    // reconstruite (le panneau se ferme, une autre ligne est renommée…).
+    input.addEventListener("blur", () => {
+      if (input.isConnected) finish(true);
+    });
+  }
+
+  /**
+   * Galerie des dispositions conseillées : un bouton par forme, avec sa
+   * vignette et son libellé. Construite à la première ouverture du panneau (et
+   * refaite au changement de langue) : la disposition affichée n'est ensuite que
+   * mise en valeur (`updateLayoutsState()`), pour ne pas recréer — et faire
+   * perdre le focus à — un bouton qu'on vient de cliquer.
+   */
+  function renderLayoutsGallery() {
+    el.layoutsGallery.innerHTML = "";
+    BUILTIN_LAYOUTS.forEach((builtin) => {
+      const layout = toBuiltinLayout(builtin);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "layouts-gallery-item";
+      button.dataset.layoutId = layout.id;
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", t("layout.gallery.item", { label: layout.name, count: layout.slots }));
+      button.title = button.getAttribute("aria-label");
+      button.appendChild(createLayoutThumbnail(layout));
+      const caption = document.createElement("span");
+      caption.className = "layouts-gallery-label";
+      caption.textContent = layout.name;
+      button.appendChild(caption);
+      // Le nom est recalculé au clic : la langue a pu changer depuis.
+      button.addEventListener("click", () => applyLayout(toBuiltinLayout(builtin)));
+      el.layoutsGallery.appendChild(button);
+    });
+  }
+
+  /**
+   * Met la section des dispositions à jour selon le mur : la barre de la
+   * disposition affichée (affichée / modifiée, « Mettre à jour », « Rétablir »),
+   * la ligne ou la disposition conseillée qui lui correspond, et le bouton
+   * « Réorganiser le mur ». Appelée par `applyGridLayout()` à chaque calcul
+   * (rien à faire tant que la fenêtre est fermée) : cocher ou décocher un
+   * stream dans la liste juste au-dessus met donc la barre à jour aussitôt.
+   * @param {string[]} [visibleChannels] - voir `getVisibleChannels()`.
+   */
+  function updateLayoutsState(visibleChannels) {
+    if (el.modalOverlay.hidden) return;
+    const visible = visibleChannels || getVisibleChannels();
+    const active = getActiveLayout(visible);
+    const activeId = active ? active.id : null;
+    const modified = active ? isLayoutModified(active, visible) : false;
+
+    el.layoutsStatus.hidden = !active;
+    if (active) {
+      let key = "layout.status.shown";
+      if (modified) key = active.builtin ? "layout.status.modifiedBuiltin" : "layout.status.modified";
+      el.layoutsStatusText.textContent = t(key, { name: active.name });
+      el.layoutsStatus.classList.toggle("is-modified", modified);
+      el.layoutsUpdateBtn.hidden = !modified || Boolean(active.builtin);
+      el.layoutsRestoreBtn.hidden = !modified;
+    }
+
+    el.layoutsList.querySelectorAll(".layout-item").forEach((row) => {
+      const isActive = row.dataset.layoutId === activeId;
+      row.classList.toggle("is-active", isActive);
+      const button = row.querySelector(".layout-item-apply");
+      if (button) {
+        if (isActive) button.setAttribute("aria-current", "true");
+        else button.removeAttribute("aria-current");
+      }
+    });
+    el.layoutsGallery.querySelectorAll(".layouts-gallery-item").forEach((button) => {
+      const pressed = String(button.dataset.layoutId === activeId);
+      if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
+    });
+
+    el.layoutsReorderBtn.hidden = state.reorderMode || visible.length === 0;
+  }
+
+  /**
+   * « Réorganiser le mur » (hors mode Réorganiser) : ferme la fenêtre et passe
+   * en mode Réorganiser, où l'on redimensionne les tuiles ; il suffit ensuite
+   * de rouvrir la fenêtre pour enregistrer. Le focus va au bouton du mode, qui
+   * vient de s'enfoncer.
+   */
+  function enterReorderModeFromLayouts() {
+    closeModal();
+    if (!state.reorderMode) {
+      state.reorderMode = true;
+      updateReorderModeUI();
+      persistState();
+    }
+    el.btnToggleReorder.focus();
+  }
+
+  /* ---- Partage d'une disposition par un lien ---- */
+
+  /**
+   * Construit une adresse de partage : celle du site (`location.origin` +
+   * `location.pathname`, SANS le hash ni les paramètres courants), suivie des
+   * paramètres demandés et, s'il y a des chaînes, d'un hash
+   * `#chaine1/chaine2/...` (même format que `writeChannelsToHash()`). Quand le
+   * site est dans une langue autre que le français, le lien porte en tête
+   * `?lang=xx` : il s'ouvre dans la langue de celui qui le partage (le
+   * destinataire peut ensuite la changer avec le bouton de langue).
+   * `URLSearchParams` se charge d'encoder les valeurs (le nom d'une disposition
+   * est du texte libre).
+   * @param {Record<string, string>} params paramètres à ajouter
+   * @param {string[]|null} channels chaînes du hash, ou `null` pour aucun hash
+   * @returns {string}
+   */
+  function buildShareUrl(params, channels) {
+    const query = new URLSearchParams();
+    const language = i18n.getLanguage();
+    if (language !== i18n.DEFAULT_LANGUAGE) query.set("lang", language);
+    Object.entries(params).forEach(([key, value]) => query.set(key, value));
+    const search = query.toString();
+    const hash = channels ? `#${channels.join("/")}` : "";
+    return `${window.location.origin}${window.location.pathname}${search ? `?${search}` : ""}${hash}`;
+  }
 
   /**
    * Une épingle en texte pour un lien de partage : ses quatre bords en
    * MILLIÈMES de la zone, séparés par des points (`0.0.667.667`). Le millième
    * suffit largement (un pixel environ sur un écran de 1920 px), et deux
-   * vignettes qui partagent un bord l'arrondissent pareil : le pavage reste
-   * exact.
+   * vignettes qui partagent un bord l'arrondissent pareil.
    * @param {Pin} pin
    * @returns {string}
    */
@@ -5545,57 +5404,105 @@
     return isValidPin(pin) ? pin : null;
   }
 
-  /** Paramètres d'adresse qu'un lien de partage peut porter en plus de
-   *  `lang` : ceux d'un modèle, et ceux de la disposition des tuiles d'une
-   *  disposition favorite (voir `buildPresetShareUrl()`). Ils sont retirés de
-   *  l'adresse une fois lus (voir `importSharedLayoutFromUrl()`). */
-  const SHARE_PARAMS = ["template", "main", "name", "stars", "sizes"];
-
   /**
-   * Lien de partage d'un modèle : `?template=<vignettes>&main=<n>&name=<nom>`,
-   * les vignettes dans l'ordre de lecture (`encodePin()`, séparées par `_`).
-   * Il n'a pas de hash : un modèle ne contient aucune chaîne, il s'applique
-   * aux streams de celui qui ouvre le lien.
-   * @param {{name: string, cells: Pin[], main: number}} template
+   * Tailles d'une disposition pour un lien : `emplacement-x0.y0.x1.y1`
+   * (millièmes, voir `encodePin()`), séparées par `_`.
+   * @param {Record<number, Pin>} pins
    * @returns {string}
    */
-  function buildTemplateShareUrl(template) {
-    return buildShareUrl(
-      { template: template.cells.map(encodePin).join("_"), main: String(template.main), name: template.name },
-      null
-    );
+  function encodeSizes(pins) {
+    return Object.entries(pins)
+      .map(([slot, pin]) => `${slot}-${encodePin(pin)}`)
+      .join("_");
   }
 
   /**
-   * Ajoute un modèle reçu par un lien, ou retrouve celui qui a déjà
-   * exactement la même forme et la même vignette principale (ouvrir deux fois
-   * le même lien n'en crée pas deux). Si le nom est déjà pris par un modèle
-   * d'une AUTRE forme, un numéro est ajouté (« Principal + 5 (2) ») plutôt que
-   * d'écraser celui de l'utilisateur.
-   * @param {Pin[]} cells
-   * @param {number} main
-   * @param {string} name
-   * @returns {{id: string, name: string, cells: Pin[], main: number}}
+   * Inverse de `encodeSizes()`.
+   * @param {string|null} text
+   * @returns {Record<number, Pin>|null} `null` si illisible
    */
-  function importTemplate(cells, main, name) {
-    const same = state.templates.find(
-      (template) =>
-        template.main === main &&
-        template.cells.length === cells.length &&
-        template.cells.every((pin, index) =>
-          ["x0", "y0", "x1", "y1"].every((key) => Math.abs(pin[key] - cells[index][key]) < 1e-3)
-        )
-    );
-    if (same) return same;
-
-    const base = name.slice(0, 34);
-    let finalName = name;
-    for (let suffix = 2; state.templates.some((item) => item.name.toLowerCase() === finalName.toLowerCase()); suffix++) {
-      finalName = `${base} (${suffix})`;
+  function decodeSizes(text) {
+    const pins = {};
+    const items = (text || "").split("_").filter((item) => item !== "");
+    for (const item of items) {
+      const match = /^(\d+)-(.+)$/.exec(item);
+      const pin = match ? decodePin(match[2]) : null;
+      if (!pin || match[1] in pins) return null;
+      pins[match[1]] = pin;
     }
-    const template = { id: generateTemplateId(), name: finalName, cells, main };
-    state.templates.push(template);
-    return template;
+    return pins;
+  }
+
+  /** Paramètres d'adresse qu'un lien de partage peut porter en plus de `lang`
+   *  (actuels et anciens) : ils sont retirés de l'adresse une fois lus (voir
+   *  `importSharedLayoutFromUrl()`). */
+  const SHARE_PARAMS = ["shape", "stars", "sizes", "name", "template", "main"];
+
+  /**
+   * Lien de partage d'une disposition :
+   *  - AVEC streams : ses chaînes dans le hash (dans l'ordre des
+   *    emplacements), `stars` (les rangs des streams mis en avant : `0.1`),
+   *    `sizes` (voir `encodeSizes()`, vide pour la disposition automatique) et
+   *    `name`. Même format que les liens des anciennes dispositions favorites,
+   *    qui s'ouvrent donc toujours ;
+   *  - FORME SEULE : pas de hash, `shape=<tuiles>.<étoiles>`, `sizes` (si elle
+   *    en a) et `name` ; elle s'applique aux streams de celui qui l'ouvre.
+   * @param {Layout} layout
+   * @returns {string}
+   */
+  function buildLayoutShareUrl(layout) {
+    const sizes = encodeSizes(layout.pins);
+    if (layout.channels) {
+      const stars = layout.channels.slice(0, layout.featured).map((_, rank) => rank);
+      return buildShareUrl({ stars: stars.join("."), sizes, name: layout.name }, layout.channels);
+    }
+    const params = { shape: `${layout.slots}.${layout.featured}` };
+    if (sizes) params.sizes = sizes;
+    params.name = layout.name;
+    return buildShareUrl(params, null);
+  }
+
+  /**
+   * Ajoute une disposition reçue (lien, fichier de configuration), ou retrouve
+   * celle qui est déjà exactement la même (ouvrir deux fois le même lien n'en
+   * crée pas deux). Un nom déjà pris par une AUTRE disposition reçoit un numéro
+   * (« Soirée (2) ») plutôt que d'écraser celle de l'utilisateur.
+   * @param {Layout} data disposition déjà nettoyée (`sanitizeLayout()`)
+   * @returns {{layout: Layout, added: boolean}}
+   */
+  function importLayout(data) {
+    const channelsKey = (layout) => (layout.channels ? layout.channels.join("/") : null);
+    const same = state.layouts.find(
+      (layout) =>
+        layout.slots === data.slots &&
+        layout.featured === data.featured &&
+        channelsKey(layout) === channelsKey(data) &&
+        samePins(layout.pins, data.pins, 1.5e-3)
+    );
+    if (same) return { layout: same, added: false };
+    const layout = { ...data, id: generateLayoutId(), name: getFreeLayoutName(data.name) };
+    state.layouts.push(layout);
+    return { layout, added: true };
+  }
+
+  /**
+   * Forme seule portée par un lien : `shape` + `sizes`, ou un ancien lien de
+   * modèle (`template` + `main`, toutes les vignettes en millièmes).
+   * @param {URLSearchParams} params
+   * @param {string} name
+   * @returns {Layout|null} `null` si illisible
+   */
+  function readSharedShape(params, name) {
+    if (params.has("template")) {
+      const cells = (params.get("template") || "").split("_").map(decodePin);
+      const main = Number(params.get("main"));
+      if (cells.some((cell) => !cell) || !isValidShapeGeometry(cells, main)) return null;
+      return sanitizeLayout({ name, slots: cells.length, featured: 0, pins: getShapeSlotPins(cells, main), channels: null });
+    }
+    const match = /^(\d+)\.(\d)$/.exec(params.get("shape") || "");
+    const pins = decodeSizes(params.get("sizes"));
+    if (!match || !pins) return null;
+    return sanitizeLayout({ name, slots: Number(match[1]), featured: Number(match[2]), pins, channels: null });
   }
 
   /**
@@ -5603,13 +5510,15 @@
    * éventuellement dans son adresse, l'applique, puis retire ces paramètres de
    * l'adresse (`history.replaceState`) : recharger la page ne doit pas la
    * réappliquer par-dessus ce que l'utilisateur a changé depuis.
-   *  - `template` / `main` / `name` : un MODÈLE. Il est ajouté aux modèles de
-   *    ce navigateur (`importTemplate()`), puis appliqué aux streams affichés
+   *  - FORME SEULE (`shape`, ou ancien `template`) : ajoutée aux dispositions
+   *    de ce navigateur (`importLayout()`), puis appliquée aux streams affichés
    *    (ceux du hash du lien s'il en a, sinon ceux de l'utilisateur) ; s'il
-   *    manque des streams, il est seulement ajouté, et un message le dit.
-   *  - `stars` / `sizes` : la disposition des tuiles d'une DISPOSITION
-   *    FAVORITE, appliquée aux chaînes du hash comme un clic sur cette
-   *    disposition (`applyPresetLayout()`), sans l'enregistrer.
+   *    manque des streams, elle est seulement ajoutée, et un message le dit.
+   *  - AVEC STREAMS (`stars` / `sizes`, avec les chaînes du hash) : la
+   *    disposition des tuiles est appliquée à ces chaînes ; si le lien a un
+   *    nom (liens actuels), elle est aussi ajoutée aux dispositions. Les rangs
+   *    de `stars` peuvent être quelconques (anciens liens) : les chaînes sont
+   *    remises dans l'ordre des emplacements, favoris d'abord.
    * Un paramètre illisible (lien abîmé ou modifié) est ignoré avec un message :
    * les streams du lien, eux, s'affichent quand même.
    * Appelée par `init()` après le chargement de l'état et des tailles, AVANT le
@@ -5622,9 +5531,9 @@
     } catch (err) {
       return;
     }
-    const hasTemplate = params.has("template");
-    const hasPresetLayout = params.has("stars") || params.has("sizes");
-    if (!hasTemplate && !hasPresetLayout) return;
+    const hasShape = params.has("shape") || params.has("template");
+    const hasStreamsLayout = params.has("stars") || params.has("sizes");
+    if (!hasShape && !hasStreamsLayout) return;
 
     try {
       const url = new URL(window.location.href);
@@ -5634,67 +5543,77 @@
       // Adresse non modifiable (aperçu, iframe sandboxée…) : sans importance.
     }
 
-    if (hasTemplate) {
-      const pins = (params.get("template") || "").split("_").map(decodePin);
-      const main = Number(params.get("main"));
-      if (pins.some((pin) => !pin) || !isValidTemplateGeometry(pins, main)) {
+    const sharedName = cleanLayoutName(params.get("name") || "");
+
+    if (hasShape) {
+      const data = readSharedShape(params, sharedName || t("layout.shared.defaultName"));
+      if (!data) {
         showToast(t("share.invalid"));
         return;
       }
-      const shape = toTemplateShape(pins, main);
-      const name = (params.get("name") || "").trim().slice(0, 40) || t("template.shared.defaultName");
-      const template = importTemplate(shape.cells, shape.main, name);
-      const result = dispatchOnTemplate(template);
+      const { layout } = importLayout(data);
+      const result = applyLayoutToState(layout, { shapeOnly: true });
       persistState();
       showToast(
         result.ok
-          ? t("share.template.applied", { name: template.name })
-          : t("share.template.saved", { name: template.name, count: result.missing })
+          ? t("share.shape.applied", { name: layout.name })
+          : t("share.shape.saved", { name: layout.name, count: result.missing })
       );
       return;
     }
 
-    // Disposition d'une disposition favorite : n'a de sens qu'avec les chaînes
-    // du hash, auxquelles se rapportent ses rangs et ses emplacements.
+    // Disposition avec streams : n'a de sens qu'avec les chaînes du hash,
+    // auxquelles se rapportent ses rangs et ses emplacements.
     const channels = readChannelsFromHash();
     if (channels.length === 0 || channels.join("/") !== getVisibleChannels().join("/")) return;
-    const stars = (params.get("stars") || "").split(".").filter((part) => part !== "");
-    const sizes = (params.get("sizes") || "").split("_").filter((part) => part !== "");
-    const featured = stars.map((rank) => (/^\d+$/.test(rank) ? channels[Number(rank)] : undefined));
-    const pins = {};
-    let readable = featured.every(Boolean);
-    sizes.forEach((item) => {
-      const match = /^(\d+)-(.+)$/.exec(item);
-      const pin = match ? decodePin(match[2]) : null;
-      if (!pin || match[1] in pins) readable = false;
-      else pins[match[1]] = pin;
-    });
-    const preset = { channels, layout: { featured, pins } };
-    if (!readable || !isValidPresetLayout(preset)) {
+    const ranks = (params.get("stars") || "").split(".").filter((part) => part !== "");
+    const featured = ranks.map((rank) => (/^\d+$/.test(rank) ? channels[Number(rank)] : undefined));
+    const pins = decodeSizes(params.get("sizes"));
+    const ordered = [...featured, ...channels.filter((channel) => !featured.includes(channel))];
+    const data =
+      featured.every(Boolean) && pins
+        ? sanitizeLayout({
+            name: sharedName || t("layout.shared.defaultName"),
+            slots: ordered.length,
+            featured: featured.length,
+            pins,
+            channels: ordered,
+          })
+        : null;
+    if (!data) {
       showToast(t("share.invalid"));
       return;
     }
-    state.activeTemplateId = null;
-    applyPresetLayout(preset);
+    if (sharedName) {
+      const { layout } = importLayout(data);
+      applyLayoutToState(layout);
+      showToast(t("share.layout.saved", { name: layout.name }));
+    } else {
+      applyLayoutToState(data, { remember: false });
+      showToast(t("share.layout.applied"));
+    }
     persistState();
-    showToast(t("share.layout.applied"));
   }
 
   /* ==========================================================================
-   * 12. MODALE "CHANGER LES STREAMS"
+   * 12. MODALE "CHANGER LES STREAMS" ET TRANSFERT DE LA CONFIGURATION
    * ========================================================================== */
 
   function openModal() {
     renderModalChannelsList();
     renderKnownChannelsDatalist();
     hideModalAddError();
-    renderPresetsList();
-    hidePresetFeedback();
-    // Modèles de disposition (fin de la section 11) : la liste de leur onglet.
-    renderTemplatesList();
-    hideTemplateFeedback();
-    selectModalTab(modalTab);
+    hideConfigFeedback();
+    hideLayoutsFeedback();
+    // Dispositions conseillées : construites à la première ouverture.
+    if (el.layoutsGallery.childElementCount === 0) renderLayoutsGallery();
+    // Lien de configuration prêt pour le clic sur « Copier le lien ».
+    prepareConfigLink().catch(() => {});
     el.modalOverlay.hidden = false;
+    // Après l'affichage : la liste met aussi à jour la disposition affichée
+    // (`updateLayoutsState()`, sans effet tant que la fenêtre est fermée).
+    renderLayoutsList();
+    el.modalOverlay.querySelector(".modal").scrollTop = 0;
     el.modalAddInput.focus();
     // Badges « LIVE » de la liste des chaînes (section 10) : vérifiés à
     // l'ouverture, puis revérifiés tant que la fenêtre reste ouverte.
@@ -5702,77 +5621,481 @@
   }
 
   function closeModal() {
+    // Un renommage en cours est abandonné (la liste sera reconstruite à la
+    // prochaine ouverture).
+    renamingLayoutId = null;
     el.modalOverlay.hidden = true;
     stopLiveStatusRefresh();
-  }
-
-  /**
-   * Onglet affiché en bas de la fenêtre : `"presets"` (Dispositions favorites)
-   * ou `"templates"` (Modèles de disposition). Gardé d'une ouverture de la
-   * fenêtre à l'autre (en mémoire seulement).
-   * @type {"presets"|"templates"}
-   */
-  let modalTab = "presets";
-
-  /**
-   * Affiche un onglet (motif d'onglets ARIA) : son panneau est seul visible,
-   * il est `aria-selected="true"` et seul dans l'ordre de tabulation
-   * (`tabindex` 0, l'autre -1 : on passe de l'un à l'autre aux flèches, voir
-   * `onModalTabKeyDown()`).
-   * @param {"presets"|"templates"} tab
-   */
-  function selectModalTab(tab) {
-    modalTab = tab === "templates" ? "templates" : "presets";
-    [
-      [el.modalTabPresets, el.modalPanelPresets, "presets"],
-      [el.modalTabTemplates, el.modalPanelTemplates, "templates"],
-    ].forEach(([tabButton, panel, name]) => {
-      const selected = name === modalTab;
-      tabButton.setAttribute("aria-selected", String(selected));
-      tabButton.tabIndex = selected ? 0 : -1;
-      panel.hidden = !selected;
-    });
-  }
-
-  /**
-   * Clavier sur les onglets, comme le recommande le motif ARIA : flèches
-   * gauche/droite pour passer à l'autre, Début/Fin pour le premier/dernier ;
-   * l'onglet atteint s'affiche aussitôt et reçoit le focus.
-   * @param {KeyboardEvent} event
-   */
-  function onModalTabKeyDown(event) {
-    const order = ["presets", "templates"];
-    let next = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      const step = event.key === "ArrowRight" ? 1 : -1;
-      next = order[(order.indexOf(modalTab) + step + order.length) % order.length];
-    } else if (event.key === "Home") {
-      next = order[0];
-    } else if (event.key === "End") {
-      next = order[order.length - 1];
-    }
-    if (!next) return;
-    event.preventDefault();
-    selectModalTab(next);
-    (next === "presets" ? el.modalTabPresets : el.modalTabTemplates).focus();
   }
 
   /**
    * La touche Échap ferme la modale "Changer les streams", comme le bouton
    * « Valider » et un clic sur le fond assombri (le focus n'est pas rendu à
    * l'élément qui l'a ouverte, comme pour ces deux autres moyens de la
-   * fermer). Même geste que pour la fenêtre d'aide (section 14).
+   * fermer). Même geste que pour la fenêtre d'aide (section 14). La fenêtre
+   * d'import, ouverte par-dessus, passe avant.
    * @param {KeyboardEvent} event
    */
   function onModalKeyDown(event) {
-    if (event.key === "Escape" && !el.modalOverlay.hidden) {
+    if (event.key === "Escape" && !el.modalOverlay.hidden && el.importOverlay.hidden) {
       event.preventDefault();
       closeModal();
     }
   }
 
+  /* ---- Transférer la configuration vers un autre navigateur ---- */
+
+  /*
+   * Tout ce que StreamWall retient est propre à CE navigateur (localStorage).
+   * Le bas de la fenêtre "Changer les streams" permet de l'emporter ailleurs :
+   *  - « Copier le lien » : un lien `#config=…` qui contient TOUTE la
+   *    configuration, compressée (`encodeConfigForUrl()`) ; l'ouvrir dans un
+   *    autre navigateur propose de l'importer. Elle est dans le HASH, qui n'est
+   *    jamais envoyé au serveur ;
+   *  - « Télécharger » : la même chose dans un fichier .json lisible ;
+   *  - « Importer… » : relit un tel fichier.
+   * La configuration comprend les chaînes (et celles affichées), les
+   * dispositions enregistrées et la disposition affichée, les streams mis en
+   * avant, les tailles ajustées à la main, les réglages du chat, le mode
+   * Réorganiser, le thème et la langue (`buildConfigPayload()`).
+   * Avant d'importer, une petite fenêtre (#import-overlay) résume ce qu'elle
+   * contient et propose de REMPLACER la configuration de ce navigateur (écrite
+   * telle quelle, puis la page est rechargée) ou d'y AJOUTER ce qui manque
+   * (chaînes et dispositions, sans rien retirer ni changer les réglages).
+   * Une configuration reçue est une donnée extérieure : tout est nettoyé
+   * (`sanitizeConfigData()`) avant d'être écrit — noms de chaînes compris, qui
+   * sont ensuite insérés dans des gabarits HTML.
+   */
+
+  /** Version du format d'export (champ `format`), pour pouvoir le faire
+   *  évoluer en continuant de relire les anciens fichiers. */
+  const CONFIG_FORMAT = 1;
+
+  /** Début du hash d'un lien de configuration (`#config=<données>`). */
+  const CONFIG_HASH_PREFIX = "config=";
+
+  /** Au-delà de cette longueur, un lien risque d'être coupé par certaines
+   *  messageries : le message de copie conseille alors le fichier. */
+  const CONFIG_LINK_LONG = 8000;
+
+  /**
+   * La configuration complète de ce navigateur, prête à exporter.
+   * @returns {{app: string, format: number, exportedAt: string, data: object}}
+   */
+  function buildConfigPayload() {
+    return {
+      app: "streamwall",
+      format: CONFIG_FORMAT,
+      exportedAt: new Date().toISOString(),
+      data: {
+        entries: state.entries.map(({ name, visible }) => ({ name, visible })),
+        featured: [...state.featuredChannels],
+        sizes: Object.fromEntries(manualLayouts),
+        layouts: state.layouts,
+        activeLayout: state.activeLayout,
+        chatVisible: state.chatVisible,
+        chatChannel: state.chatChannel,
+        keptChats: [...state.keptChats],
+        chatSync: state.chatSync,
+        reorderMode: state.reorderMode,
+        theme: state.theme,
+        lang: i18n.getLanguage(),
+      },
+    };
+  }
+
+  /**
+   * Nettoie la configuration d'un fichier ou d'un lien, sans jamais planter.
+   * Chaque champ est vérifié, et simplement ignoré s'il est inexploitable.
+   * @param {unknown} payload
+   * @returns {object|null} les champs retenus, ou `null` si ce n'est pas une
+   *   configuration StreamWall
+   */
+  function sanitizeConfigData(payload) {
+    if (payload === null || typeof payload !== "object" || payload.app !== "streamwall") return null;
+    if (!Number.isInteger(payload.format) || payload.format < 1 || payload.format > CONFIG_FORMAT) return null;
+    const data = payload.data;
+    if (data === null || typeof data !== "object") return null;
+
+    const cleanNames = (list) =>
+      Array.isArray(list)
+        ? [...new Set(list.map((name) => (typeof name === "string" ? sanitizeChannelName(name) : "")).filter(Boolean))]
+        : [];
+    const result = {};
+
+    if (Array.isArray(data.entries)) {
+      const seen = new Set();
+      result.entries = [];
+      data.entries.forEach((entry) => {
+        const name = entry && typeof entry.name === "string" ? sanitizeChannelName(entry.name) : "";
+        if (!name || seen.has(name)) return;
+        seen.add(name);
+        result.entries.push({ name, visible: entry.visible === true });
+      });
+    }
+    if (Array.isArray(data.featured)) result.featured = cleanNames(data.featured).slice(0, MAX_FEATURED_CHANNELS);
+    if (data.sizes && typeof data.sizes === "object" && !Array.isArray(data.sizes)) {
+      result.sizes = {};
+      Object.entries(data.sizes).forEach(([signature, pins]) => {
+        const match = /^([0-2]):(\d+)$/.exec(signature);
+        if (!match || pins === null || typeof pins !== "object") return;
+        const entries = Object.entries(pins);
+        const valid =
+          entries.length > 0 &&
+          entries.every(([slot, pin]) => /^\d+$/.test(slot) && Number(slot) < Number(match[2]) && isValidPin(pin));
+        if (valid) result.sizes[signature] = copyPins(pins);
+      });
+    }
+    if (Array.isArray(data.layouts)) result.layouts = sanitizeLayouts(data.layouts);
+    if ("activeLayout" in data) result.activeLayout = sanitizeActiveLayout(data.activeLayout);
+    ["chatVisible", "chatSync", "reorderMode"].forEach((key) => {
+      if (typeof data[key] === "boolean") result[key] = data[key];
+    });
+    if (typeof data.chatChannel === "string") result.chatChannel = sanitizeChannelName(data.chatChannel);
+    if (Array.isArray(data.keptChats)) result.keptChats = cleanNames(data.keptChats);
+    if (data.theme === "light" || data.theme === "dark") result.theme = data.theme;
+    if (i18n.SUPPORTED_LANGUAGES.includes(data.lang)) result.lang = data.lang;
+    return result;
+  }
+
+  /**
+   * Octets -> base64url (alphabet sans `+`, `/` ni `=`, sûr dans un hash).
+   * @param {Uint8Array} bytes
+   * @returns {string}
+   */
+  function bytesToBase64Url(bytes) {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  /**
+   * base64url -> octets.
+   * @param {string} text
+   * @returns {Uint8Array}
+   */
+  function base64UrlToBytes(text) {
+    const base64 = text.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(base64 + "===".slice((base64.length + 3) % 4));
+    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  }
+
+  /**
+   * Fait passer des octets dans un flux de (dé)compression du navigateur.
+   * @param {Uint8Array} bytes
+   * @param {CompressionStream|DecompressionStream} stream
+   * @returns {Promise<Uint8Array>}
+   */
+  async function pipeBytes(bytes, stream) {
+    const response = new Response(new Blob([bytes]).stream().pipeThrough(stream));
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  /**
+   * La configuration en texte pour un lien : JSON compressé (`deflate-raw`,
+   * préfixe `z`) quand le navigateur sait compresser, sinon JSON brut
+   * (préfixe `j`), en base64url dans les deux cas.
+   * @param {object} payload
+   * @returns {Promise<string>}
+   */
+  async function encodeConfigForUrl(payload) {
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    if (typeof CompressionStream === "function") {
+      try {
+        return `z${bytesToBase64Url(await pipeBytes(bytes, new CompressionStream("deflate-raw")))}`;
+      } catch (err) {
+        // Compression refusée : repli sur le JSON brut ci-dessous.
+      }
+    }
+    return `j${bytesToBase64Url(bytes)}`;
+  }
+
+  /**
+   * Inverse de `encodeConfigForUrl()`.
+   * @param {string} text
+   * @returns {Promise<unknown>} la configuration décodée (pas encore nettoyée)
+   */
+  async function decodeConfigFromUrl(text) {
+    let bytes = base64UrlToBytes(text.slice(1));
+    if (text[0] === "z") {
+      if (typeof DecompressionStream !== "function") throw new Error("decompression unavailable");
+      bytes = await pipeBytes(bytes, new DecompressionStream("deflate-raw"));
+    } else if (text[0] !== "j") {
+      throw new Error("unknown config encoding");
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  /**
+   * Les données d'un lien de configuration dans le hash, ou `null`.
+   * @returns {string|null}
+   */
+  function readConfigFromHash() {
+    const hash = window.location.hash.replace(/^#/, "");
+    return hash.startsWith(CONFIG_HASH_PREFIX) ? hash.slice(CONFIG_HASH_PREFIX.length) : null;
+  }
+
+  function showConfigFeedback(message, isError) {
+    el.configFeedback.textContent = message;
+    el.configFeedback.hidden = false;
+    el.configFeedback.classList.toggle("modal-message--error", isError);
+    el.configFeedback.classList.toggle("modal-message--success", !isError);
+  }
+
+  function hideConfigFeedback() {
+    el.configFeedback.hidden = true;
+    el.configFeedback.classList.remove("modal-message--error", "modal-message--success");
+  }
+
+  /**
+   * Dernier lien de configuration calculé, et la configuration qu'il porte
+   * (sans la date) : voir `prepareConfigLink()`.
+   * @type {{key: string|null, url: string|null}}
+   */
+  let configLinkCache = { key: null, url: null };
+
+  /**
+   * Calcule à l'avance le lien de configuration (la compression est
+   * asynchrone). Certains navigateurs n'autorisent l'écriture dans le
+   * presse-papiers que PENDANT le clic : préparé à l'ouverture de la fenêtre et
+   * après chaque changement fait dedans, le lien est prêt au moment du clic.
+   * @returns {Promise<string>}
+   */
+  async function prepareConfigLink() {
+    const payload = buildConfigPayload();
+    const key = JSON.stringify(payload.data);
+    if (configLinkCache.key === key) return configLinkCache.url;
+    const url = `${window.location.origin}${window.location.pathname}#${CONFIG_HASH_PREFIX}${await encodeConfigForUrl(payload)}`;
+    configLinkCache = { key, url };
+    return url;
+  }
+
+  /** « Copier le lien » : lien `#config=…` vers ce site, dans le presse-papiers. */
+  function copyConfigLink() {
+    const copy = (url) =>
+      writeToClipboard(url).then(() =>
+        showConfigFeedback(t(url.length > CONFIG_LINK_LONG ? "config.link.copiedLong" : "config.link.copied"), false)
+      );
+    // Lien déjà prêt pour cette configuration : copié pendant le clic même.
+    if (configLinkCache.key === JSON.stringify(buildConfigPayload().data)) {
+      copy(configLinkCache.url);
+    } else {
+      prepareConfigLink()
+        .then(copy)
+        .catch(() => showConfigFeedback(t("config.error.unreadable"), true));
+    }
+  }
+
+  /** « Télécharger » : la configuration en .json lisible. */
+  function downloadConfigFile() {
+    const json = JSON.stringify(buildConfigPayload(), null, 2);
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `streamwall-configuration-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showConfigFeedback(t("config.file.downloaded"), false);
+  }
+
+  /**
+   * « Importer… » : lit le fichier choisi, puis propose de l'importer.
+   * @param {Event} event
+   */
+  async function onConfigFileChosen(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      openImportDialog(JSON.parse(await file.text()));
+    } catch (err) {
+      showConfigFeedback(t("config.error.unreadable"), true);
+    }
+  }
+
+  /**
+   * Configuration en attente de confirmation dans la fenêtre d'import.
+   * @type {object|null}
+   */
+  let pendingConfig = null;
+
+  /** Élément qui avait le focus avant la fenêtre d'import (rendu à la fermeture). */
+  let importReturnFocusTo = null;
+
+  /**
+   * Ouvre la fenêtre d'import pour une configuration (fichier ou lien) : résume
+   * ce qu'elle contient, et propose Remplacer / Ajouter / Annuler. Une donnée
+   * qui n'est pas une configuration StreamWall est refusée avec un message.
+   * @param {unknown} payload
+   */
+  function openImportDialog(payload) {
+    const data = sanitizeConfigData(payload);
+    if (!data) {
+      if (!el.modalOverlay.hidden) showConfigFeedback(t("config.error.unreadable"), true);
+      else showToast(t("config.error.unreadable"));
+      return;
+    }
+    pendingConfig = data;
+    const channels = (data.entries || []).length;
+    const layouts = (data.layouts || []).length;
+    const date = typeof payload.exportedAt === "string" ? new Date(payload.exportedAt) : null;
+    const summary = [
+      t("config.import.channels", { count: channels }),
+      t("config.import.layouts", { count: layouts }),
+    ].join(t("config.import.and"));
+    el.importSummary.textContent =
+      date && !Number.isNaN(date.getTime())
+        ? t("config.import.summary.dated", {
+            summary,
+            date: date.toLocaleDateString(i18n.getLanguage(), { day: "numeric", month: "long", year: "numeric" }),
+          })
+        : t("config.import.summary", { summary });
+    importReturnFocusTo = document.activeElement;
+    el.importOverlay.hidden = false;
+    el.importReplaceBtn.focus();
+  }
+
+  function closeImportDialog() {
+    el.importOverlay.hidden = true;
+    pendingConfig = null;
+    if (importReturnFocusTo && importReturnFocusTo.isConnected) importReturnFocusTo.focus();
+    importReturnFocusTo = null;
+  }
+
+  /**
+   * « Remplacer ma configuration » : écrit la configuration importée à la place
+   * de celle de ce navigateur (un champ absent reprend sa valeur par défaut),
+   * puis recharge la page sur l'adresse nue — ni hash (les streams affichés
+   * sont ceux de la configuration) ni `?lang=` (sa langue s'applique).
+   */
+  function replaceConfig() {
+    const data = pendingConfig;
+    if (!data) return;
+    const json = (value) => JSON.stringify(value);
+    const writes = [
+      [STORAGE_KEY_ENTRIES, data.entries, json],
+      [STORAGE_KEY_FEATURED, data.featured, json],
+      [STORAGE_KEY_LAYOUTS, data.sizes, json],
+      [STORAGE_KEY_SAVED_LAYOUTS, data.layouts, json],
+      [STORAGE_KEY_ACTIVE_LAYOUT, data.activeLayout || undefined, json],
+      [STORAGE_KEY_CHAT_VISIBLE, data.chatVisible, json],
+      [STORAGE_KEY_CHAT_CHANNEL, data.chatChannel || undefined, String],
+      [STORAGE_KEY_KEPT_CHATS, data.keptChats, json],
+      [STORAGE_KEY_CHAT_SYNC, data.chatSync, json],
+      [STORAGE_KEY_REORDER_MODE, data.reorderMode, json],
+      [STORAGE_KEY_THEME, data.theme, String],
+      [i18n.STORAGE_KEY_LANG, data.lang, String],
+    ];
+    try {
+      writes.forEach(([key, value, serialize]) => {
+        if (value === undefined) localStorage.removeItem(key);
+        else localStorage.setItem(key, serialize(value));
+      });
+      [LEGACY_STORAGE_KEY_PRESETS, LEGACY_STORAGE_KEY_TEMPLATES, LEGACY_STORAGE_KEY_ACTIVE_TEMPLATE].forEach((key) =>
+        localStorage.removeItem(key)
+      );
+    } catch (err) {
+      closeImportDialog();
+      showToast(t("config.error.storage"));
+      return;
+    }
+    // Adresse nue, puis rechargement : un simple changement d'adresse qui ne
+    // retire que le hash ne rechargerait pas la page.
+    try {
+      history.replaceState(null, "", window.location.pathname);
+    } catch (err) {
+      // Adresse non modifiable : le rechargement suffit.
+    }
+    window.location.reload();
+  }
+
+  /**
+   * « Ajouter à la mienne » : ajoute les chaînes inconnues (décochées : le mur
+   * ne change pas) et les dispositions qui manquent (`importLayout()` : une
+   * disposition identique n'est pas dupliquée, un nom pris reçoit un numéro).
+   * Rien n'est retiré, aucun réglage ne change.
+   */
+  function mergeConfig() {
+    const data = pendingConfig;
+    if (!data) return;
+    const known = new Set(state.entries.map((entry) => entry.name));
+    let channels = 0;
+    (data.entries || []).forEach(({ name }) => {
+      if (known.has(name)) return;
+      known.add(name);
+      state.entries.push({ name, visible: false });
+      channels++;
+    });
+    let layouts = 0;
+    (data.layouts || []).forEach((layout) => {
+      if (importLayout(layout).added) layouts++;
+    });
+    closeImportDialog();
+    applyEntriesChange();
+    if (!el.modalOverlay.hidden) {
+      renderModalChannelsList();
+      renderLayoutsList();
+    }
+    const message =
+      channels + layouts > 0
+        ? t("config.merged", {
+            summary: [
+              t("config.import.channels", { count: channels }),
+              t("config.import.layouts", { count: layouts }),
+            ].join(t("config.import.and")),
+          })
+        : t("config.merged.nothing");
+    if (!el.modalOverlay.hidden) showConfigFeedback(message, false);
+    else showToast(message);
+  }
+
+  /**
+   * Fenêtre d'import : Échap annule, et Tab reste à l'intérieur (comme pour la
+   * fenêtre d'aide, `aria-modal` seul n'empêche pas tous les navigateurs de
+   * tabuler dans la page cachée derrière).
+   * @param {KeyboardEvent} event
+   */
+  function onImportKeyDown(event) {
+    if (el.importOverlay.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeImportDialog();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = Array.from(el.importOverlay.querySelectorAll("button"));
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  /**
+   * Un lien de configuration ouvert (au chargement, ou collé dans la barre
+   * d'adresse d'un onglet déjà ouvert) : propose de l'importer. Le hash a déjà
+   * été remplacé par la liste des streams (`writeChannelsToHash()`), pour qu'un
+   * rechargement ne repropose pas l'import.
+   * @param {string} encoded données du lien (`readConfigFromHash()`)
+   */
+  async function handleConfigLink(encoded) {
+    try {
+      openImportDialog(await decodeConfigFromUrl(encoded));
+    } catch (err) {
+      showToast(t("config.error.unreadable"));
+    }
+  }
+
   /* ==========================================================================
-   * 13. PARTAGE : COPIER LE LIEN D'UN PRESET OU D'UN MODÈLE + TOAST DE CONFIRMATION
+   * 13. PARTAGE : COPIER UN LIEN + TOAST DE CONFIRMATION
    * ========================================================================== */
 
   let toastTimeoutId = null;
@@ -5831,27 +6154,30 @@
   }
 
   /**
+   * Écrit du texte dans le presse-papiers : l'API Clipboard moderne, ou le
+   * repli `execCommand("copy")` si elle est indisponible ou refuse.
+   * @param {string} text
+   * @returns {Promise<void>} résolue une fois la copie tentée
+   */
+  function writeToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopyToClipboard(text));
+    }
+    fallbackCopyToClipboard(text);
+    return Promise.resolve();
+  }
+
+  /**
    * Copie une URL dans le presse-papiers et affiche un toast de
-   * confirmation. Utilisée exclusivement par les boutons de partage des
-   * dispositions favorites (voir `renderPresetsList()` et
-   * `buildPresetShareUrl()`) et des modèles de disposition (voir
-   * `renderTemplatesList()` et `buildTemplateShareUrl()`) : il n'y a plus de
-   * bouton "Copier le lien" global pour la composition actuellement affichée.
+   * confirmation. Utilisée par le bouton de partage de chaque disposition
+   * (voir `renderLayoutsList()` et `buildLayoutShareUrl()`) ; le lien de
+   * configuration a son propre message, dans la fenêtre (`copyConfigLink()`).
+   * Il n'y a pas de bouton "Copier le lien" global pour la composition
+   * affichée à l'instant t.
    * @param {string} url
    */
   function copyShareLink(url) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard
-        .writeText(url)
-        .then(() => showToast(t("toast.linkCopied")))
-        .catch(() => {
-          fallbackCopyToClipboard(url);
-          showToast(t("toast.linkCopied"));
-        });
-    } else {
-      fallbackCopyToClipboard(url);
-      showToast(t("toast.linkCopied"));
-    }
+    writeToClipboard(url).then(() => showToast(t("toast.linkCopied")));
   }
 
   /* ==========================================================================
@@ -6087,17 +6413,13 @@
     // langue courante ; un message d'erreur ou de confirmation encore affiché
     // (dans l'ancienne langue) est effacé plutôt que traduit.
     renderModalChannelsList();
-    renderPresetsList();
     hideModalAddError();
-    hidePresetFeedback();
-    // Modèles de disposition : la liste de leur onglet, et le panneau des
-    // modèles (galerie des dispositions conseillées, modèle en cours de
-    // modification) ; le nom tapé est gardé.
-    renderTemplatesList();
-    hideTemplateFeedback();
-    hideTemplatePanelFeedback();
-    renderTemplateGallery();
-    updateTemplateEditingLabel();
+    hideConfigFeedback();
+    // Dispositions : la galerie des dispositions conseillées (noms traduits)
+    // et la liste ; le nom tapé est gardé.
+    if (el.layoutsGallery.childElementCount > 0) renderLayoutsGallery();
+    hideLayoutsFeedback();
+    if (!el.modalOverlay.hidden) renderLayoutsList();
   }
 
   /**
@@ -6221,47 +6543,34 @@
     // plutôt que d'attendre une nouvelle tentative d'ajout.
     el.modalAddInput.addEventListener("input", hideModalAddError);
 
-    el.modalPresetSaveBtn.addEventListener("click", () => {
-      const result = savePresetFromCurrentState(el.modalPresetNameInput.value);
-      showPresetFeedback(result.message, !result.ok);
-      if (result.ok) {
-        el.modalPresetNameInput.value = "";
-      }
-    });
-    el.modalPresetNameInput.addEventListener("keydown", (event) => {
+    // Dispositions (section 11), dans la même fenêtre : on y enregistre le
+    // mur (bouton, ou Entrée dans le champ du nom), on met à jour ou rétablit
+    // la disposition affichée, et on passe en mode Réorganiser.
+    el.layoutSaveBtn.addEventListener("click", saveLayoutFromWall);
+    el.layoutNameInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
-        el.modalPresetSaveBtn.click();
+        saveLayoutFromWall();
       }
     });
+    el.layoutNameInput.addEventListener("input", hideLayoutsFeedback);
+    el.layoutsUpdateBtn.addEventListener("click", updateActiveLayoutFromWall);
+    el.layoutsRestoreBtn.addEventListener("click", restoreActiveLayout);
+    el.layoutsReorderBtn.addEventListener("click", enterReorderModeFromLayouts);
 
-    // Onglets "Dispositions favorites" / "Modèles de disposition" (section 12).
-    [el.modalTabPresets, el.modalTabTemplates].forEach((tabButton) => {
-      tabButton.addEventListener("click", () => selectModalTab(tabButton.dataset.tab));
-      tabButton.addEventListener("keydown", onModalTabKeyDown);
+    // Transfert de la configuration (section 12) : lien, fichier, import, et
+    // la fenêtre de confirmation d'import.
+    el.configCopyLinkBtn.addEventListener("click", copyConfigLink);
+    el.configDownloadBtn.addEventListener("click", downloadConfigFile);
+    el.configImportBtn.addEventListener("click", () => el.configImportInput.click());
+    el.configImportInput.addEventListener("change", onConfigFileChosen);
+    el.importReplaceBtn.addEventListener("click", replaceConfig);
+    el.importMergeBtn.addEventListener("click", mergeConfig);
+    el.importCancelBtn.addEventListener("click", closeImportDialog);
+    el.importOverlay.addEventListener("click", (event) => {
+      if (event.target === el.importOverlay) closeImportDialog();
     });
-
-    // Modèles de disposition (fin de la section 11) : "Créer un modèle" de
-    // l'onglet des modèles passe en mode Réorganiser ; le bouton du menu ouvre
-    // le panneau déroulant, qui enregistre la disposition du mur (bouton, ou
-    // Entrée dans le champ du nom), et se ferme par Échap ou un clic ailleurs.
-    el.templateCreateBtn.addEventListener("click", startTemplateCreation);
-    el.btnTemplates.addEventListener("click", toggleTemplatePanel);
-    // La fenêtre change de taille (ou le menu se compacte) : le panneau ouvert
-    // suit son bouton.
-    window.addEventListener("resize", () => {
-      if (isTemplatePanelOpen()) positionTemplatePanel();
-    });
-    document.addEventListener("pointerdown", onTemplatePanelOutsidePointer);
-    document.addEventListener("keydown", onTemplatePanelKeyDown);
-    el.templateSaveBtn.addEventListener("click", saveTemplateFromWall);
-    el.templateNameInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        saveTemplateFromWall();
-      }
-    });
-    el.templateNameInput.addEventListener("input", hideTemplatePanelFeedback);
+    document.addEventListener("keydown", onImportKeyDown);
 
     el.modalConfirm.addEventListener("click", closeModal);
     document.addEventListener("keydown", onModalKeyDown);
@@ -6271,6 +6580,14 @@
     });
 
     window.addEventListener("hashchange", () => {
+      // Lien de configuration collé dans la barre d'adresse : on propose de
+      // l'importer, et l'adresse reprend la liste des streams.
+      const config = readConfigFromHash();
+      if (config) {
+        writeChannelsToHash();
+        handleConfigLink(config);
+        return;
+      }
       const channelsFromHash = readChannelsFromHash();
       if (channelsFromHash.join("/") !== getVisibleChannels().join("/")) {
         channelsFromHash.forEach((name) => addChannelEntry(name));
@@ -6297,14 +6614,18 @@
   }
 
   function init() {
+    // Lien de configuration (`#config=…`, section 12) : lu AVANT
+    // loadInitialState(), qui remplace le hash par la liste des streams. Son
+    // import est proposé une fois la page affichée.
+    const configFromLink = readConfigFromHash();
     loadInitialState();
     // Avant le premier rendu (updateReorderModeUI() plus bas appelle
     // applyGridLayout()) : les tailles ajustées à la main lors d'une visite
     // précédente doivent déjà être connues à ce moment-là.
     loadManualLayouts();
-    // Une disposition reçue par un lien de partage (modèle, ou tailles et
-    // étoiles d'une disposition favorite) s'applique avant le premier rendu ;
-    // un modèle a pu changer les streams affichés, d'où la mise à jour du hash.
+    // Une disposition reçue par un lien de partage s'applique avant le premier
+    // rendu ; elle a pu changer les streams affichés, d'où la mise à jour du
+    // hash.
     importSharedLayoutFromUrl();
     // Le lien a pu masquer des chaînes : elles perdent leur étoile.
     state.featuredChannels = getActiveFeaturedChannels();
@@ -6326,6 +6647,7 @@
     // pour que la liste apparaisse (applyEntriesChange() la maintient à
     // jour ENSUITE, mais ne s'exécute jamais au tout premier chargement).
     renderKnownChannelsDatalist();
+    if (configFromLink) handleConfigLink(configFromLink);
   }
 
   if (document.readyState === "loading") {

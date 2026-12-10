@@ -41,7 +41,9 @@ données ni processus serveur.
   bouton « × » à côté de chaque chaîne permet de l'oublier définitivement.
 - **Bouton « + » du menu, toujours affiché** (à gauche de « Réorganiser »,
   que le mode Réorganiser soit actif ou non) : il ouvre la fenêtre
-  "Changer les streams", pour ajouter une chaîne ou gérer celles qu'on a déjà.
+  "Changer les streams", pour ajouter une chaîne ou gérer celles qu'on a déjà,
+  enregistrer ou appliquer une disposition, et transférer sa configuration
+  vers un autre navigateur.
   **C'est, avec le bouton « Ajouter des streams » de l'état vide (quand aucun
   stream n'est affiché), le seul moyen d'ouvrir cette fenêtre** : il n'y a
   ni bouton "Changer les streams" séparé dans le menu, ni tuile « + » dans
@@ -126,38 +128,29 @@ données ni processus serveur.
   tapé (ex. "ze" propose "zerator" s'il a déjà été ajouté ici). Limité aux
   chaînes déjà utilisées dans ce navigateur, pas au catalogue Twitch
   complet (voir "Limitations connues").
-- **Dispositions favorites ("presets")** : la combinaison de streams
-  actuellement affichée peut être enregistrée sous un nom, pour être
-  rappelée en un clic depuis la modale "Changer les streams", sans avoir
-  à recocher chaque chaîne une à une. Elle retient aussi **la disposition
-  des tuiles** : l'ordre des streams, ceux qui sont mis en avant et **la
-  taille de chaque tuile** ajustée à la main — un clic rétablit tout cela
-  (une petite icône de tuiles signale les dispositions qui retiennent des
-  tailles ; voir section 13). Sauvegardées en `localStorage`.
-  Chaque disposition a aussi son propre **bouton de partage** (icône
-  lien) : il copie dans le presse-papiers un lien pointant vers SES
-  chaînes à elle, **avec ses streams mis en avant et la taille de ses
-  tuiles**, indépendamment de ce qui est affiché à l'instant t —
-  pas de bouton "Copier le lien" global dans le menu. Un bouton
-  **« Créer un modèle »** en tire un modèle de disposition (point suivant).
-- **Modèles de disposition** (un **onglet** à côté de « Dispositions
-  favorites ») : un modèle ne retient que la **forme** des tuiles, sans chaînes,
-  avec une **vignette principale**. Pas d'écran à part : on le crée — ou le
-  modifie — sur le mur lui-même, en mode Réorganiser, avec le bouton
-  **« Modèles de disposition »** du menu, qui ouvre un **panneau déroulant** :
-  les **dispositions conseillées** (« Principal + 5 », « 2 × 2 »…, un clic en
-  applique une) et **« Enregistrer le modèle »**, qui fait de la disposition
-  affichée un modèle. Sa vignette principale est la tuile du **stream
-  principal**, signalé par une **couronne** à côté de son étoile. On peut aussi
-  partir d'une disposition favorite déjà enregistrée. **Appliqué**, il répartit les
-  streams affichés sur ses vignettes (le stream principal dans la vignette
-  principale) et **désactive les streams en trop** (décochés, pas oubliés).
-  Un modèle n'est qu'une **organisation enregistrée** : il n'ouvre aucun
-  "mode" à part, le mur s'utilise ensuite exactement comme d'habitude (point
-  suivant). Chaque modèle se **partage** par un lien qui porte sa forme (voir
-  section 18).
+- **Dispositions** (dans la fenêtre du bouton **« + »**, sous la liste des
+  chaînes) : une disposition retient la **forme du
+  mur** — nombre de tuiles, streams mis en avant, **taille de chaque tuile**
+  ajustée à la main — et, si on le souhaite (case « Retenir les streams
+  affichés »), **ses streams**, chacun à sa place. Un clic sur son nom la
+  rétablit : avec ses streams, ou en **forme seule**, en répartissant les
+  streams affichés sur ses tuiles (le stream principal dans la tuile
+  principale, les streams en trop décochés, pas oubliés). La fenêtre signale la
+  disposition **affichée**, ou **modifiée** depuis, avec « Mettre à jour » et
+  « Rétablir » ; on y renomme, partage ou supprime une disposition, et il
+  propose des **dispositions conseillées** (« Principal + 5 », « 2 × 2 »…). Ce
+  système unique remplace les anciennes « dispositions favorites » et les
+  anciens « modèles de disposition », repris automatiquement. Chaque
+  disposition se **partage** par un lien (ses streams avec leurs étoiles et
+  tailles, ou sa forme seule) — pas de bouton "Copier le lien" global dans le
+  menu (voir section 13).
+- **Transférer sa configuration** vers un autre navigateur ou appareil (bas de
+  la fenêtre "Changer les streams") : par un **lien** `#config=…` (compressé,
+  dans le hash, jamais envoyé au serveur) ou un **fichier** `.json`. À
+  l'import, on choisit de **remplacer** sa configuration ou d'y **ajouter** ce
+  qui manque (voir section 18).
 - **Boutons de chaque tuile, dans son coin en haut à droite** (hors mode
-  Réorganiser), **modèle appliqué ou non** : **« Recharger »** relance le
+  Réorganiser), **disposition appliquée ou non** : **« Recharger »** relance le
   lecteur de ce seul stream (figé, en retard sur le direct…) en gardant son
   son ; à partir de deux streams, une **couronne** pleine signale le stream
   principal, et sur les autres tuiles la couronne **« Mettre en principal »**
@@ -170,7 +163,7 @@ données ni processus serveur.
   clavier aussi, et en permanence sur écran tactile, à côté de la vidéo). En mode Réorganiser, les mêmes boutons sont
   dans la barre de la tuile (voir section 19).
 - **Lecture continue** : Twitch met en pause les lecteurs recouverts (fenêtre,
-  panneau, message…) ou dont l'onglet passe en arrière-plan ; StreamWall les
+  message…) ou dont l'onglet passe en arrière-plan ; StreamWall les
   relance seul ensuite, sauf ceux que l'utilisateur a mis en pause (voir
   section 22).
 - **Badge LIVE dans la liste des chaînes** (fenêtre "Changer les streams") :
@@ -183,14 +176,13 @@ données ni processus serveur.
   masquage de la barre / aide « i » / logo GitHub**, positionné en haut à droite de la page (pas de
   bouton "Changer les streams" séparé dans le menu : voir le point sur le
   bouton « + » ci-dessus ; pas de bouton "Copier le lien" non plus : voir le
-  point sur les dispositions favorites). Le **logo GitHub**, tout à droite,
+  point sur les dispositions). Le **logo GitHub**, tout à droite,
   ouvre le dépôt du projet dans un nouvel onglet (voir "Lien GitHub du menu"
   dans la Personnalisation). « Réorganiser » (quatre flèches) et
   « Afficher/Masquer le chat » (bulle, **barrée** quand le chat est affiché, en
   CSS d'après `aria-pressed`) sont des icônes, dont le nom est dans `title` et
-  `aria-label`. En mode Réorganiser, « Réinitialiser la vue » et « Modèles de
-  disposition » apparaissent **à gauche** du « + » : les autres boutons ne
-  bougent pas.
+  `aria-label`. En mode Réorganiser, « Réinitialiser la vue » apparaît **tout à
+  gauche** du menu : les autres boutons ne bougent pas.
 - **En-tête masqué automatiquement**, pour le plein écran (touche F11) : le
   bouton **flèche vers le haut** du menu, entre le chat et l'aide (violet tant
   qu'il est actif), fait remonter
@@ -202,7 +194,7 @@ données ni processus serveur.
 - **Fenêtre d'aide** (bouton **« i »** du menu) : elle explique **toutes les
   options du site, avec des captures d'écran** numérotées et un sommaire
   cliquable — menu, ajout de streams, son, mode Réorganiser, mise en avant,
-  redimensionnement, chat, dispositions favorites, modèles de disposition,
+  redimensionnement, chat, dispositions, changement de navigateur,
   thème, clavier et écran tactile, données mémorisées. Elle se ferme avec « × », un clic à côté ou la
   touche Échap, et son focus clavier est géré (voir section 16).
 - **Site bilingue, français et anglais** : le bouton **« EN » / « FR »**, en
@@ -221,7 +213,7 @@ données ni processus serveur.
   une composition de streams précise.
 - La disposition complète (chaînes connues et leur statut, mode
   Réorganiser, thème, langue, visibilité du chat, chaîne de chat sélectionnée,
-  synchronisation des chats, dispositions favorites, modèles de disposition) est sauvegardée en
+  synchronisation des chats, dispositions) est sauvegardée en
   `localStorage` pour être restaurée à la prochaine visite.
 
 ## Structure du projet
@@ -241,7 +233,7 @@ streamwall/
 │   ├── logo_mode_*.png        Les originaux (415 x 453), utilisés par le README
 │   ├── favicon.ico            Favicon (fichier ICO : 16, 32 et 48 px)
 │   ├── og-image.jpg           Image d'aperçu pour les réseaux sociaux (1200 x 630)
-│   └── help/                  Captures d'écran de la fenêtre d'aide : 12 PNG en français, 12 dans en/ en anglais (section 16)
+│   └── help/                  Captures d'écran de la fenêtre d'aide : 10 PNG en français, 10 dans en/ en anglais (section 16)
 ├── documentation.md    Cette documentation technique (fonctionnement, déploiement, personnalisation)
 └── README.md           Présentation du projet (page d'accueil GitHub)
 ```
@@ -380,7 +372,9 @@ zone de lecteurs (`#players-grid`) :
 **Le bouton « + » du menu.** Ajouter et gérer des streams ne dépend pas de
 ce mode : le bouton **« + »** (`#btn-add`, dans le menu, à gauche de
 "Réorganiser") est **toujours affiché** et ouvre la fenêtre "Changer les
-streams" (`openModal()`). C'est, avec le bouton "Ajouter des streams" de
+streams" (`openModal()`), qui réunit la liste des chaînes, les dispositions
+(section 13) et le transfert de la configuration (section 18). C'est, avec le
+bouton "Ajouter des streams" de
 l'état vide (`#btn-empty-add`, quand aucun stream n'est affiché), le seul
 point d'entrée vers cette fenêtre : il n'y a pas de bouton "Changer les
 streams" séparé dans le menu. Il n'y a **plus de tuile « + »** dans la zone
@@ -567,8 +561,8 @@ streams ont des rangées à cette taille ou plus, les derniers se partagent des
 rangées plus serrées en dessous. Elle retient la répartition qui laisse le plus de
 streams en lecture. Exemples : téléphone en paysage avec le chat et 3 streams,
 2 en lecture (le principal sur toute la largeur) ; 20 streams sur 1440 × 810, 16 en
-lecture au lieu d'aucun. Une disposition ajustée à la main, ou un modèle, est
-respectée telle quelle.
+lecture au lieu d'aucun. Une disposition ajustée à la main (à la souris, ou en
+appliquant une disposition enregistrée) est respectée telle quelle.
 
 **Des cellules aux pixels.** `cellToTile()` réduit chaque cellule d'un
 demi-écart sur les côtés qui touchent une autre tuile, puis
@@ -753,7 +747,7 @@ le son, et un seul :
 
 - le stream **retiré** avait le son : le principal le prend, sauf si un autre
   stream affiché l'a déjà. Si tout était coupé, tout le reste ;
-- le principal est un **nouveau** lecteur (disposition favorite) : il démarre avec
+- le principal est un **nouveau** lecteur (disposition appliquée avec ses streams) : il démarre avec
   le son, les streams déjà affichés sont coupés.
 
 Tant qu'un lecteur charge (avant `READY`), le SDK Twitch répond toujours « pas
@@ -789,10 +783,15 @@ pas les chaînes, et `writeChannelsToHash()` le conserve puisqu'elle ne réécri
 que le hash (section 17).
 
 Un lien de **partage** peut porter, de la même façon avant le hash, une
-**disposition** : `stars` et `sizes` pour celle d'une disposition favorite
-(section 13), `template`, `main` et `name` pour un modèle de disposition
-(section 18). Ces paramètres ne servent qu'une fois : `importSharedLayoutFromUrl()`
-les lit au chargement, applique la disposition, puis les retire de l'adresse.
+**disposition** (section 13) : `stars`, `sizes` et `name` pour une disposition
+avec streams, `shape`, `sizes` et `name` pour une forme seule (et `template` /
+`main` dans les liens des anciens modèles). Ces paramètres ne servent qu'une
+fois : `importSharedLayoutFromUrl()` les lit au chargement, applique la
+disposition, puis les retire de l'adresse.
+
+Un hash qui commence par **`config=`** n'est pas une liste de chaînes : c'est un
+lien de configuration (section 18). `readChannelsFromHash()` l'ignore, et le
+hash est remplacé par la liste des streams affichés une fois l'import proposé.
 
 ### 7. Glisser-déposer (drag and drop)
 
@@ -904,12 +903,16 @@ complet — chaînes connues et leur statut, mode Réorganiser, thème, langue
 (clé `streamwall:lang`, écrite par i18n.js : section 17),
 visibilité du chat, chaîne de chat sélectionnée, synchronisation des chats (clé
 `streamwall:chatFollowsMain` : section 10), chaînes mises en avant
-(section 5), tailles ajustées à la main (section 15), dispositions
-favorites (avec, pour chacune, ses favoris et ses tailles : section 13),
-modèles de disposition (clé `streamwall:templates`) et modèle appliqué (clé
-`streamwall:activeTemplate` : section 18) — est
+(section 5), tailles ajustées à la main (section 15), dispositions (clé
+`streamwall:savedLayouts`) et disposition affichée (clé
+`streamwall:activeLayout` : section 13) — est
 sauvegardé dans
-`localStorage` (voir `persistState()` et `loadInitialState()`).
+`localStorage` (voir `persistState()` et `loadInitialState()`). Les clés des
+versions précédentes (`streamwall:presets`, `streamwall:templates`,
+`streamwall:activeTemplate`) sont converties au premier chargement puis
+effacées (`migrateLegacyLayouts()`, section 13). Au chargement, les chaînes
+enregistrées sont elles aussi nettoyées (`sanitizeChannelName()`, sans
+doublon). Pour emporter tout cet état dans un autre navigateur : section 18.
 
 ### 10. Panneau de chat : iframe directe (et non SDK JS)
 
@@ -1006,7 +1009,7 @@ c'est pourquoi ce n'est pas le comportement par défaut.
 défaut** ; tant que ça l'est, le bouton est violet et indique « Désynchroniser les
 chats » (`updateChatSyncButton()`). `applyGridLayout()` appelle alors `syncChatToMain()` avec le stream
 de l'emplacement 0, donc à chaque changement de principal (couronne, étoile,
-ordre, ajout, retrait, modèle) : le panneau affiche son chat. Avec deux streams
+ordre, ajout, retrait, disposition appliquée) : le panneau affiche son chat. Avec deux streams
 mis en avant, c'est le premier, celui qui a le son. La synchronisation ne va que
 dans ce sens : choisir un chat dans la liste ne change pas le mur, mais
 **l'arrête**. Un chat « Gardé chargé » est retrouvé sans rechargement, comme
@@ -1092,162 +1095,274 @@ puisqu'un humain est en train de regarder le formulaire.
 > formé mais inexistant affichera donc toujours l'écran d'erreur standard
 > du lecteur Twitch une fois ajouté (voir aussi "Limitations connues").
 
-### 13. Dispositions favorites (presets) et partage
+### 13. Dispositions : un seul système (forme, streams, partage)
 
-Section dédiée dans la modale "Changer les streams" (sous la liste des
-chaînes), qui permet d'enregistrer sous un nom la combinaison de chaînes
-**visibles** actuelle **avec la disposition de ses tuiles** — leur ordre, les
-streams mis en avant et la taille de chaque tuile ajustée à la main — puis de
-la rappeler, ou de la partager, plus tard en un clic. Une disposition est
-stockée ainsi (`state.presets`, écrit dans `streamwall:presets`) :
+Une **disposition** retient la **forme du mur** — le nombre de tuiles, les
+streams mis en avant et la taille de chaque tuile ajustée à la main — et, si
+l'utilisateur le souhaite, **ses streams**. Elle remplace deux systèmes des
+versions précédentes, qui se recoupaient et se bloquaient l'un l'autre : les
+« dispositions favorites » (des streams avec leurs tailles, dans un onglet de
+la fenêtre « Changer les streams ») et les « modèles de disposition » (une
+forme seule, créée en mode Réorganiser avec un panneau à part, et suspendue
+par la moindre étoile). Tout se passe désormais au même endroit : la
+**fenêtre du bouton « + »** (« Changer les streams »), sous la liste des
+chaînes (section 11 d'`app.js`).
+
+**Le modèle de données.** `state.layouts` (clé `streamwall:savedLayouts`) :
 
 ```json
 {
-  "id": "preset-lx3k9-a1b2c3",
-  "name": "Soirée entre amis",
-  "channels": ["aaaa", "bbbb", "cccc"],
-  "layout": {
-    "featured": ["aaaa"],
-    "pins": { "0": { "x0": 0, "y0": 0, "x1": 0.6, "y1": 0.6 } }
-  }
+  "id": "layout-mxhi6d04-t8o63b",
+  "name": "Soirée ranked",
+  "slots": 4,
+  "featured": 1,
+  "pins": { "0": { "x0": 0, "y0": 0, "x1": 0.6, "y1": 0.6 } },
+  "channels": ["aaaa", "bbbb", "cccc", "dddd"]
 }
 ```
 
-- `savePresetFromCurrentState(name)` capture `getVisibleChannels()` (donc
-  l'ordre d'affichage courant) **et** `captureCurrentLayout()` : `featured`,
-  les streams mis en avant parmi les chaînes visibles, dans l'ordre des
-  emplacements ; `pins`, une **copie** des épingles que `manualLayouts`
-  mémorise pour la combinaison affichée (`getCurrentLayoutSignature()`, voir
-  section 15), au format d'`manualLayouts` (numéro d'emplacement -> rectangle en
-  fractions de la zone). `pins` vaut `{}` quand rien n'a été redimensionné :
-  c'est la disposition par défaut, et elle est bien enregistrée comme telle.
-  Un nom déjà utilisé (comparé sans tenir compte de la casse) **met à jour** le
-  preset existant — chaînes, favoris et tailles — plutôt que d'en créer un
-  doublon. Le message de confirmation dit ce qui a été retenu en plus des
-  chaînes (« … enregistrée, avec les streams mis en avant et la taille des
-  tuiles. »).
-- **Pourquoi la disposition se retrouve à l'identique.** Les tailles
-  appartiennent aux EMPLACEMENTS et non aux chaînes (section 15) ; l'emplacement
-  d'une chaîne se déduit de l'ordre des chaînes visibles et de ses favoris
-  (les favoris d'abord, dans l'ordre de `state.featuredChannels`, puis les
-  autres dans l'ordre d'affichage). Le preset retenant l'ordre des chaînes ET
-  les favoris, chaque chaîne retombe sur son emplacement d'origine, donc sur sa
-  taille d'origine. Les épingles étant des fractions de la zone, elles
-  s'adaptent à une fenêtre d'une autre taille.
-- `applyPreset(preset)` rend visibles les chaînes du preset (dans son
-  ordre), et repasse invisibles — SANS les oublier — les autres chaînes
-  actuellement connues, exactement comme décocher une case dans la liste
-  (section 2). Une chaîne du preset qui n'a jamais été ajoutée est créée
-  à la volée. Ensuite, si le preset a un `layout`, `applyPresetLayout()`
-  rétablit la disposition des tuiles :
-  - les **favoris** deviennent exactement ceux du preset (les étoiles
-    actuelles sont remplacées, y compris en localStorage) ;
-  - les **tailles** de la combinaison obtenue remplacent celles qui y étaient
-    mémorisées dans `manualLayouts`, puis sont écrites en localStorage
-    (`saveManualLayouts()`). Si le preset avait été enregistré sans
-    redimensionnement (`pins` vide), elles sont **effacées** : on retrouve la
-    disposition par défaut. Appliquer un preset écrase donc les tailles que
-    la combinaison avait avant — comme si on les avait ajustées à la main ;
-  - les épingles sont **copiées** (`copyPins()`), à l'enregistrement comme à
-    l'application : un redimensionnement modifie les épingles en place, et
-    partager le même objet ferait changer le preset en douce. Redimensionner
-    APRÈS avoir appliqué un preset ne le modifie donc pas ; pour l'actualiser,
-    on l'enregistre à nouveau sous le même nom.
-- **Les anciennes dispositions** (enregistrées avant que les tailles ne soient
-  retenues) n'ont pas de `layout` : elles ne rétablissent que leurs chaînes,
-  et laissent tailles et favoris tels quels, exactement comme avant. Leur
-  infobulle le dit, et les enregistrer à nouveau sous le même nom leur fait
-  retenir la disposition.
-- Dans la liste, la ligne d'une disposition qui retient des tailles ajustées
-  à la main porte une petite **icône de tuiles** (`.modal-preset-layout`,
-  `hasCustomSizes()`), et l'infobulle du nom annonce ce qu'un clic rétablit.
-  Une disposition enregistrée avec la disposition par défaut n'a pas d'icône :
-  il n'y a pas de taille particulière à signaler.
-- Chaque ligne de la liste a aussi un **bouton de partage** (icône lien,
-  `.modal-preset-share`), qui copie dans le presse-papiers un lien
-  pointant vers LES CHAÎNES DU PRESET, pas forcément celles affichées à
-  l'instant t. `buildPresetShareUrl(preset)` construit l'URL avec
-  `buildShareUrl()` : `location.origin` + `location.pathname` + des paramètres
-  + un hash `#chaine1/chaine2/...` (même format que `writeChannelsToHash()`,
-  section 6) — **et non** à partir de `location.href`, précisément pour
-  ignorer le hash et les paramètres courants et ne refléter que le preset.
-  **Le lien porte aussi la disposition des tuiles** du preset, dans deux
-  paramètres d'adresse (le hash, lui, reste la seule liste des streams) :
+- `slots` : le nombre de tuiles (1 à `MAX_LAYOUT_SLOTS`, 50) ;
+- `featured` : le nombre de streams mis en avant (0 à `MAX_FEATURED_CHANNELS`,
+  2). Il fait partie de la forme : il choisit la disposition par défaut
+  (section 5) et la signature `étoiles:tuiles` sous laquelle les tailles sont
+  mémorisées (section 15). Une étoile sans autre stream à côté ne compte pas
+  (`getEffectiveFeatured()`, même règle qu'`isFeatureSplitActive()`) ;
+- `pins` : les tailles ajustées à la main, au format de `manualLayouts`
+  (numéro d'emplacement -> rectangle en fractions de la zone). `{}` veut dire
+  « disposition automatique » : la disposition par défaut, qui s'adapte à la
+  forme de l'écran — elle est enregistrée comme telle ;
+- `channels` : les chaînes **dans l'ordre des emplacements** — les mises en
+  avant d'abord, la première étant le stream principal, puis les autres dans
+  l'ordre d'affichage (`getChannelsBySlot()`) —, ou `null` pour une **forme
+  seule**.
 
-  ```
-  https://votre-domaine.com/?stars=1&sizes=0-0.0.700.700#aaaa/bbbb/cccc/dddd
-  ```
+Les tailles appartenant aux EMPLACEMENTS et non aux chaînes (section 15),
+retenir l'ordre des emplacements suffit pour que chaque chaîne retombe sur sa
+tuile d'origine ; les épingles étant des fractions, elles s'adaptent à une
+fenêtre d'une autre taille.
 
-  - `stars` : les streams mis en avant, par leur **rang** dans la liste du
-    hash (`1` = `bbbb` ; `0.2` = le 1er et le 3e) ;
-  - `sizes` : les épingles (section 15), `emplacement-x0.y0.x1.y1` séparées par
-    `_`, les bords en **millièmes** de la zone (`encodePin()`). Le millième
-    suffit (un pixel environ sur 1920 px), et deux tuiles qui partagent un
-    bord l'arrondissent pareil.
+La disposition appliquée en dernier est retenue dans `state.activeLayout`
+(clé `streamwall:activeLayout`) : `{ "id": "…", "shapeOnly": false }`, où
+`shapeOnly` dit si elle a été appliquée en forme seule.
 
-  Les deux paramètres sont présents, **éventuellement vides**, dès que le
-  preset a un `layout` : `?stars=&sizes=` veut dire "aucun favori, taille par
-  défaut", ce qui compte aussi (le destinataire ne doit pas garder ses propres
-  tailles pour cette combinaison). Un preset ancien, sans `layout`, ne partage
-  que ses chaînes, comme avant. À l'ouverture, `importSharedLayoutFromUrl()`
-  (appelée par `init()` avant le premier rendu) relit ces paramètres, vérifie
-  la disposition obtenue avec `isValidPresetLayout()` et l'applique aux chaînes
-  du hash avec `applyPresetLayout()` — exactement comme un clic sur la
-  disposition, mais **sans l'enregistrer** dans les dispositions du
-  destinataire —, puis retire `stars` et `sizes` de l'adresse
-  (`history.replaceState`) : recharger la page ne doit pas réappliquer la
-  disposition par-dessus ce qui a été changé depuis. Un toast le confirme ;
-  un paramètre illisible (lien abîmé ou modifié à la main) est ignoré avec un
-  message, et les streams du lien s'affichent quand même. Quand le site est
-  en anglais, le lien porte aussi `?lang=en` (section 17), en tête. Il n'y a
-  donc **pas** de bouton "Copier le lien" global dans le menu : partager "ce
-  qui est affiché maintenant" passe par enregistrer un preset (même
-  éphémère) puis cliquer sur son bouton de partage.
-- Chaque ligne a enfin un bouton **« Créer un modèle »** (icône de tuiles
-  étoilée, `.modal-preset-template`) : il applique ce preset, passe en mode
-  Réorganiser et ouvre le panneau des modèles avec son nom
-  (`startTemplateFromPreset()`, section 18).
-- Stockées dans `localStorage` (`STORAGE_KEY_PRESETS`), donc propres à ce
-  navigateur — elles ne voyagent pas dans l'URL, à la différence des
-  chaînes visibles.
-- **Robustesse du stockage.** Au chargement, `sanitizePresets()` écarte les
-  entrées inexploitables (ni nom ni liste de chaînes) et, pour les autres,
-  retire un `layout` corrompu (`isValidPresetLayout()`) : au plus
-  `MAX_FEATURED_CHANNELS` favoris, sans doublon et parmi les chaînes du preset,
-  épingles valides (`isValidPin()`, section 15) dont le numéro
-  d'emplacement existe. Une disposition dont le `layout` est abîmé reste
-  utilisable : elle se comporte alors comme une ancienne, sans jamais planter.
+**La section des dispositions** (`#modal-layouts`) est dans la fenêtre
+« Changer les streams », entre la liste des chaînes et « Transférer ma
+configuration » : choisir ses streams et la forme du mur se fait au même
+endroit. Elle est remplie à l'ouverture de la fenêtre (`openModal()` : la
+liste, la galerie au premier passage, la barre de la disposition affichée). La
+fenêtre, plus large que les autres (480 px, `.modal--streams`, pour cinq
+dispositions conseillées par rangée), défile si l'écran est peu haut ; son
+pied — le message des dispositions et « Valider » — reste alors collé en bas
+(`position: sticky`). Fermer la fenêtre abandonne un renommage en cours ; rien
+d'autre n'est perdu. Échap dans le champ d'un renommage l'annule sans fermer la
+fenêtre. De haut en bas :
 
-Les noms de presets sont du **texte libre** saisi par l'utilisateur
-(contrairement aux noms de chaînes, restreints à `[a-z0-9_]` par
-construction) : `renderPresetsList()` ne les insère jamais dans du HTML — le
-gabarit ne contient que de la structure fixe, et le nom (comme tous les
-libellés, traduits : section 17) est posé par `textContent` / `setAttribute`,
-qui n'interprètent jamais de HTML. Aucune injection n'est possible, même avec
-des guillemets ou des balises dans le nom.
+1. un lien **« Réorganiser le mur »** (`enterReorderModeFromLayouts()`), à
+   droite du titre, affiché hors du mode Réorganiser dès qu'un stream est
+   affiché : il ferme la fenêtre et passe en mode Réorganiser (le focus va au
+   bouton « Réorganiser » du menu), pour redimensionner les tuiles avant de
+   rouvrir la fenêtre et d'enregistrer ;
+2. la **barre de la disposition affichée** (`#layouts-status`, voir plus bas) ;
+3. **le nom et « Enregistrer »** (bouton ou Entrée, `saveLayoutFromWall()`), avec
+   la case **« Retenir les streams affichés »** (cochée par défaut) : le mur
+   AFFICHÉ devient une disposition. `captureWall()` relève le nombre de tuiles,
+   les étoiles qui comptent, une COPIE des épingles mémorisées pour la
+   combinaison (un redimensionnement ultérieur ne doit pas la modifier en douce)
+   et les streams dans l'ordre des emplacements, gardés seulement si la case est
+   cochée. Un nom déjà pris (sans tenir compte de la casse) **met à jour** la
+   disposition de ce nom. Elle devient la disposition affichée, sans que rien ne
+   bouge, et le message dit ce qui a été retenu (`describeLayout()` : « 4
+   streams, 1 mis en avant, tailles ajustées », ou « forme seule (…) ») ;
+4. **« Mes dispositions »** (`renderLayoutsList()`) : par ligne, une vignette de
+   la forme (`createLayoutThumbnail()`, d'après les cellules que le solveur
+   calcule pour une zone aux proportions du mur, `getLayoutCells()` : la tuile
+   principale en violet, celle du second stream mis en avant en violet clair),
+   le nom — un clic applique la disposition —, les streams retenus ou « Forme
+   seule · N tuiles », puis **« Appliquer à mes streams »** (forme seule ;
+   seulement sur une disposition avec streams), **« Renommer »** (le nom devient
+   un champ, à sa place : Entrée ou quitter le champ valide, Échap annule, un nom
+   vide ou déjà pris est refusé — `startLayoutRename()`, `renameLayout()`),
+   **partage** et **suppression** ;
+5. **« Dispositions conseillées »** (`renderLayoutsGallery()`, construite à la
+   première ouverture puis seulement mise à jour, pour ne pas faire perdre le
+   focus au bouton cliqué) : `BUILTIN_LAYOUTS` — côte à côte, Principal + 2,
+   Principal + 3 à droite, Principal + 3 en bas, 2 × 2, Principal + 5, 3 × 2,
+   Principal + 7 et 3 × 3 —, des formes seules sous l'identifiant
+   `builtin:<key>` (`toBuiltinLayout()`, `getLayoutById()`), dont le nom suit la
+   langue ; celle qui est affichée est mise en valeur (`aria-pressed`) ;
+6. le **message** (`#layouts-feedback`), dans le pied de la fenêtre, à gauche
+   de « Valider » : disposition appliquée ou enregistrée, erreur. Il reste
+   visible quand la fenêtre a défilé, et sa place est réservée pour que le pied
+   ne change pas de hauteur.
 
-Les dispositions favorites sont dans le premier des deux **onglets** du bas de
-la modale (« Dispositions favorites », à côté de « Modèles de disposition » :
-section 18). L'onglet contient, au-dessus du champ de nom, une
-phrase qui explique ce qu'une disposition retient (streams, ordre, mis en
-avant, taille des tuiles). Elle est plus haute qu'avant : `.modal` a donc un
-`max-height` (la hauteur de l'écran moins 32 px) et **défile** sur un écran de
-faible hauteur — un téléphone en paysage, par exemple — au lieu de sortir de
-l'écran en rendant « Valider » inatteignable.
+**Appliquer une disposition** (`applyLayout()`, qui appelle
+`applyLayoutToState()` puis redessine) :
+
+- **avec ses streams** (`placeLayoutStreams()`) : ses chaînes deviennent
+  visibles dans leur ordre (une chaîne jamais ajoutée ici est créée à la
+  volée), les autres sont décochées SANS être oubliées, comme une case décochée
+  (section 2), et ses étoiles deviennent exactement celles du mur
+  (`state.featuredChannels`) ;
+- **en forme seule** (disposition sans streams, disposition conseillée, ou
+  « Appliquer à mes streams ») : `dispatchStreamsOnLayout()` —
+  1. ordre de répartition : les streams affichés dans l'ordre de leurs
+     emplacements (le principal d'abord) ; à la suite, si besoin, les chaînes
+     connues mais masquées, dans leur ordre ;
+  2. les N premiers (N = nombre de tuiles) deviennent les streams affichés,
+     dans cet ordre, et **les autres sont décochés** (pas oubliés). S'il en
+     manque même en réaffichant tous les masqués, **rien ne change** et un
+     message dit combien en ajouter : une tuile vide laisserait un trou, ce que
+     le mur ne fait jamais (section 4) ;
+  3. les premiers d'entre eux prennent les étoiles de la disposition.
+
+Dans les deux cas, la forme est écrite comme une **disposition ajustée à la
+main** (`writeLayoutSizes()`) : ses épingles, copiées, sous sa signature dans
+`manualLayouts` — ou rien si elle n'en a pas : on retrouve alors la disposition
+automatique, ce qui efface les tailles que cette combinaison avait. Tout le
+reste — calcul des cellules, 100 % de la zone, redimensionnement,
+réorganisation — est la mécanique habituelle : une disposition n'est qu'une
+façon de remplir l'ordre des chaînes, les étoiles et `manualLayouts`. Rien
+n'est verrouillé, et les étoiles font partie de la forme au lieu de la
+suspendre. Le message résume ce qui s'est passé (« 2 streams en trop ont été
+décochés », « 1 stream masqué a été réaffiché pour la remplir »).
+
+**La disposition affichée.** `getActiveLayout()` renvoie la disposition
+appliquée en dernier tant que l'écran a sa FORME : même nombre de tuiles, même
+nombre d'étoiles qui comptent. Ajouter ou retirer un stream, ou changer les
+étoiles, la **suspend** ; revenir à sa forme la retrouve. Tant qu'elle
+s'applique, sa ligne est en violet (`aria-current`, ou `aria-pressed` dans la
+galerie) et la barre sous le titre de la section (`updateLayoutsState()`,
+rappelée par `applyGridLayout()` à chaque calcul tant que la fenêtre est
+ouverte : cocher un stream dans la liste juste au-dessus la met à jour) dit
+« « … » est affichée. » — ou **« a été modifiée depuis »** dès que
+`isLayoutModified()` voit des tailles différentes (`samePins()`, à 1e-4 près)
+ou, pour une disposition appliquée avec ses streams, d'autres streams ou à
+d'autres places. Deux boutons apparaissent alors :
+
+- **« Mettre à jour »** (`updateActiveLayoutFromWall()`) : la disposition prend
+  les tailles actuelles, et ses streams actuels si elle a été appliquée avec
+  eux. Absent pour une disposition conseillée : la barre invite plutôt à
+  l'enregistrer sous un nom ;
+- **« Rétablir »** (`restoreActiveLayout()`) : la réapplique telle qu'elle a été
+  enregistrée, de la même façon qu'elle avait été appliquée.
+
+« Réinitialiser la vue » efface les tailles de la combinaison sans toucher à la
+disposition enregistrée : si elle avait des tailles, elle apparaît alors comme
+modifiée, et « Rétablir » les retrouve.
+
+**Partager une disposition.** Le bouton de partage de sa ligne copie un lien
+(`buildLayoutShareUrl()`, via `buildShareUrl()` : `location.origin` +
+`location.pathname` + des paramètres + un hash éventuel — **et non**
+`location.href`, pour ne refléter que la disposition) :
+
+```
+https://votre-domaine.com/?stars=0&sizes=0-0.0.600.600&name=Soir%C3%A9e#aaaa/bbbb/cccc/dddd
+https://votre-domaine.com/?shape=6.0&sizes=0-0.0.667.667_1-667.0.1000.333_…&name=Principal+%2B+5
+```
+
+- **avec streams** : les chaînes dans le hash, dans l'ordre des emplacements ;
+  `stars`, les **rangs** des streams mis en avant dans cette liste (`0`, ou
+  `0.1` — ce sont toujours les premiers, mais un rang quelconque reste lu :
+  c'est le format des anciennes dispositions favorites) ; `sizes`, les épingles
+  `emplacement-x0.y0.x1.y1` séparées par `_`, les bords en **millièmes** de la
+  zone (`encodeSizes()`, `encodePin()` ; le millième suffit — un pixel environ
+  sur 1920 px — et deux tuiles qui partagent un bord l'arrondissent pareil).
+  `stars` et `sizes` sont présents même vides : `?stars=&sizes=` veut dire
+  « aucune étoile, disposition automatique », ce qui compte aussi ;
+- **forme seule** : pas de hash, `shape=<tuiles>.<étoiles>` et `sizes` (si elle
+  a des tailles) ;
+- `name` : le nom, encodé par `URLSearchParams` ; `lang` en tête quand le site
+  est en anglais (section 17).
+
+À l'ouverture, `importSharedLayoutFromUrl()` (appelée par `init()` après le
+chargement de l'état, avant le premier rendu) lit ces paramètres et les retire
+aussitôt de l'adresse (`history.replaceState`, liste `SHARE_PARAMS`) : recharger
+la page ne doit pas réappliquer la disposition par-dessus ce qui a été changé
+depuis. Ensuite :
+
+- **forme seule** (`shape`, ou les anciens `template` + `main` d'un modèle de
+  disposition, décodés par `readSharedShape()` et vérifiés par
+  `isValidShapeGeometry()`) : la disposition est ajoutée à celles du
+  destinataire (`importLayout()`) et appliquée à ses streams ; s'il en manque,
+  elle est seulement ajoutée, et le toast le dit ;
+- **avec streams** (`stars` / `sizes`, seulement si le hash du lien est bien ce
+  qui s'affiche) : la disposition est appliquée à ces chaînes et, si le lien a
+  un nom (liens actuels), ajoutée aux dispositions du destinataire. Un ancien
+  lien de disposition favorite, sans nom, est appliqué sans être enregistré.
+
+`importLayout()` ne crée pas de doublon : une disposition déjà présente avec
+les mêmes tuiles, étoiles, streams et tailles (à un millième et demi près,
+l'arrondi du lien) est réutilisée ; un nom déjà pris par une AUTRE disposition
+reçoit un numéro (« Soirée (2) », `getFreeLayoutName()`) plutôt que d'écraser
+celle de l'utilisateur. Un paramètre illisible (lien abîmé ou modifié à la main)
+est ignoré avec un message, et les streams du lien s'affichent quand même. Il
+n'y a pas de bouton « Copier le lien » global dans le menu : partager « ce qui
+est affiché maintenant » passe par l'enregistrer (même brièvement) puis copier
+son lien. Pour emporter TOUTE la configuration, voir section 18.
+
+**Formes en vignettes.** Les dispositions conseillées et les anciens modèles
+sont décrits par des vignettes (rectangles en fractions de la zone, dans l'ordre
+de lecture : `compareReadingOrder()`), nettoyées par `normalizeShapeCells()` —
+les bords presque égaux deviennent exactement égaux, ceux qui frôlent le bord
+de la zone y sont collés —, dont l'une est la vignette principale. Une telle
+forme n'est acceptée (`isValidShapeGeometry()`) que si ses vignettes valides
+**pavent** la zone — aucun chevauchement, surface totale égale à la zone à un
+millième près — et qu'elle se découpe en deux de proche en proche sans
+traverser de vignette (`isGuillotineTiling()`) : c'est la seule forme de pavage
+que le solveur sait respecter exactement (section 4). Un « moulinet » de cinq
+vignettes pave bien la zone, mais aucune coupe ne le sépare.
+`getShapeSlotPins()` en fait des épingles : la principale à l'emplacement 0,
+puis les autres dans l'ordre de lecture.
+
+**Reprise des anciennes données.** Au chargement, `migrateLegacyLayouts()`
+convertit une fois pour toutes les clés des versions précédentes, ajoute le
+résultat aux dispositions, puis efface ces clés :
+
+- `streamwall:presets` (dispositions favorites,
+  `{ name, channels, layout?: { featured, pins } }`) -> dispositions avec
+  streams (`convertLegacyPreset()`). Leurs chaînes étaient rangées dans l'ordre
+  d'affichage et leurs étoiles à part : elles sont remises dans l'ordre des
+  emplacements (favoris d'abord), ce qui garde chaque taille à sa place. Une
+  disposition trop ancienne pour retenir les tailles, ou aux tailles
+  illisibles, prend la disposition automatique ;
+- `streamwall:templates` (modèles, `{ name, cells, main }`) -> formes seules,
+  toutes tuiles épinglées, sans étoile (`convertLegacyTemplate()`) ;
+- `streamwall:activeTemplate` -> la disposition affichée, en forme seule.
+
+Un nom porté à la fois par une disposition favorite et par un modèle reçoit un
+numéro.
+
+**Robustesse et sécurité.** Au chargement comme à la réception d'un lien ou
+d'une configuration (section 18), `sanitizeLayout()` écarte une disposition
+inexploitable : nom vide (il est nettoyé et borné à 40 caractères,
+`cleanLayoutName()`), nombre de tuiles ou d'étoiles hors bornes, épingle
+invalide (`isValidPin()`, section 15) ou d'un emplacement qui n'existe pas,
+chaînes invalides (`sanitizeChannelName()`), en double ou en nombre différent
+des tuiles. `sanitizeLayouts()` rend ensuite identifiants et noms uniques, et
+`sanitizeActiveLayout()` vérifie la disposition affichée. Le nom d'une
+disposition est du **texte libre**, y compris reçu par un lien :
+`renderLayoutsList()` ne l'insère jamais dans du HTML — le gabarit ne contient
+que de la structure fixe et des icônes, et le nom, comme tous les libellés
+traduits (section 17), est posé par `textContent` / `setAttribute`, qui
+n'interprètent jamais de HTML. Les dispositions sont stockées dans
+`localStorage`, donc propres à ce navigateur (voir section 18 pour les
+emporter ailleurs).
 
 ### 14. Copier le lien et toast de confirmation
 
 `copyShareLink(url)` (dans `app.js`) copie l'URL reçue en paramètre dans
-le presse-papiers via `navigator.clipboard.writeText()`, puis affiche un
-toast de confirmation (`showToast()`). C'est une fonction générique — ce
-sont ses appelants, le bouton de partage de chaque preset (voir section
-13) et celui de chaque modèle de disposition (section 18), qui décident
-QUELLE url partager. Le même toast annonce aussi, à l'ouverture d'un lien,
-qu'une disposition partagée a été appliquée (sections 13 et 18).
+le presse-papiers (`writeToClipboard()`, qui renvoie une promesse et passe par
+`navigator.clipboard.writeText()`), puis affiche un toast de confirmation
+(`showToast()`). C'est une fonction générique — c'est son appelant, le bouton
+de partage de chaque disposition (section 13), qui décide QUELLE url partager.
+« Copier le lien » de la configuration (section 18) utilise
+`writeToClipboard()` directement et affiche son message dans la fenêtre. Le
+même toast annonce aussi, à l'ouverture d'un lien, qu'une disposition partagée
+a été appliquée (section 13).
 
 `navigator.clipboard` exige un **contexte sécurisé** (HTTPS, ou
 `http://localhost`/`http://127.0.0.1` en développement) et peut être
-absent sur d'anciens navigateurs : `copyShareLink()` retombe alors sur
+absent sur d'anciens navigateurs : `writeToClipboard()` retombe alors sur
 `fallbackCopyToClipboard()`, qui utilise la technique classique
 (`<textarea>` temporaire hors écran + `document.execCommand("copy")`,
 dépréciée mais encore largement supportée en repli).
@@ -1489,18 +1604,16 @@ emplacements. Conséquences :
 - au plus `MAX_STORED_LAYOUTS` (20) dispositions sont conservées, les plus
   anciennes étant évincées.
 
-**Enregistrer des tailles avec des streams précis : les dispositions
-favorites.** Comme une taille appartient à une COMBINAISON (nombre de streams
-et de favoris) et non à des chaînes, retrouver un réglage précis avec des
-streams précis passe par une disposition favorite (section 13) : à
+**Enregistrer des tailles : les dispositions.** Comme une taille appartient à
+une COMBINAISON (nombre de streams et de favoris) et non à des chaînes,
+retrouver un réglage précis passe par une disposition (section 13) : à
 l'enregistrement elle copie les épingles de la combinaison affichée
-(`captureCurrentLayout()`), à l'application elle les réécrit dans
-`manualLayouts` sous la signature de ses streams (`applyPresetLayout()`) —
-en remplaçant celles qui y étaient — et rétablit aussi ses favoris. À
-l'inverse, pour réutiliser une FORME de tuiles avec n'importe quels streams,
-il y a les modèles de disposition (section 18) : on peut en dessiner un ici, en
-redimensionnant les tuiles, puis l'enregistrer avec « Enregistrer le modèle »,
-dans le panneau « Modèles de disposition » du menu.
+(`captureWall()`), à l'application elle les réécrit dans `manualLayouts` sous
+sa signature (`writeLayoutSizes()`) — en remplaçant celles qui y étaient — et
+rétablit aussi ses étoiles, avec ses streams ou en y répartissant ceux qui sont
+affichés (forme seule). On peut donc dessiner une forme ici, en
+redimensionnant les tuiles, puis l'enregistrer dans la fenêtre du « + »
+(rubrique « Dispositions »).
 
 **Robustesse du stockage.** Au chargement, `loadManualLayouts()` valide
 chaque entrée : signature bien formée, chaque épingle valide
@@ -1524,9 +1637,9 @@ Le bouton **« i »** du menu (`#btn-help`, à gauche du logo GitHub)
 ouvre une fenêtre qui explique **toutes les options du site, avec des
 captures d'écran** : le menu, l'ajout de streams, le son, le mode
 Réorganiser, la mise en avant, le redimensionnement par les coins, le chat,
-les dispositions favorites, les modèles de disposition, le thème, le clavier
+les dispositions, le changement de navigateur, le thème, le clavier
 et l'écran tactile, ce qui est mémorisé, et enfin l'historique des versions
-(rubrique `#help-versions`, la plus récente en haut, actuellement la v1.3.3a). Un sommaire à gauche permet d'aller directement à une
+(rubrique `#help-versions`, la plus récente en haut, actuellement la v1.4). Un sommaire à gauche permet d'aller directement à une
 rubrique ; sur un écran étroit (≤ 720 px), il passe au-dessus du texte sous
 forme d'une rangée de boutons qui défile horizontalement.
 
@@ -1591,12 +1704,12 @@ seule peut donc être atteinte à la fois. Échap ferme l'une comme l'autre
   animé (`scroll-behavior: smooth`), sauf pour qui a demandé moins
   d'animations (`prefers-reduced-motion`).
 
-**Les captures d'écran.** Il y en a **deux jeux de douze** : les françaises dans
+**Les captures d'écran.** Il y en a **deux jeux de dix** : les françaises dans
 `assets/help/`, les anglaises (mêmes noms) dans `assets/help/en/`, avec des
 `<img loading="lazy">` : la fenêtre étant masquée tant qu'elle n'est pas
 ouverte, **aucune capture n'est téléchargée avant que l'utilisateur ne fasse
 défiler l'aide jusque-là**, et seul le jeu de la langue affichée l'est (elles
-pèsent de 25 à 520 Ko chacune, environ 2,7 Mo par langue). Les attributs
+pèsent de 22 à 310 Ko chacune, environ 2,2 Mo par langue). Les attributs
 `width`/`height` de chaque `<img>` sont les dimensions réelles du fichier :
 ils réservent la place, pour que le texte ne "saute" pas quand une capture
 arrive, et pour que les sauts du sommaire tombent au bon endroit.
@@ -1605,16 +1718,24 @@ arrive, et pour que les sauts du sommaire tombent au bon endroit.
 | --- | --- | --- |
 | `help-header.png` | le menu du haut : « + », Réorganiser, chat, masquage de la barre, aide, logo GitHub (2× pour rester net) | 6 |
 | `help-add-streams.png` | le haut de la fenêtre "Changer les streams" : saisie, liste, badges LIVE / HORS LIGNE (2×) | 4 |
+| `help-layouts.png` | la rubrique « Dispositions » de la même fenêtre : « Réorganiser le mur », disposition affichée modifiée (« Mettre à jour », « Rétablir »), enregistrement, « Mes dispositions », dispositions conseillées (2×) | 7 |
 | `help-wall.png` | le mur de streams, sans rien d'autre | — |
-| `help-reorder.png` | le mode Réorganiser : barre d'outils et poignées des tuiles, couronne du stream principal, bouton « Modèles de disposition » du menu, bouton « Recharger » d'une tuile | 7 |
+| `help-reorder.png` | le mode Réorganiser : barre d'outils et poignées des tuiles, couronne du stream principal, bouton « Recharger » d'une tuile | 6 |
 | `help-favorites.png` | deux streams mis en avant | 2 |
 | `help-resize.png` | un stream agrandi par un coin, les autres réorganisés | 3 |
 | `help-chat.png` | le panneau de chat ouvert : bouton « Désynchroniser les chats » (synchronisation active), case « Garder chargé » | 4 |
-| `help-presets.png` | l'onglet « Dispositions favorites » de la fenêtre "Changer les streams" : enregistrement, nom, icône des tailles mémorisées, « Créer un modèle », partage (2×) | 5 |
-| `help-templates.png` | l'onglet « Modèles de disposition » : un modèle enregistré, « Modifier », partage, « Créer un modèle » (2×) | 5 |
-| `help-templates-panel.png` | le mode Réorganiser, panneau des modèles ouvert : bouton du menu, dispositions conseillées, enregistrement, couronne du stream principal | 4 |
-| `help-templates-wall.png` | un mur disposé selon le modèle « Principal + 5 », hors mode Réorganiser, les boutons du coin de toutes les tuiles affichés : couronne pleine du principal, couronnes « Mettre en principal » des autres tuiles (« Recharger » visible, sans pastille) | 2 |
 | `help-light-theme.png` | le thème clair | 2 |
+
+**Captures de la v1.4.** `help-reorder.png` (sans l'ancien bouton
+« Modèles de disposition »), `help-add-streams.png` (la fenêtre est plus large
+depuis qu'elle contient les dispositions) et la nouvelle `help-layouts.png` ont
+été prises le 10 décembre 2026 ; les autres datent de la v1.3.3 et
+correspondent toujours à l'interface. La rubrique « Changer de navigateur » n'a
+pas de capture : son texte suffit. Les captures des anciens systèmes
+(`help-presets.png`, `help-templates.png`, `help-templates-panel.png`, dans les
+deux jeux) ont été supprimées. `help-templates-wall.png` n'est plus dans l'aide
+non plus, mais le README s'en sert (boutons du coin des tuiles) : elle montre
+le menu actuel.
 
 Les **pastilles violettes numérotées** dessinées sur les captures
 correspondent à la **légende numérotée** juste dessous (`<ol class="help-legend">`) :
@@ -1656,7 +1777,8 @@ bloqué, qui définit un faux `Twitch.Player` avant le chargement de la page et
 remplace le contenu de l'iframe du chat. Le faux lecteur doit fournir `PAUSE` et
 `PLAYING` (statiques), `addEventListener()` et `play()` : la « lecture continue »
 s'en sert (section 22). Les tailles sont restées les mêmes. Ses
-réglages, pour rester cohérent d'une capture à l'autre :
+réglages, pour rester cohérent d'une capture à l'autre (ceux des captures de
+la v1.4 sont les mêmes, sauf mention contraire) :
 
 - **états** (thème sombre sauf `help-light-theme.png`, en-tête affiché,
   `streamwall:lang` = `fr` ou `en`) :
@@ -1671,20 +1793,27 @@ réglages, pour rester cohérent d'une capture à l'autre :
     `streamwall:layouts`) ;
   - `help-chat.png` : trois streams, chat affiché sur la première chaîne,
     synchronisation active (par défaut) ;
-  - fenêtre "Changer les streams" (1100 × 800, 2×, rognée autour de la fenêtre) :
-    `help-add-streams.png` avec trois chaînes cochées et une décochée, champ de
-    saisie au focus, les deux premières en direct (badge LIVE) et les deux
-    autres hors ligne, liste triée (en direct d'abord), le script répondant lui-même aux requêtes du
-    CDN de Twitch (section 21) ; `help-presets.png` après l'enregistrement, par la fenêtre
-    elle-même, de « Soirée entre amis » / « Friends night » (trois streams, le
-    premier élargi) ; `help-templates.png` après l'enregistrement de
-    « Principal + 5 » / « Main + 5 » depuis le panneau des modèles. Messages de
-    confirmation et bouton « Valider » masqués ;
-  - six streams en mode Réorganiser (1800 × 860), panneau des modèles ouvert,
-    « Principal + 5 » / « Main + 5 » appliqué par un clic dans la galerie et le
-    nom « Grand écran » / « Big screen » saisi (message du panneau masqué) pour
-    `help-templates-panel.png` ; le même modèle appliqué puis le mode
-    Réorganiser quitté (1100 × 620) pour `help-templates-wall.png` ;
+  - fenêtre "Changer les streams" (2×, rognée à 24 px autour de la fenêtre) :
+    `help-add-streams.png` dans une page de 1100 × 1400 (assez haute pour que la
+    fenêtre, dispositions comprises, tienne sans défiler), rognée sous la liste
+    des chaînes, avec trois chaînes cochées et une décochée, les deux premières
+    en direct (badge LIVE) et les deux autres hors ligne, liste triée (en direct
+    d'abord), le script répondant lui-même aux requêtes du CDN de Twitch
+    (section 21 : 200 pour une chaîne en direct, redirection vers
+    `404_preview` sinon) ;
+  - `help-layouts.png` : page de 1100 × 1000, trois streams affichés et un
+    masqué, trois dispositions écrites dans `streamwall:savedLayouts` —
+    « Soirée entre amis » / « Friends night » (trois streams, le premier
+    élargi), « Grand écran » / « Big screen » (forme seule, six tuiles) et
+    « Duo ranked » / « Ranked duo » (deux streams, une étoile) —, la première
+    retenue comme affichée (`streamwall:activeLayout`) mais avec d'autres
+    tailles dans `streamwall:layouts`, pour qu'elle apparaisse « modifiée ».
+    La fenêtre est défilée jusqu'à la rubrique, rognée à 12 px au-dessus et
+    au-dessous d'elle ;
+  - `help-templates-wall.png` (pour le README) : six streams, la disposition
+    conseillée « Principal + 5 » / « Main + 5 » appliquée, mode Réorganiser
+    quitté (1100 × 620), boutons du coin des tuiles forcés visibles (voir
+    plus bas) ;
 - **faux chat** : la page `twitch.tv/embed/…/chat` est remplacée par sept
   messages fictifs (pseudos colorés `alice`, `bob_42`, `chloe`…), en Segoe UI
   13 px, sur le fond du thème ;
@@ -1713,9 +1842,9 @@ les boutons tiennent dans la barre ; seul le masquage de la barre n'existe pas s
 en paysage (560 px de large au moins, 500 px de haut au plus) : il reste alors à
 droite et cède au mur la largeur d'une tuile de 300 px.
 
-**Les deux boutons du mode Réorganiser** (« Réinitialiser la vue », « Modèles de
-disposition ») sont les premiers du menu, qui est aligné à droite : ils
-apparaissent à gauche des autres, qui restent en place. Pour que cela tienne,
+**Le bouton du mode Réorganiser** (« Réinitialiser la vue ») est le premier du
+menu, qui est aligné à droite : il apparaît à gauche des autres (à commencer
+par « + », toujours affiché), qui restent en place. Pour que cela tienne,
 « Réinitialiser la vue » se réduit à une icône jusqu'à 800 px, et le logo
 s'efface dans ce mode jusqu'à 520 px. Tout tient ainsi sur un téléphone de
 320 px ; si la place manque malgré tout, le menu défile, et `updateReorderModeUI()` garde sa
@@ -1776,8 +1905,10 @@ paramètre (son `replaceState` ne réécrit que le hash).
   section 16.
 
 **Le dictionnaire** (`MESSAGES`, une entrée par langue) regroupe les clés par
-zone (`meta.*`, `menu.*`, `empty.*`, `card.*`, `modal.*`, `preset.*`,
-`template.*`, `templatePanel.*`, `share.*`, `error.*`, `toast.*`, `help.*`). Les deux langues ont
+zone (`meta.*`, `menu.*`, `empty.*`, `card.*`, `modal.*`, `layouts.*` (la
+section des dispositions de la fenêtre), `layout.*` (les dispositions, y compris `layout.builtin.*` pour les
+dispositions conseillées), `share.*`, `config.*` et `import.*` (le transfert de
+la configuration), `error.*`, `toast.*`, `help.*`). Les deux langues ont
 exactement les mêmes clés et les mêmes paramètres.
 
 **Au changement de langue**, i18n.js traduit les textes statiques puis rappelle
@@ -1787,8 +1918,8 @@ construit lui-même : les libellés accessibles de chaque carte de stream
 étoile, couronne du stream principal, et les deux exemplaires — barre et coin
 de la tuile — des boutons « Mettre en principal » et « Recharger »), le titre de
 l'iframe de chat (l'iframe elle-même n'est pas recréée), et les listes de la
-fenêtre « Changer les streams » (reconstruites), y compris la liste des modèles,
-et la galerie du panneau des modèles (le nom tapé est gardé). Un message
+fenêtre « Changer les streams » (reconstruites), y compris la liste et la
+galerie des dispositions (le nom tapé est gardé). Un message
 d'erreur ou de confirmation encore affiché, écrit dans l'ancienne langue, est
 effacé plutôt que traduit. L'attribut `lang` du bouton de langue (posé par
 `updateLanguageButton()`) est celui de la langue **cible** : son texte « EN » /
@@ -1798,207 +1929,127 @@ ainsi correctement. C'est aussi lui qui choisit le **drapeau** en fond du bouton
 ajoutée demande donc le sien.
 
 **Les liens de partage** gardent la langue : `buildShareUrl()` (utilisée par
-`buildPresetShareUrl()` et `buildTemplateShareUrl()`) ajoute `?lang=en` en tête
-quand le site est en anglais, pour que le destinataire voie la même langue (il
-peut la changer ensuite). Les autres paramètres d'un lien (disposition des
-tuiles, modèle : sections 13 et 18) sont retirés de l'adresse une fois lus ;
-`lang`, lui, y reste.
+`buildLayoutShareUrl()`) ajoute `?lang=en` en tête quand le site est en
+anglais, pour que le destinataire voie la même langue (il peut la changer
+ensuite). Les autres paramètres d'un lien (la disposition : section 13) sont
+retirés de l'adresse une fois lus ; `lang`, lui, y reste. Un lien de
+configuration (section 18) n'a pas de `?lang=` : la langue fait partie de la
+configuration importée.
 
-**Sécurité, au passage.** Le nom d'une disposition favorite est du texte libre.
-`renderPresetsList()` ne le passe plus par `escapeHtml()` dans un gabarit
-`innerHTML` (qui n'échappe pas les guillemets, donc laissait une porte ouverte
+**Sécurité, au passage.** Le nom d'une disposition est du texte libre.
+`renderLayoutsList()` ne le passe pas par `escapeHtml()` dans un gabarit
+`innerHTML` (qui n'échappe pas les guillemets, donc laisserait une porte ouverte
 dans les attributs `aria-label`) : le gabarit ne contient que de la structure
 fixe, et le nom comme tous les libellés sont posés par `textContent` et
 `setAttribute`, qui n'interprètent jamais de HTML.
 
-### 18. Modèles de disposition (vignette principale, application, partage)
+### 18. Transférer la configuration vers un autre navigateur
 
-Une disposition favorite (section 13) retient des **chaînes précises** avec la
-disposition de leurs tuiles. Un **modèle de disposition** ne retient qu'une
-**forme** : un pavage de la zone en vignettes, sans aucune chaîne, dont l'une
-est la **vignette principale**. Il s'applique à n'importe quels streams. Les
-modèles se gèrent dans leur onglet, à côté des dispositions favorites, dans la
-fenêtre « Changer les streams », et se créent sur le mur lui-même, en mode
-Réorganiser, avec le panneau déroulant « Modèles de disposition » (fin de la
-section 11 d'`app.js`).
+Tout ce que StreamWall retient est dans le `localStorage` de CE navigateur
+(section 9). La rubrique **« Transférer ma configuration »**, en bas de la
+fenêtre « Changer les streams » (section 12 d'`app.js`), permet de l'emporter
+dans un autre navigateur ou sur un autre appareil, sans compte ni serveur.
 
-**Le modèle de données.** `state.templates` (clé `streamwall:templates`) :
+**Ce qui est exporté** (`buildConfigPayload()`) :
 
 ```json
 {
-  "id": "template-lx3k9-a1b2c3",
-  "name": "Principal + 5",
-  "cells": [
-    { "x0": 0, "y0": 0, "x1": 0.666667, "y1": 0.666667 },
-    { "x0": 0.666667, "y0": 0, "x1": 1, "y1": 0.333333 },
-    "…"
-  ],
-  "main": 0
+  "app": "streamwall",
+  "format": 1,
+  "exportedAt": "2026-12-10T11:58:12.063Z",
+  "data": {
+    "entries": [{ "name": "aaaa", "visible": true }],
+    "featured": ["aaaa"],
+    "sizes": { "1:4": { "0": { "x0": 0, "y0": 0, "x1": 0.6, "y1": 0.6 } } },
+    "layouts": ["…"],
+    "activeLayout": { "id": "…", "shapeOnly": false },
+    "chatVisible": true,
+    "chatChannel": "aaaa",
+    "keptChats": [],
+    "chatSync": true,
+    "reorderMode": false,
+    "theme": "dark",
+    "lang": "fr"
+  }
 }
 ```
 
-- `cells` : les vignettes, des épingles (rectangles en fractions de la zone,
-  comme à la section 4), **dans l'ordre de lecture** (de haut en bas, puis de
-  gauche à droite : `compareReadingOrder()`), nettoyées par
-  `normalizeTemplateCells()` — les bords presque égaux deviennent exactement
-  égaux, ceux qui frôlent le bord de la zone y sont collés ;
-- `main` : l'indice de la vignette principale dans `cells`.
+soit les chaînes et celles qui sont affichées, les streams mis en avant, les
+tailles ajustées à la main (`manualLayouts`, section 15), les dispositions et
+celle qui est affichée (section 13), les réglages du chat (section 10), le mode
+Réorganiser, le thème et la langue. `format` (`CONFIG_FORMAT`) permettra de
+faire évoluer le format tout en relisant les anciens fichiers.
 
-Une forme n'est acceptée (`isValidTemplateGeometry()`, au chargement par
-`sanitizeTemplates()` comme à la réception d'un lien) que si elle a de
-`MIN_TEMPLATE_SLOTS` (2) à `MAX_TEMPLATE_SLOTS` (25) vignettes valides
-(`isValidPin()`) qui **pavent** la zone — aucun chevauchement, surface totale
-égale à la zone à un millième près —, et qu'elle se découpe en deux de proche en
-proche sans traverser de vignette (`isGuillotineTiling()`) : c'est la seule
-forme de pavage que le solveur sait respecter exactement (section 4). Un
-"moulinet" de cinq vignettes pave bien la zone, mais aucune coupe ne le sépare.
+**Trois boutons**, aux libellés courts pour tenir sur une ligne (le détail est
+dans leur infobulle) :
 
-**Un onglet de la fenêtre.** Les modèles ont leur onglet, « Modèles de
-disposition », à côté de « Dispositions favorites », en bas de la fenêtre
-« Changer les streams ». C'est le motif d'onglets ARIA (`role="tablist"`,
-`"tab"`, `"tabpanel"`) : seul le panneau de l'onglet choisi est affiché, seul
-l'onglet choisi est dans l'ordre de tabulation, et les flèches gauche/droite,
-Début et Fin passent d'un onglet à l'autre (`selectModalTab()`,
-`onModalTabKeyDown()`). L'onglet choisi est gardé d'une ouverture de la fenêtre
-à l'autre (`modalTab`, en mémoire). L'onglet des modèles contient leur liste —
-vignette, nom (un clic l'applique), nombre de vignettes, **« Modifier »**
-(crayon), partage, suppression — et le bouton **« Créer un modèle »**.
+- **« Copier le lien »** (`copyConfigLink()`) : un lien
+  `https://votre-domaine.com/#config=<données>`. Les données sont le JSON
+  compressé en `deflate-raw` par `CompressionStream` (préfixe `z`), ou le JSON
+  brut si le navigateur ne sait pas compresser (préfixe `j`), en **base64url**
+  — sans `+`, `/` ni `=`, sûr dans une adresse (`encodeConfigForUrl()`). Elles
+  sont dans le **hash**, que le navigateur n'envoie jamais au serveur. La
+  compression est asynchrone, et certains navigateurs n'autorisent l'écriture
+  dans le presse-papiers que PENDANT le clic : le lien est donc calculé à
+  l'avance (`prepareConfigLink()`, à l'ouverture de la fenêtre et après chaque
+  changement fait dedans) et gardé dans `configLinkCache` avec la configuration
+  qu'il porte. Au-delà de 8 000 caractères (`CONFIG_LINK_LONG`), le message de
+  copie conseille le fichier, qu'une messagerie ne coupera pas ;
+- **« Télécharger »** (`downloadConfigFile()`) : le même contenu, en JSON
+  lisible, dans `streamwall-configuration-AAAA-MM-JJ.json` (un lien `blob:`
+  cliqué par le code) ;
+- **« Importer… »** : un `<input type="file">` masqué ; `onConfigFileChosen()`
+  lit le fichier choisi.
 
-**Créer un modèle : sur le mur, avec le panneau des modèles.** Il n'y a pas
-d'écran à part : on arrange le VRAI mur, en mode Réorganiser (tailles par les
-coins, étoiles, ordre…), puis on l'enregistre. Dans ce mode, et dès qu'un stream
-est affiché, le menu porte un bouton **« Modèles de disposition »**
-(`#btn-templates`, `updateTemplateButton()` ; icône de tuiles, libellé masqué
-sous 1200 px, chevron) qui ouvre un **panneau déroulant** (`#template-panel`),
-posé par-dessus le mur sous l'en-tête — le mur ne change donc pas de taille. Son
-bord gauche est aligné sur celui du bouton (`positionTemplatePanel()`, à
-l'ouverture et à chaque redimensionnement de la fenêtre) ; s'il déborderait
-alors de la fenêtre, il glisse vers la gauche juste assez pour rester entier, à
-16 px du bord (`TEMPLATE_PANEL_MARGIN`). Le panneau propose :
+**Ouvrir un lien de configuration.** `init()` lit le hash AVANT de charger
+l'état (`readConfigFromHash()`). `readChannelsFromHash()` ignore un hash qui
+commence par `config=` : le mur s'affiche normalement, avec les chaînes de CE
+navigateur, et le hash est aussitôt remplacé par leur liste
+(`writeChannelsToHash()`), si bien que recharger la page ne repropose pas
+l'import. Un lien collé dans la barre d'adresse d'un onglet déjà ouvert est
+traité de la même façon par l'écouteur `hashchange`. `handleConfigLink()`
+décode ensuite les données (`decodeConfigFromUrl()`) et ouvre la fenêtre
+d'import.
 
-- les **dispositions conseillées** (`renderTemplateGallery()`, construite une
-  fois puis seulement mise à jour) : `BUILTIN_TEMPLATES` — côte à côte,
-  Principal + 2, Principal + 3 à droite, Principal + 3 en bas, 2 × 2,
-  Principal + 5, 3 × 2, Principal + 7 et 3 × 3. Un clic en applique une aux
-  streams affichés exactement comme un modèle enregistré (`applyTemplate()`,
-  voir plus bas), sous l'identifiant `builtin:<key>` (`toBuiltinTemplate()`,
-  `getTemplateById()`) ; celle qui s'applique au mur est mise en valeur
-  (`aria-pressed`, `updateTemplateGallerySelection()`) ;
-- **le nom et « Enregistrer le modèle »** (`saveTemplateFromWall()`, bouton ou
-  Entrée) : la disposition AFFICHÉE devient un modèle (`getCurrentLayoutShape()`),
-  sa vignette principale étant la tuile du **stream principal** — le premier mis
-  en avant, sinon le premier stream, c'est-à-dire l'emplacement 0. En
-  modification (« Modifier »), c'est CE modèle qui est mis à jour, nom compris
-  (un nom déjà pris par un autre modèle est refusé) ; sinon, un nom déjà pris
-  (sans tenir compte de la casse) met à jour le modèle de ce nom, comme pour les
-  dispositions favorites. Sans mise en avant active, le modèle devient aussitôt
-  le **modèle appliqué**, sans que rien ne bouge : chaque emplacement est épinglé
-  sur sa cellule affichée (dans l'ordre des emplacements du mur, pas dans celui
-  du modèle). Avec une mise en avant, le mur garde ses étoiles et sa
-  disposition : le modèle est enregistré sans être appliqué ;
-- le **modèle en cours de modification** (« Modification de « … » ») et un
-  **message** (disposition appliquée, modèle enregistré, erreur), dont la ligne
-  est toujours réservée pour que le panneau ne change pas de hauteur.
+**La fenêtre d'import** (`#import-overlay`, `role="alertdialog"`,
+`openImportDialog()`) résume ce que contient la configuration (« Elle contient
+3 chaînes et 7 dispositions (exportée le 10 décembre 2026). ») et propose :
 
-Le panneau se ferme par son bouton (`aria-expanded`, `toggleTemplatePanel()`),
-par **Échap** (le focus revient au bouton, `onTemplatePanelKeyDown()`), par un
-**clic ailleurs** (`onTemplatePanelOutsidePointer()`) ou en quittant le mode
-Réorganiser ; le modèle en cours de modification est alors oublié. Les boutons
-**« Créer un modèle »** de l'onglet des modèles (`startTemplateCreation()`, au
-moins deux streams) et de la ligne d'une disposition favorite
-(`startTemplateFromPreset()`, qui l'applique d'abord), et **« Modifier »** d'un
-modèle (`startTemplateEdition()`, qui l'applique d'abord — il faut assez de
-streams) ferment la fenêtre, passent en mode Réorganiser et ouvrent le panneau,
-le focus sur le nom (`showTemplatePanel()`).
+- **« Remplacer ma configuration »** (`replaceConfig()`, qui reçoit le focus) :
+  chaque clé de `localStorage` prend la valeur importée, ou est effacée si la
+  configuration ne la contient pas (elle reprend alors sa valeur par défaut) ;
+  les anciennes clés des dispositions favorites et des modèles sont effacées
+  aussi. La page est ensuite rechargée sur l'adresse nue — ni hash, puisque les
+  streams affichés sont ceux de la configuration, ni `?lang=`, puisque sa
+  langue s'applique ;
+- **« Ajouter à la mienne »** (`mergeConfig()`) : ajoute les chaînes inconnues,
+  **décochées** (le mur ne change pas), et les dispositions qui manquent
+  (`importLayout()`, section 13 : pas de doublon, un nom pris reçoit un numéro).
+  Rien n'est retiré, aucun réglage ne change, et un message dit ce qui a été
+  ajouté ;
+- **« Annuler »** (ou Échap) : rien ne change.
 
-**La couronne : le stream principal.** Le stream PRINCIPAL est celui qui a le
-son et occupe l'emplacement 0 : le premier mis en avant (★, voir section 5 —
-l'étoile garde son fonctionnement), sinon le premier stream. `applyGridLayout()`
-pose la classe `is-main` sur sa tuile, et, en mode Réorganiser, une **couronne**
-(`.player-card-main-icon`, une simple icône, pas un bouton, nommée « Stream
-principal ») s'affiche à côté de son étoile. C'est cette tuile qui devient la
-vignette principale d'un modèle enregistré : pour en choisir une autre, on clique
-la couronne « Mettre en principal » de sa tuile (section 19), on met son stream
-en avant, ou on le place en premier.
+Comme les autres fenêtres, elle garde le focus clavier (Tab boucle sur ses
+boutons, `onImportKeyDown()`) et le rend à l'élément d'où l'on venait ; tant
+qu'elle est ouverte, Échap ne ferme pas la fenêtre « Changer les streams »
+derrière elle.
 
-**Appliquer un modèle** (clic sur son nom, ou sur une disposition conseillée du
-panneau : `applyTemplate()`, qui appelle `dispatchOnTemplate()`) :
-
-1. **Ordre de répartition** : le stream principal actuel (le premier mis en
-   avant, sinon le premier affiché), les autres mis en avant, puis les autres
-   streams affichés dans leur ordre ; à la suite, si besoin, les streams connus
-   mais masqués, dans leur ordre.
-2. Les N premiers (N = nombre de vignettes) deviennent les streams affichés,
-   dans cet ordre. **Les streams en trop sont désactivés** — décochés, pas
-   oubliés, comme une case décochée (section 2). S'il en manque, des streams
-   masqués sont réaffichés ; s'il en manque encore, **rien n'est changé** et un
-   message dit combien en ajouter : une vignette vide laisserait un trou, ce
-   que la zone ne fait jamais (section 4).
-3. La forme est écrite comme une **disposition ajustée à la main**
-   (`manualLayouts`, section 15) sous la signature `0:N`, TOUTES les vignettes
-   épinglées (`getTemplateSlotPins()`) : la principale à l'emplacement 0, puis
-   les autres dans l'ordre de lecture. Le stream principal va donc dans la
-   vignette principale, les suivants dans les autres dans l'ordre de lecture.
-   Les streams répartis perdent leur étoile (une mise en avant changerait la
-   forme de l'écran).
-4. Le modèle devient le **modèle appliqué** (`state.activeTemplateId`, clé
-   `streamwall:activeTemplate`).
-
-Un message (sous la liste, ou dans le panneau) résume ce qui s'est passé (« 2 streams en trop ont été
-désactivés », « 1 stream masqué a été réaffiché pour le remplir »). Tout le
-reste — calcul des cellules, 100 % de la zone, redimensionnement, mémorisation —
-est la mécanique existante, inchangée : un modèle n'est qu'une façon de
-remplir `manualLayouts` et l'ordre des chaînes.
-
-**Quand le modèle s'applique-t-il ?** `getActiveTemplate()` : tant que le modèle
-appliqué existe encore, que le nombre de streams affichés est son nombre de
-vignettes, et qu'aucune mise en avant n'est active. Ajouter ou retirer un
-stream, ou en mettre un en avant, le **suspend** ; revenir à sa forme le
-retrouve, puisque ses épingles restent mémorisées sous `0:N`. Appliquer une
-disposition favorite, « Réinitialiser la vue » (qui oublie la forme) ou
-supprimer le modèle l'arrêtent. Tant qu'il s'applique, le nom du modèle est en
-violet dans la liste (`aria-current`) et sa vignette est mise en valeur dans la
-galerie du panneau (`updateTemplateGallerySelection()`) — c'est le SEUL effet
-d'un modèle "appliqué" : il n'ouvre aucun mode à part, et toutes les commandes
-du mur (couronnes et « Recharger » des tuiles comprises, section 19) marchent
-de la même façon avec ou sans modèle. Redimensionner les tuiles ensuite reste
-possible, et ne modifie pas le modèle enregistré (ses épingles sont copiées).
-
-**Les couronnes des tuiles ne dépendent pas du modèle.** « Mettre en
-principal » (et « Recharger ») sont sur toutes les tuiles, modèle appliqué ou
-non : voir section 19. Appliquer un modèle ne fait que répartir les streams et
-retenir sa forme ; le mur s'utilise ensuite exactement comme d'habitude.
-
-**Partager un modèle.** Le bouton de partage de sa ligne copie un lien
-(`buildTemplateShareUrl()`, via `buildShareUrl()`, section 13) :
-
-```
-https://votre-domaine.com/?template=0.0.667.667_667.0.1000.333_…&main=0&name=Principal+%2B+5
-```
-
-- `template` : les vignettes dans l'ordre de lecture, `x0.y0.x1.y1` en
-  millièmes de la zone (`encodePin()`), séparées par `_` ;
-- `main` : l'indice de la vignette principale ; `name` : le nom.
-
-Le lien n'a **pas de hash** : un modèle ne contient aucune chaîne. À
-l'ouverture, `importSharedLayoutFromUrl()` le décode (`decodePin()`), le vérifie
-(`isValidTemplateGeometry()`), l'ajoute aux modèles du destinataire
-(`importTemplate()` : un modèle de même forme et même principale déjà présent est
-réutilisé, sans doublon ; un nom déjà pris par une autre forme reçoit un numéro,
-« Principal + 5 (2) ») puis **l'applique à ses propres streams** — ou, s'il en
-manque, l'ajoute seulement, et le toast le dit. Les paramètres sont ensuite
-retirés de l'adresse, pour qu'un rechargement ne recommence pas. Un lien abîmé
-est ignoré avec un message.
-
-**Sécurité.** Comme pour les dispositions favorites, le nom d'un modèle (texte
-libre, y compris reçu par un lien) n'est jamais inséré comme HTML : il est posé
-par `textContent` / `setAttribute`, et `URLSearchParams` l'encode dans le lien.
+**Une donnée extérieure.** Un fichier ou un lien peut avoir été modifié :
+`sanitizeConfigData()` vérifie tout avant d'écrire quoi que ce soit, champ par
+champ, et ignore un champ inexploitable plutôt que de refuser le reste — `app`
+et `format` attendus, noms de chaînes passés par `sanitizeChannelName()` (ils
+sont ensuite insérés dans des gabarits HTML) et sans doublon, au plus deux
+mises en avant, signatures et épingles de tailles valides, dispositions passées
+par `sanitizeLayouts()` (section 13), booléens, thème et langue connus. Ce qui
+n'est pas une configuration StreamWall est refusé avec un message. Le lien et
+le fichier ne contiennent aucun secret : ni mot de passe, ni connexion Twitch
+(le chat officiel garde sa propre session, propre à chaque navigateur).
 
 ### 19. Boutons des tuiles (Recharger, Mettre en principal)
 
-Chaque tuile a deux commandes à elle, **qu'un modèle de disposition soit
-appliqué ou non** — un modèle n'est qu'une organisation enregistrée
-(section 18), il n'ouvre aucun mode à part :
+Chaque tuile a deux commandes à elle, **qu'une disposition soit appliquée ou
+non** — une disposition n'est qu'une organisation enregistrée (section 13),
+elle n'ouvre aucun mode à part :
 
 - **« Recharger »** (flèche circulaire) relance le lecteur de **ce seul
   stream**, par exemple s'il est figé ou très en retard sur le direct ;
@@ -2144,7 +2195,7 @@ Tout le reste est en CSS (bloc "EN-TÊTE MASQUÉ AUTOMATIQUEMENT" de `style.css`
   tuiles et du chat ne reçoivent plus les clics pendant que le mode est actif ;
 - l'en-tête reste aussi affiché au **focus clavier** (`:has(:focus-visible)` —
   pas `:focus-within`, qui le garderait affiché après un simple clic sur l'un de
-  ses boutons) et tant que le **panneau des modèles** est ouvert ;
+  ses boutons) ;
 - il ne remonte qu'après **0,4s** (`transition-delay`), pour pardonner un écart
   de souris (animation coupée avec `prefers-reduced-motion`) ;
 - **écran tactile** (`hover: none`) : rien ne permettrait de faire revenir
@@ -2226,7 +2277,7 @@ regarde le mur doit s'en tenir à l'écart, ou être en `opacity: 0` :
   (section 19) ;
 - les cartes ne sont jamais déplacées dans le DOM (section 7).
 
-**Ce qui la recouvre un moment.** Fenêtres, panneau des modèles, toast, en-tête
+**Ce qui la recouvre un moment.** Fenêtres, toast, en-tête
 en plein écran et boutons du coin passent par-dessus : les streams recouverts
 sont en pause pendant ce temps. Le filet de sécurité (`watchPlayer()`) les
 relance ensuite : un lecteur mis en pause au moment où il cessait d'être visible
@@ -2485,8 +2536,7 @@ const MIN_TILE_HEIGHT = 68;
 const RESIZE_SNAP_DISTANCE = 14;    // aimantation du coin tiré au bord de la zone (px)
 const RESIZE_KEYBOARD_STEP = 0.02;  // pas d'une flèche du clavier sur une poignée (fraction de la zone)
 const MAX_STORED_LAYOUTS = 20;      // dispositions manuelles conservées en localStorage
-const MIN_TEMPLATE_SLOTS = 2;       // vignettes d'un modèle de disposition : au moins…
-const MAX_TEMPLATE_SLOTS = 25;      // …et au plus (borne de sécurité)
+const MAX_LAYOUT_SLOTS = 50;        // tuiles d'une disposition enregistrée, au plus (borne de sécurité)
 const CARD_TOOLS_IDLE_DELAY = 2000; // boutons du coin d'une tuile : effacés après ce temps sans mouvement (ms)
 ```
 
@@ -2494,11 +2544,11 @@ const CARD_TOOLS_IDLE_DELAY = 2000; // boutons du coin d'une tuile : effacés ap
 `SOLVER_BUDGET`, qui limitent son retour en arrière ; il n'y a normalement
 aucune raison d'y toucher.)
 
-**Ajouter une disposition conseillée** (le panneau des modèles, section 18) : ajoutez une
-entrée à `BUILTIN_TEMPLATES` dans `app.js` — une `key`, les vignettes (`cells`,
+**Ajouter une disposition conseillée** (la fenêtre « Changer les streams », section 13) : ajoutez une
+entrée à `BUILTIN_LAYOUTS` dans `app.js` — une `key`, les vignettes (`cells`,
 des épingles en fractions de la zone, dans l'ordre de lecture, qui pavent toute
 la zone et se découpent en deux de proche en proche) et la vignette principale
-par défaut (`main`) —, puis son libellé `template.builtin.<key>` dans les deux
+(`main`) —, puis son libellé `layout.builtin.<key>` dans les deux
 dictionnaires d'`i18n.js`.
 
 `GRID_GAP` n'a plus rien à voir avec une propriété CSS `gap` : la zone
@@ -2709,7 +2759,8 @@ publiée) : sinon le navigateur, qui a déjà l'image en cache sous la même adr
 continue d'afficher l'ancienne — un serveur sans consigne de cache (comme
 `python -m http.server`) la garde même plusieurs jours sans la revérifier, et
 l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
-`?v=1.3.3b` (refaites une seconde fois pour la v1.3.3).
+`?v=1.3.3b` (refaites une seconde fois pour la v1.3.3), sauf
+`help-add-streams.png`, `help-reorder.png` et `help-layouts.png`, en `?v=1.4`.
 
 ## Limitations connues
 
@@ -2744,25 +2795,31 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   à la main : le lecteur Twitch affiche alors lui-même un lettrboxing
   (bandes noires) à l'intérieur de sa propre tuile plutôt que de laisser
   de l'espace vide autour de la page.
-- Les **dispositions favorites** (presets) et les **modèles de disposition**
-  sont un état local à ce navigateur, sauvegardé en `localStorage` : pas
-  synchronisés entre appareils. Un lien de partage (voir sections 13 et 18),
-  lui, voyage normalement puisque c'est une URL classique : celui d'une
-  disposition favorite porte ses chaînes, ses favoris et ses tailles de tuiles
-  (pas la disposition elle-même, que le destinataire n'a pas dans sa liste) ;
-  celui d'un modèle porte sa forme, ajoutée aux modèles du destinataire. Les
-  tailles voyagent en millièmes de la zone : à un pixel près environ.
-- Un modèle de disposition a un nombre fixe de vignettes : il ne s'applique
-  que s'il y a assez de streams (affichés, ou connus mais masqués) pour les
-  remplir toutes — une vignette vide laisserait un trou, ce que la zone vidéo
-  ne fait jamais. Et il ne s'applique à l'écran que tant que celui-ci a sa
-  forme : ajouter un stream ou en mettre un en avant le suspend (section 18).
+- Les **dispositions** sont un état local à ce navigateur, sauvegardé en
+  `localStorage` : pas synchronisées entre appareils. On les emporte ailleurs
+  par un lien ou un fichier de configuration (section 18), qui est une COPIE :
+  les changements faits ensuite dans un navigateur n'apparaissent pas dans
+  l'autre. Un lien de partage (section 13) voyage normalement puisque c'est une
+  URL classique : il porte les chaînes, les étoiles et les tailles d'une
+  disposition, ou sa forme seule, et l'ajoute aux dispositions du destinataire.
+  Les tailles voyagent en millièmes de la zone : à un pixel près environ.
+- Un **lien de configuration** peut être long (plusieurs milliers de
+  caractères avec beaucoup de dispositions) : certaines messageries coupent
+  les liens trop longs, d'où le fichier, qui n'a pas cette limite. La
+  compression demande `CompressionStream` (navigateurs de 2023 et après) ;
+  sans elle, le lien est plus long mais reste lisible partout.
+- Une disposition en forme seule a un nombre fixe de tuiles : elle ne
+  s'applique que s'il y a assez de streams (affichés, ou connus mais masqués)
+  pour les remplir toutes — une tuile vide laisserait un trou, ce que la zone
+  vidéo ne fait jamais. La fenêtre ne la signale comme affichée que tant que
+  l'écran a sa forme : ajouter ou retirer un stream, ou changer les étoiles, la
+  suspend (section 13).
 - **Tuiles de moins de 300 × 150 px** : Twitch n'y lance pas la vidéo tout seul
   (section 22). Avec trop de streams pour l'écran, les derniers restent donc en
   pause ; le principal est préservé (section 4), sauf si la zone entière est trop
   petite ou si les tailles ont été choisies à la main.
-- **Streams recouverts** : fenêtre "Changer les streams", aide, panneau des
-  modèles, toast, en-tête en plein écran et boutons du coin passent par-dessus les
+- **Streams recouverts** : fenêtre "Changer les streams", aide, toast, en-tête
+  en plein écran et boutons du coin passent par-dessus les
   vidéos ; dans les navigateurs basés sur Chromium, Twitch met en pause celles
   qu'ils recouvrent, jusqu'à ce qu'ils disparaissent (section 22).
 - **Onglet en arrière-plan** : Twitch y met les streams en pause, son compris, sauf
@@ -2770,17 +2827,15 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
 - Hors des navigateurs qui connaissent `reading-flow` (Chrome et Edge 137+),
   l'ordre de tabulation des tuiles reste celui de leur ajout, même après les avoir
   déplacées.
-- Appliquer une disposition favorite qui retient des tailles **remplace** les
-  tailles et les favoris actuels : les tailles mémorisées pour la
-  combinaison obtenue (nombre de streams et de favoris) sont écrasées, ou
-  effacées si la disposition avait été enregistrée sans redimensionnement.
-  Elle ne retient qu'un instant : ajuster les tailles APRÈS l'avoir appliquée
-  ne la modifie pas, il faut l'enregistrer à nouveau sous le même nom. Les
-  dispositions enregistrées avant que les tailles ne soient retenues n'ont
-  pas cette mémoire (elles ne rétablissent que leurs chaînes) tant qu'on ne
-  les a pas enregistrées à nouveau. Les favoris enregistrés sont ceux des
+- Appliquer une disposition **remplace** les tailles et les étoiles actuelles :
+  les tailles mémorisées pour la combinaison obtenue (nombre de streams et de
+  favoris) sont écrasées, ou effacées si la disposition avait été enregistrée
+  sans redimensionnement. Ajuster les tailles APRÈS l'avoir appliquée ne la
+  modifie pas tant qu'on ne clique pas sur « Mettre à jour » (la fenêtre la
+  signale alors comme modifiée). Les étoiles enregistrées sont celles des
   streams affichés : les étoiles de streams masqués ne sont pas retenues.
-- Le bouton de partage d'un preset utilise l'API Clipboard moderne
+- Le bouton de partage d'une disposition, et « Copier le lien » de la
+  configuration, utilisent l'API Clipboard moderne
   (`navigator.clipboard`), qui exige un **contexte sécurisé** (HTTPS, ou
   `http://localhost` en développement) ; un repli existe pour les autres
   cas (voir section 14) mais reste moins fiable selon le navigateur.
@@ -2792,10 +2847,11 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   exceptions : « Mettre en principal » donne le son au stream promu,
   « Recharger » garde celui du lecteur rechargé (section 19), et retirer le
   stream qui a le son le donne au principal (section 5).
-- La mise en avant (section 5) est, comme les presets, un état local à ce
+- La mise en avant (section 5) est, comme les dispositions, un état local à ce
   navigateur (`localStorage`), non incluse dans le hash d'URL : copier
-  l'adresse de la page ne la partage pas. Seul le lien de partage d'une
-  disposition favorite la transmet (paramètre `stars`, section 13).
+  l'adresse de la page ne la partage pas. Seuls le lien de partage d'une
+  disposition (paramètre `stars`, section 13) et le transfert de configuration
+  (section 18) la transmettent.
 - Il n'y a pas de bouton "Connexion Twitch" dédié dans StreamWall (voir
   section 10) : se connecter passe par le lien "Se connecter" du panneau
   de chat lui-même (fourni par Twitch) ou par `twitch.tv` directement.
@@ -2815,11 +2871,11 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   troisième étoile est ignoré (avec un message expliquant qu'il faut
   d'abord en retirer un), pas de file d'attente ni de remplacement
   automatique du plus ancien choix.
-- Les tailles ajustées à la main (section 15) sont, comme les presets et
+- Les tailles ajustées à la main (section 15) sont, comme les dispositions et
   la mise en avant, un état local à ce navigateur (`localStorage`) : non
-  incluses dans le hash d'URL partagé (ni dans le lien de partage d'un
-  preset), ni synchronisées entre appareils. Un preset, lui, peut les
-  retenir pour ce navigateur (section 13).
+  incluses dans le hash d'URL partagé, ni synchronisées entre appareils. Une
+  disposition les retient, et son lien de partage les transmet (section 13),
+  comme le transfert de configuration (section 18).
 - Le redimensionnement des tuiles n'existe qu'en mode Réorganiser (voir
   section 15) : hors de ce mode, la disposition mémorisée s'applique mais
   ne peut pas être modifiée.
@@ -2865,7 +2921,7 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   celle-ci change (voir section 16). Elles montrent de **faux** lecteurs (aucun
   vrai stream) et l'en-tête en thème sombre, même quand le site est affiché en
   thème clair. Elle n'a pas de moteur de recherche interne (le sommaire suffit
-  pour douze rubriques).
+  pour quatorze rubriques).
 - **Langues** (section 17) : seuls le français et l'anglais existent, et le bouton
   de langue ne bascule qu'entre deux langues. Les messages destinés aux
   développeurs (`console.warn`) restent en français, comme les commentaires du
