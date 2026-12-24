@@ -1865,8 +1865,8 @@ html[data-theme="light"] .layout-item.is-active .layout-item-name {
   background: #e91916;
 }
 
-/* Badge de statut d'une chaîne, juste à gauche de la croix (voir
-   applyLiveBadge() dans app.js) : « LIVE » en rouge Twitch quand la chaîne est
+/* Badge de statut d'une chaîne, à gauche du bouton "Ajout automatique" et de
+   la croix (voir applyLiveBadge() dans app.js) : « LIVE » en rouge Twitch quand la chaîne est
    en direct, « HORS LIGNE » discret (texte secondaire, simple contour) sinon.
    Masqué (`hidden`) tant que le statut n'est pas connu. */
 .modal-channel-live {
@@ -1895,6 +1895,85 @@ html[data-theme="light"] .layout-item.is-active .layout-item-name {
   border-color: var(--border-subtle);
   color: var(--text-secondary);
   font-weight: 600;
+}
+
+/* Bouton "Ajout automatique" d'une chaîne (deux flèches en rond, entre le badge
+   et la croix ; voir applyAutoAddButton() dans app.js). Largeur fixe : il reste
+   aligné d'une ligne à l'autre, quelle que soit la largeur du badge. Inactif,
+   il est discret (la plupart des chaînes ne sont pas marquées) ; actif
+   (`aria-pressed="true"`), il passe en violet sur un fond teinté, pour qu'on
+   repère d'un coup d'œil les chaînes marquées. Pas de rouge : rien n'est
+   supprimé. */
+.modal-channel-autoadd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.modal-channel-autoadd svg {
+  width: 16px;
+  height: 16px;
+}
+
+.modal-channel-autoadd:hover {
+  opacity: 1;
+  color: var(--text-primary);
+  background: var(--bg-panel-alt);
+}
+
+.modal-channel-autoadd[aria-pressed="true"] {
+  opacity: 1;
+  color: var(--twitch-purple-light);
+  background: rgba(145, 71, 255, 0.18);
+}
+
+.modal-channel-autoadd[aria-pressed="true"]:hover {
+  background: rgba(145, 71, 255, 0.3);
+}
+
+/* Le violet clair manque de contraste sur le fond blanc du thème clair. */
+html[data-theme="light"] .modal-channel-autoadd[aria-pressed="true"] {
+  color: var(--twitch-purple);
+}
+
+.modal-channel-autoadd:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--twitch-purple-light);
+  outline-offset: 0;
+}
+
+/* Case "Enlever les streams hors ligne", sous la liste des chaînes : même
+   allure que "Retenir les streams affichés" (dispositions), un peu plus
+   grande car elle concerne tout le mur. */
+.modal-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.modal-option input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--twitch-purple);
+}
+
+.modal-option:hover {
+  color: var(--text-primary);
 }
 
 .modal-channels-empty {
@@ -2356,6 +2435,29 @@ html[data-theme="light"] .help-link {
 .toast.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* Streams ajoutés ou retirés tout seuls ("Le mur suit les lives", voir
+   applyLiveRules() dans app.js) : le message s'affiche en haut à gauche, juste
+   sous l'en-tête (44px), et descend au lieu de monter. Quand l'en-tête se
+   masque tout seul (`data-header-autohide`, appareils à souris), il n'y a rien
+   au-dessus du mur : le message reprend la marge de 16px. */
+.toast[data-position="top-left"] {
+  top: calc(44px + 12px);
+  right: auto;
+  bottom: auto;
+  left: 16px;
+  transform: translateY(-8px);
+}
+
+.toast[data-position="top-left"].is-visible {
+  transform: translateY(0);
+}
+
+@media (hover: hover) {
+  html[data-header-autohide] .toast[data-position="top-left"] {
+    top: 16px;
+  }
 }
 
 /* ==========================================================================

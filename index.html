@@ -495,7 +495,7 @@
   <div id="modal-overlay" class="modal-overlay" hidden>
     <div class="modal modal--streams" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <h2 id="modal-title" data-i18n="modal.title">Changer les streams</h2>
-      <p class="modal-help" data-i18n="modal.help">Cochez une chaîne pour l'afficher, décochez-la pour la retirer de la grille (elle reste dans la liste pour la recocher plus tard). Utilisez le bouton « × » pour l'oublier définitivement.</p>
+      <p class="modal-help" data-i18n="modal.help">Cochez une chaîne pour l'afficher, décochez-la pour la retirer de la grille (elle reste dans la liste pour la recocher plus tard). Le bouton aux deux flèches l'ajoute au mur dès qu'elle passe en direct ; « × » l'oublie définitivement.</p>
 
       <!-- Ajout d'une nouvelle chaîne à la liste -->
       <div class="modal-add-row">
@@ -533,10 +533,28 @@
       -->
       <p id="modal-add-error" class="modal-message modal-message--error" hidden></p>
 
-      <!-- Liste des chaînes connues, chacune avec sa case à cocher -->
+      <!--
+        Liste des chaînes connues. Chaque ligne (renderModalChannelsList() dans
+        app.js) : case à cocher, nom, badge LIVE / HORS LIGNE, bouton "Ajout
+        automatique" (deux flèches en rond : la chaîne est ajoutée au mur dès
+        qu'elle passe en direct) et « × » pour l'oublier.
+      -->
       <ul id="modal-channels-list" class="modal-channels-list">
         <!-- Rempli dynamiquement par app.js -->
       </ul>
+
+      <!--
+        Le mur suit les lives (section 10 d'app.js, applyLiveRules()) : cochée,
+        la case retire du mur un stream dont le lecteur Twitch annonce la fin du
+        live (il reste dans la liste, décoché), une trentaine de secondes après,
+        sans aucune requête ; une chaîne qu'on vient de cocher hors ligne reste
+        affichée jusqu'à la fin de son prochain live. Mémorisée (localStorage).
+      -->
+      <label class="modal-option" title="Retire du mur un stream dès que son lecteur annonce la fin du live : il reste dans la liste, pour le recocher plus tard."
+        data-i18n-attr="title:modal.removeOffline.title">
+        <input id="modal-remove-offline" type="checkbox" />
+        <span data-i18n="modal.removeOffline">Enlever les streams hors ligne</span>
+      </label>
 
       <hr class="modal-divider" />
 
@@ -962,8 +980,8 @@
                 « Ajouter des streams » au milieu de la page.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/help-add-streams.png?v=1.4" width="1056" height="714" loading="lazy" decoding="async"
-                  alt="Capture de la fenêtre Changer les streams : champ de saisie, liste des chaînes avec cases à cocher, badges LIVE ou HORS LIGNE et boutons de suppression, numérotés de 1 à 4." />
+                <img src="assets/help/help-add-streams.png?v=1.5" width="1056" height="828" loading="lazy" decoding="async"
+                  alt="Capture de la fenêtre Changer les streams : champ de saisie, liste des chaînes avec cases à cocher, badges LIVE ou HORS LIGNE, boutons d'ajout automatique et de suppression, puis la case Enlever les streams hors ligne, numérotés de 1 à 6." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Champ de saisie</strong> : tapez le nom d'une chaîne (par exemple <code>zerator</code>) ou
@@ -978,8 +996,27 @@
                   commencer ou de s'arrêter peut mettre quelques minutes à être signalé. La liste est <strong>triée</strong> :
                   les chaînes en direct d'abord, puis les autres, chaque groupe par ordre alphabétique (l'ordre des tuiles
                   sur le mur, lui, ne change pas).</li>
+                <li><strong>Ajout automatique</strong> (deux flèches en rond) : un clic marque la chaîne, et le bouton
+                  passe en violet. Dès qu'elle <strong>passe en direct</strong>, elle est ajoutée au mur, après les
+                  streams affichés — même fenêtre fermée, et dès l'ouverture de StreamWall si elle est déjà en direct.
+                  Marquée pendant un live, elle est ajoutée tout de suite. Si vous la retirez du mur pendant son live,
+                  elle n'y revient qu'au live suivant. Un nouveau clic arrête l'ajout automatique.</li>
                 <li><strong>Croix « × »</strong> : oublie définitivement la chaîne (elle sort de la liste).</li>
+                <li><strong>Enlever les streams hors ligne</strong> : cochée, un stream qui n'est plus en direct est
+                  <strong>retiré du mur</strong> tout seul ; décoché, il reste dans la liste. C'est le lecteur Twitch du
+                  stream qui signale la fin du live : rien n'est demandé à Twitch pour cela. Le stream part une
+                  trentaine de secondes après, pour qu'une courte coupure ne retire pas celui que vous regardez. En la
+                  cochant, les streams dont le lecteur affiche déjà « hors ligne » partent aussitôt. Une chaîne que vous
+                  cochez (ou ajoutez) alors qu'elle est hors ligne reste affichée jusqu'à la fin de son prochain
+                  live.</li>
               </ol>
+              <p>
+                Ensemble, ces deux réglages font <strong>suivre les lives au mur</strong> : vos chaînes marquées
+                arrivent quand elles commencent, et repartent quand elles s'arrêtent. Chaque ajout ou retrait
+                automatique est annoncé par un message <strong>en haut à gauche</strong>. L'ajout automatique s'appuie
+                sur la même vérification que le badge LIVE, faite environ toutes les minutes, fenêtre fermée, pour les
+                seules chaînes marquées : comme le badge, il peut avoir quelques minutes de retard sur Twitch.
+              </p>
               <p>
                 Sous la liste, la même fenêtre contient la rubrique <strong>Dispositions</strong>, repliée à
                 l'ouverture : un clic sur son titre la déplie (enregistrer le mur, en rétablir un, dispositions
@@ -1002,8 +1039,8 @@
                 middle of the page.
               </p>
               <figure class="help-figure">
-                <img src="assets/help/en/help-add-streams.png?v=1.4" width="1056" height="684" loading="lazy" decoding="async"
-                  alt="Screenshot of the Change streams window: input field, list of channels with checkboxes, LIVE or OFFLINE badges and delete buttons, numbered 1 to 4." />
+                <img src="assets/help/en/help-add-streams.png?v=1.5" width="1056" height="798" loading="lazy" decoding="async"
+                  alt="Screenshot of the Change streams window: input field, list of channels with checkboxes, LIVE or OFFLINE badges, auto-add and delete buttons, then the Remove offline streams checkbox, numbered 1 to 6." />
               </figure>
               <ol class="help-legend">
                 <li><strong>Input field</strong>: type a channel name (for example <code>zerator</code>) or
@@ -1017,8 +1054,26 @@
                   window opens, then every minute while it stays open; a live that has just started or stopped may take
                   a few minutes to show. The list is <strong>sorted</strong>: live channels first, then the others, each
                   group in alphabetical order (the order of the tiles on the wall does not change).</li>
+                <li><strong>Auto-add</strong> (two arrows in a circle): one click marks the channel, and the button turns
+                  purple. As soon as it <strong>goes live</strong>, it is added to the wall, after the displayed
+                  streams — even with the window closed, and as soon as StreamWall opens if it is already live. Marked
+                  during a live, it is added right away. If you remove it from the wall during its live, it only comes
+                  back at its next live. Click again to stop auto-adding it.</li>
                 <li><strong>Cross “×”</strong>: forgets the channel for good (it leaves the list).</li>
+                <li><strong>Remove offline streams</strong>: when ticked, a stream that is no longer live is
+                  <strong>removed from the wall</strong> on its own; unticked, it stays in the list. The stream's own
+                  Twitch player reports the end of the live: nothing is requested from Twitch for this. The stream
+                  leaves about thirty seconds later, so that a short drop does not remove the one you are watching.
+                  Ticking the box removes right away the streams whose player already shows “offline”. A channel you
+                  tick (or add) while it is offline stays displayed until the end of its next live.</li>
               </ol>
+              <p>
+                Together, these two settings make <strong>the wall follow the lives</strong>: your marked channels
+                arrive when they start, and leave when they stop. Each automatic addition or removal is announced by a
+                message <strong>at the top left</strong>. Auto-add relies on the same check as the LIVE badge, run
+                about every minute, with the window closed, for the marked channels only: like the badge, it can lag a
+                few minutes behind Twitch.
+              </p>
               <p>
                 Below the list, the same window holds the <strong>Layouts</strong> section, folded when the window
                 opens: click its title to unfold it (save the wall, restore one, suggested layouts; see
@@ -1813,7 +1868,8 @@
               <ul>
                 <li><strong>Mémorisé sur cet appareil</strong> (dans le navigateur, sans aucun serveur) : les chaînes
                   connues et affichées, les favoris, le mode Réorganiser, le chat et sa synchronisation, le thème, la langue, les tailles
-                  ajustées à la main et les dispositions (avec celle qui est appliquée). Pour les emporter dans un autre
+                  ajustées à la main, les dispositions (avec celle qui est appliquée), la case « Enlever les streams
+                  hors ligne » et les chaînes en ajout automatique. Pour les emporter dans un autre
                   navigateur, voir
                   <button type="button" class="help-link" data-help-target="help-transfer">Changer de navigateur</button>.</li>
                 <li><strong>L'adresse de la page</strong> contient la liste des streams affichés
@@ -1829,7 +1885,8 @@
               <ul>
                 <li><strong>Remembered on this device</strong> (in the browser, with no server at all): the known
                   and displayed channels, the featured streams, Rearrange mode, the chat and its sync, the theme, the language,
-                  the sizes adjusted by hand and the layouts (with the one that is applied). To take them to another
+                  the sizes adjusted by hand, the layouts (with the one that is applied), the “Remove offline streams”
+                  box and the auto-added channels. To take them to another
                   browser, see
                   <button type="button" class="help-link" data-help-target="help-transfer">Changing browsers</button>.</li>
                 <li><strong>The page address</strong> contains the list of displayed streams
@@ -1852,7 +1909,22 @@
             <section class="help-lang" lang="fr" aria-labelledby="help-versions-title">
               <h3 id="help-versions-title">Historique des versions</h3>
               <article class="help-version">
-                <h4>v1.4 <span class="help-version-badge">version actuelle</span></h4>
+                <h4>v1.5 <span class="help-version-badge">version actuelle</span></h4>
+                <p class="help-note">24 décembre 2026 · Le mur suit les lives</p>
+                <ul>
+                  <li>Nouveau : la case « Enlever les streams hors ligne », sous la liste de la fenêtre « Changer les
+                    streams », retire du mur un stream dès que son lecteur annonce la fin du live, sans rien demander à
+                    Twitch. Il reste dans la liste, décoché.</li>
+                  <li>Nouveau : le bouton aux deux flèches de chaque chaîne, « Ajout automatique », l'ajoute au mur dès
+                    qu'elle passe en direct, même fenêtre fermée (seules les chaînes marquées sont alors vérifiées).</li>
+                  <li>Chaque ajout ou retrait automatique est annoncé par un message en haut à gauche. Ces deux
+                    réglages sont mémorisés et suivent la configuration transférée dans un autre navigateur.</li>
+                  <li>Les badges LIVE de la fenêtre sont revérifiés chaque minute, comme prévu (ils l'étaient
+                    parfois toutes les deux minutes).</li>
+                </ul>
+              </article>
+              <article class="help-version">
+                <h4>v1.4</h4>
                 <p class="help-note">10 décembre 2026 · Dispositions réunies, configuration transférable</p>
                 <ul>
                   <li>Les dispositions favorites et les modèles de disposition ne font plus qu'un : les
@@ -1993,7 +2065,22 @@
             <section class="help-lang" lang="en" aria-labelledby="help-versions-title-en">
               <h3 id="help-versions-title-en">Version history</h3>
               <article class="help-version">
-                <h4>v1.4 <span class="help-version-badge">current version</span></h4>
+                <h4>v1.5 <span class="help-version-badge">current version</span></h4>
+                <p class="help-note">December 24, 2026 · The wall follows the lives</p>
+                <ul>
+                  <li>New: the “Remove offline streams” box, below the list of the “Change streams” window, removes a
+                    stream from the wall as soon as its player reports the end of the live, without requesting anything
+                    from Twitch. It stays in the list, unticked.</li>
+                  <li>New: each channel's two-arrow button, “Auto-add”, adds it to the wall as soon as it goes live,
+                    even with the window closed (only the marked channels are checked then).</li>
+                  <li>Each automatic addition or removal is announced by a message at the top left. Both settings are
+                    remembered and come along with the configuration transferred to another browser.</li>
+                  <li>The window's LIVE badges are checked again every minute, as intended (it was sometimes every two
+                    minutes).</li>
+                </ul>
+              </article>
+              <article class="help-version">
+                <h4>v1.4</h4>
                 <p class="help-note">December 10, 2026 · Layouts merged, portable configuration</p>
                 <ul>
                   <li>Favorite layouts and layout templates are now one thing: <strong>layouts</strong>. A layout
@@ -2135,7 +2222,8 @@
 
   <!--
     Toast de confirmation ("Lien copié...", etc.), positionné en bas à
-    droite. Masqué par défaut, affiché temporairement par showToast()
+    droite — en haut à gauche pour les streams ajoutés ou retirés tout seuls
+    (`data-position="top-left"`). Masqué par défaut, affiché temporairement par showToast()
     dans app.js. `role="status"` + `aria-live="polite"` pour que les
     lecteurs d'écran annoncent le message sans interrompre le focus en
     cours.

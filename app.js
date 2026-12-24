@@ -103,6 +103,13 @@
  *      demandé au CDN d'images de Twitch, sans clé ni backend
  *      (`fetchChannelLiveStatus()`). La liste est triée : chaînes en direct
  *      d'abord, puis ordre alphabétique (`getModalChannelsOrder()`).
+ *  17. Le mur suit les lives tout seul (section 10) : la case "Enlever les
+ *      streams hors ligne", sous la liste des chaînes, retire du mur un stream
+ *      dont le lecteur Twitch annonce la fin du live (il reste dans la liste),
+ *      sans aucune requête ; le bouton aux deux flèches d'une chaîne ("Ajout
+ *      automatique") l'ajoute au mur dès qu'elle passe en direct (même
+ *      vérification que les badges, poursuivie fenêtre fermée pour ces seules
+ *      chaînes). Voir `applyLiveRules()`.
  *
  * Aucune dépendance externe autre que le SDK officiel Twitch.
  * ============================================================================
@@ -132,6 +139,10 @@
   /** Le chat suit-il le stream principal (bouton "Synchroniser les chats") ? */
   const STORAGE_KEY_CHAT_SYNC = "streamwall:chatFollowsMain";
   const STORAGE_KEY_REORDER_MODE = "streamwall:reorderMode";
+  /** Case "Enlever les streams hors ligne" et chaînes en "ajout automatique"
+   *  (bouton aux deux flèches) — voir `applyLiveRules()`, section 10. */
+  const STORAGE_KEY_REMOVE_OFFLINE = "streamwall:removeOffline";
+  const STORAGE_KEY_AUTO_ADD = "streamwall:autoAddChannels";
   const STORAGE_KEY_THEME = "streamwall:theme";
   const STORAGE_KEY_FEATURED = "streamwall:featuredChannel";
   /** Dispositions ajustées à la main (épingles par emplacement) — voir section 5. */
@@ -231,6 +242,13 @@
    *                 est fermé (case "Garder chargé", voir `renderChatOnly()`).
    * - chatSync    : booléen, le chat affiché suit-il le stream principal
    *                 (voir `syncChatToMain()`) ? Actif par défaut.
+   * - removeOffline : booléen, case "Enlever les streams hors ligne" : un
+   *                 stream dont le lecteur annonce qu'il n'est plus en direct
+   *                 est retiré du mur (il reste dans la liste). Inactive par
+   *                 défaut.
+   * - autoAddChannels : chaînes en "ajout automatique" (bouton aux deux
+   *                 flèches de leur ligne) : elles sont ajoutées au mur dès
+   *                 qu'elles passent en direct. Voir `applyLiveRules()`.
    * - reorderMode : booléen, le mode "Réorganiser" est-il actif ? (affiche
    *                 les en-têtes de lecteurs et les poignées de
    *                 redimensionnement)
@@ -265,6 +283,8 @@
     chatChannel: null,
     keptChats: [],
     chatSync: true,
+    removeOffline: false,
+    autoAddChannels: [],
     reorderMode: false,
     theme: "dark",
     headerAutoHide: false,
@@ -312,6 +332,8 @@
     modalAddBtn: document.getElementById("modal-add-btn"),
     modalAddError: document.getElementById("modal-add-error"),
     modalChannelsList: document.getElementById("modal-channels-list"),
+    // Case "Enlever les streams hors ligne", sous la liste (section 10).
+    modalRemoveOffline: document.getElementById("modal-remove-offline"),
     // <datalist> d'auto-complétion du champ d'ajout, voir
     // renderKnownChannelsDatalist() (section 11 de documentation.md).
     modalKnownChannels: document.getElementById("modal-known-channels"),
@@ -609,7 +631,8 @@
    * Sauvegarde l'état courant en localStorage (liste complète des chaînes
    * connues, visibilité du chat, chaîne de chat, mode Réorganiser, thème,
    * chaînes mises en avant, dispositions enregistrées et disposition
-   * appliquée). L'en-tête masqué ne l'est pas : il vaut pour la visite
+   * appliquée, case "Enlever les streams hors ligne" et chaînes en ajout
+   * automatique). L'en-tête masqué ne l'est pas : il vaut pour la visite
    * en cours seulement (voir `applyHeaderAutoHide()`).
    */
   function persistState() {
@@ -619,6 +642,8 @@
       localStorage.setItem(STORAGE_KEY_CHAT_CHANNEL, state.chatChannel || "");
       localStorage.setItem(STORAGE_KEY_KEPT_CHATS, JSON.stringify(state.keptChats));
       localStorage.setItem(STORAGE_KEY_CHAT_SYNC, JSON.stringify(state.chatSync));
+      localStorage.setItem(STORAGE_KEY_REMOVE_OFFLINE, JSON.stringify(state.removeOffline));
+      localStorage.setItem(STORAGE_KEY_AUTO_ADD, JSON.stringify(state.autoAddChannels));
       localStorage.setItem(STORAGE_KEY_REORDER_MODE, JSON.stringify(state.reorderMode));
       localStorage.setItem(STORAGE_KEY_THEME, state.theme);
       localStorage.setItem(STORAGE_KEY_FEATURED, JSON.stringify(state.featuredChannels));
@@ -709,6 +734,26 @@
     } catch (err) {
       state.chatSync = true;
     }
+
+    // Le mur suit les lives (section 10) : la case "Enlever les streams hors
+    // ligne" est inactive par défaut ; les chaînes en ajout automatique sont
+    // des noms valides, sans doublon, et encore dans la liste.
+    try {
+      state.removeOffline = localStorage.getItem(STORAGE_KEY_REMOVE_OFFLINE) === "true";
+    } catch (err) {
+      state.removeOffline = false;
+    }
+    try {
+      const savedAutoAdd = localStorage.getItem(STORAGE_KEY_AUTO_ADD);
+      state.autoAddChannels = savedAutoAdd ? JSON.parse(savedAutoAdd) : [];
+    } catch (err) {
+      state.autoAddChannels = [];
+    }
+    if (!Array.isArray(state.autoAddChannels)) state.autoAddChannels = [];
+    const knownNames = new Set(state.entries.map((entry) => entry.name));
+    state.autoAddChannels = [
+      ...new Set(state.autoAddChannels.map((name) => (typeof name === "string" ? sanitizeChannelName(name) : ""))),
+    ].filter((name) => knownNames.has(name));
 
     try {
       const savedReorder = localStorage.getItem(STORAGE_KEY_REORDER_MODE);
@@ -3109,6 +3154,21 @@
       watch.autoPaused = false;
       clearTimeout(watch.timer);
     });
+    // Le lecteur annonce lui-même si sa chaîne est en direct : OFFLINE juste
+    // après le chargement d'une chaîne hors ligne, ou quand son live se
+    // termine ; ONLINE pour une chaîne en direct (constaté avec le SDK en
+    // décembre 2026). "Enlever les streams hors ligne" s'en sert (section 10,
+    // `notePlayerLiveStatus()`). Un lecteur remplacé entre-temps (Recharger)
+    // n'a plus voix au chapitre.
+    const { ONLINE, OFFLINE } = window.Twitch.Player;
+    if (ONLINE && OFFLINE) {
+      player.addEventListener(ONLINE, () => {
+        if (playerWatches.get(channel) === watch) notePlayerLiveStatus(channel, true);
+      });
+      player.addEventListener(OFFLINE, () => {
+        if (playerWatches.get(channel) === watch) notePlayerLiveStatus(channel, false);
+      });
+    }
     playerVisibilityObserver.observe(container);
     playerSizeObserver.observe(container);
   }
@@ -3120,6 +3180,9 @@
     playerVisibilityObserver.unobserve(watch.container);
     playerSizeObserver.unobserve(watch.container);
     playerWatches.delete(channel);
+    // Ce que ce lecteur avait annoncé (en direct / hors ligne) ne vaut plus :
+    // un nouveau lecteur annoncera à nouveau.
+    playerLiveStatuses.delete(channel);
   }
 
   /**
@@ -3790,6 +3853,12 @@
   function applyEntriesChange() {
     // Une chaîne qui n'est plus affichée perd son étoile.
     state.featuredChannels = getActiveFeaturedChannels();
+    // … et son exception au retrait des streams hors ligne (voir
+    // `keptWhileOffline`, plus bas) : réaffichée plus tard, elle est jugée
+    // à nouveau.
+    keptWhileOffline.forEach((name) => {
+      if (!state.entries.some((entry) => entry.name === name && entry.visible)) keptWhileOffline.delete(name);
+    });
     writeChannelsToHash();
     persistState();
     renderPlayersGrid();
@@ -3840,8 +3909,12 @@
     // rajoutée plus tard, son chat repart du comportement par défaut (rechargé
     // à chaque affichage).
     state.keptChats = state.keptChats.filter((channel) => channel !== name);
+    // Ni son ajout automatique : rajoutée plus tard, elle repart sans.
+    state.autoAddChannels = state.autoAddChannels.filter((channel) => channel !== name);
     applyEntriesChange();
     renderModalChannelsList();
+    // C'était peut-être la dernière chaîne en ajout automatique.
+    syncLiveStatusPolling();
   }
 
   /**
@@ -3910,22 +3983,42 @@
    * un peu de temps à être signalé.
    *
    * Le résultat de chaque chaîne est gardé `LIVE_STATUS_TTL` ms : rouvrir la
-   * fenêtre ne relance pas toutes les requêtes, et la liste est revérifiée à
-   * ce rythme tant que la fenêtre reste ouverte (`startLiveStatusRefresh()`).
+   * fenêtre ne relance pas toutes les requêtes. Les chaînes sont revérifiées à
+   * ce rythme tant que la fenêtre est ouverte (toutes, pour les badges) et,
+   * fenêtre fermée, seulement les chaînes en ajout automatique (voir
+   * `getWatchedChannels()` et `applyLiveRules()` plus bas). Fenêtre fermée
+   * sans chaîne marquée : aucune requête. `syncLiveStatusPolling()` lance ou
+   * arrête ces revérifications.
    */
 
-  /** Durée de validité d'un statut "en direct" (ms). */
+  /** Durée de validité d'un statut "en direct" (ms), qui est aussi le rythme
+   *  des revérifications. */
   const LIVE_STATUS_TTL = 60 * 1000;
 
+  /** Marge (ms) : un statut demandé il y a plus de `LIVE_STATUS_TTL` moins
+   *  cette marge est déjà périmé. La minuterie revient toutes les
+   *  `LIVE_STATUS_TTL` ms à quelques millisecondes près ; sans marge, le statut
+   *  demandé au tour précédent serait encore valide de justesse, et la chaîne
+   *  ne serait revérifiée qu'un tour sur deux. */
+  const LIVE_STATUS_MARGIN = 5 * 1000;
+
   /**
-   * Statut connu de chaque chaîne : `live` vaut `true` (en direct), `false`
-   * (hors ligne) ou `null` (pas encore vérifiée, ou vérification impossible) ;
-   * `pending` évite de lancer deux requêtes à la fois pour la même chaîne.
-   * @type {Map<string, {live: boolean|null, checkedAt: number, pending: boolean}>}
+   * Statut connu de chaque chaîne :
+   *  - `live` : résultat de la dernière vérification, `true` (en direct),
+   *    `false` (hors ligne) ou `null` (pas encore vérifiée, ou vérification
+   *    impossible). C'est lui qu'affiche le badge ;
+   *  - `lastKnown` : le dernier résultat EXPLOITABLE (`true` ou `false` ;
+   *    `null` tant qu'il n'y en a eu aucun). Une vérification qui échoue entre
+   *    deux "en direct" ne fait donc pas croire à un nouveau passage en
+   *    direct (ajout automatique, voir `applyLiveRules()`) ;
+   *  - `checkedAt` : heure de la dernière demande ; `pending` évite de lancer
+   *    deux requêtes à la fois pour la même chaîne.
+   * @type {Map<string, {live: boolean|null, lastKnown: boolean|null, checkedAt: number, pending: boolean}>}
    */
   const liveStatuses = new Map();
 
-  /** Minuterie de revérification pendant que la fenêtre est ouverte. */
+  /** Minuterie des revérifications (fenêtre ouverte, ou chaînes en ajout
+   *  automatique). */
   let liveStatusTimer = null;
 
   /**
@@ -3944,36 +4037,64 @@
   }
 
   /**
-   * Vérifie le statut des chaînes connues dont le résultat est absent ou
-   * périmé, et met à jour leur badge dès que la réponse arrive.
+   * Les chaînes à vérifier : TOUTES celles de la liste quand la fenêtre est
+   * ouverte (badges) ; sinon, seulement les chaînes en ajout automatique, sur
+   * le mur ou non (il faut les avoir vues hors ligne pour savoir qu'elles
+   * REPASSENT en direct). "Enlever les streams hors ligne" n'en ajoute
+   * aucune : elle écoute les lecteurs du mur (`notePlayerLiveStatus()`).
+   * @returns {string[]}
+   */
+  function getWatchedChannels() {
+    if (!el.modalOverlay.hidden) return state.entries.map((entry) => entry.name);
+    return [...state.autoAddChannels];
+  }
+
+  /**
+   * Vérifie le statut des chaînes à surveiller dont le résultat est absent ou
+   * périmé. À chaque réponse : badge mis à jour, passage en direct noté, puis
+   * le mur suit les lives (`scheduleLiveRules()`).
    */
   function refreshLiveStatuses() {
     const now = Date.now();
-    state.entries.forEach(({ name }) => {
+    getWatchedChannels().forEach((name) => {
       const known = liveStatuses.get(name);
-      if (known && (known.pending || now - known.checkedAt < LIVE_STATUS_TTL)) return;
+      if (known && (known.pending || now - known.checkedAt < LIVE_STATUS_TTL - LIVE_STATUS_MARGIN)) return;
 
-      const record = { live: known ? known.live : null, checkedAt: now, pending: true };
+      const record = known || { live: null, lastKnown: null, checkedAt: 0, pending: false };
+      record.checkedAt = now;
+      record.pending = true;
       liveStatuses.set(name, record);
       fetchChannelLiveStatus(name).then((live) => {
         record.live = live;
         record.pending = false;
-        record.checkedAt = Date.now();
+        if (live !== null) {
+          // Vue en direct alors qu'elle ne l'était pas (ou pour la première
+          // fois depuis le chargement) : un passage en direct, pour l'ajout
+          // automatique.
+          if (live && record.lastKnown !== true) channelsWentLive.add(name);
+          record.lastKnown = live;
+        }
         scheduleLiveStatusDisplay();
+        scheduleLiveRules();
       });
     });
   }
 
-  /** Revérifie la liste à intervalle régulier tant que la fenêtre est ouverte. */
-  function startLiveStatusRefresh() {
-    stopLiveStatusRefresh();
+  /**
+   * Lance ou arrête les revérifications régulières selon ce qui en a besoin :
+   * la fenêtre ouverte (badges) ou au moins une chaîne en ajout automatique.
+   * Vérifie aussitôt les statuts absents ou périmés. À rappeler dès que l'un
+   * de ces deux points change.
+   */
+  function syncLiveStatusPolling() {
+    const needed = !el.modalOverlay.hidden || state.autoAddChannels.length > 0;
+    if (!needed) {
+      if (liveStatusTimer !== null) clearInterval(liveStatusTimer);
+      liveStatusTimer = null;
+      return;
+    }
     refreshLiveStatuses();
-    liveStatusTimer = setInterval(refreshLiveStatuses, LIVE_STATUS_TTL);
-  }
-
-  function stopLiveStatusRefresh() {
-    if (liveStatusTimer !== null) clearInterval(liveStatusTimer);
-    liveStatusTimer = null;
+    if (liveStatusTimer === null) liveStatusTimer = setInterval(refreshLiveStatuses, LIVE_STATUS_TTL);
   }
 
   /**
@@ -4065,6 +4186,238 @@
     }
   }
 
+  /* --------------------------------------------------------------------------
+   * Le mur suit les lives : streams hors ligne retirés, ajout automatique
+   * --------------------------------------------------------------------------
+   * Deux réglages de la fenêtre "Changer les streams" :
+   *
+   *  - la case "Enlever les streams hors ligne" (`state.removeOffline`), sous
+   *    la liste : un stream du mur dont le LECTEUR annonce que la chaîne est
+   *    hors ligne (évènement OFFLINE du SDK Twitch, voir `watchPlayer()`,
+   *    section 6) en est retiré — décoché, il reste dans la liste. Aucune
+   *    requête n'est faite pour cela : le lecteur, qui affiche la chaîne, le
+   *    sait déjà. Le retrait attend `PLAYER_OFFLINE_GRACE` : si le lecteur
+   *    annonce la chaîne de nouveau en direct entre-temps (coupure de quelques
+   *    instants chez le streamer), le stream reste. Exception : une chaîne que
+   *    l'utilisateur vient d'afficher lui-même (cochée ou ajoutée) alors
+   *    qu'elle n'était pas en direct reste sur le mur — sinon elle
+   *    disparaîtrait sous ses yeux ; elle en sera retirée à la fin de son
+   *    prochain live (`keptWhileOffline`). Un lecteur qui n'annonce rien
+   *    (chargement raté) ne fait rien retirer ;
+   *
+   *  - le bouton aux deux flèches de chaque chaîne, "Ajout automatique"
+   *    (`state.autoAddChannels`) : une chaîne marquée est ajoutée au mur, après
+   *    les streams déjà affichés, quand la vérification ci-dessus (CDN) la voit
+   *    PASSER en direct — ce qui compte aussi la première vérification après
+   *    le chargement de la page : ouvrir StreamWall affiche les chaînes
+   *    marquées déjà en direct. Seul le passage compte : une chaîne en direct
+   *    que l'utilisateur retire du mur n'y revient pas avant son prochain live.
+   *    Une chaîne absente du mur n'a pas de lecteur : c'est le seul réglage qui
+   *    fait continuer la vérification fenêtre fermée (`getWatchedChannels()`),
+   *    et pour les seules chaînes marquées. Une vérification impossible
+   *    (`null`, voir les limites plus haut) n'ajoute rien.
+   *
+   * Chaque changement est annoncé par un toast, en haut à gauche
+   * (`showToast(…, "top-left")`).
+   */
+
+  /** Délai (ms) entre l'annonce "hors ligne" d'un lecteur et le retrait de son
+   *  stream, pour qu'une courte coupure ne retire pas le stream qu'on regarde. */
+  const PLAYER_OFFLINE_GRACE = 30 * 1000;
+
+  /**
+   * Dernier statut annoncé par le lecteur de chaque stream du mur : `online`
+   * (évènement ONLINE) ou non (OFFLINE), et `at`, son heure (`Date.now()`).
+   * Effacé quand le lecteur est détruit (`unwatchPlayer()`).
+   * @type {Map<string, {online: boolean, at: number}>}
+   */
+  const playerLiveStatuses = new Map();
+
+  /** Chaînes vues passer en direct depuis le dernier `applyLiveRules()`. */
+  const channelsWentLive = new Set();
+
+  /**
+   * Chaînes affichées par l'utilisateur alors qu'elles n'étaient pas en direct
+   * (ou pas encore vérifiées) : "Enlever les streams hors ligne" les laisse
+   * sur le mur jusqu'à ce qu'elles soient vues en direct. Une chaîne qui
+   * quitte le mur perd cette exception (`applyEntriesChange()`).
+   * @type {Set<string>}
+   */
+  const keptWhileOffline = new Set();
+
+  /**
+   * Le lecteur d'un stream du mur vient d'annoncer sa chaîne en direct ou hors
+   * ligne. En direct : l'exception de `keptWhileOffline` n'a plus lieu d'être
+   * (le stream sera retiré à la fin de ce live). Hors ligne : si la case est
+   * cochée, le retrait est réexaminé une fois `PLAYER_OFFLINE_GRACE` écoulé —
+   * `applyLiveRules()` regarde alors le DERNIER statut annoncé.
+   * @param {string} channel
+   * @param {boolean} online
+   */
+  function notePlayerLiveStatus(channel, online) {
+    playerLiveStatuses.set(channel, { online, at: Date.now() });
+    if (online) keptWhileOffline.delete(channel);
+    else if (state.removeOffline) setTimeout(scheduleLiveRules, PLAYER_OFFLINE_GRACE);
+  }
+
+  /**
+   * Ce stream du mur est-il à retirer ? Son lecteur l'annonce hors ligne depuis
+   * `PLAYER_OFFLINE_GRACE` au moins (ou depuis n'importe quand si `immediate`).
+   * @param {string} name
+   * @param {boolean} immediate
+   * @returns {boolean}
+   */
+  function isReportedOffline(name, immediate) {
+    const reported = playerLiveStatuses.get(name);
+    return Boolean(reported && !reported.online && (immediate || Date.now() - reported.at >= PLAYER_OFFLINE_GRACE));
+  }
+
+  /** Icône du bouton "Ajout automatique" : deux flèches qui tournent en rond
+   *  (à ne pas confondre avec la flèche unique de "Recharger", section 6).
+   *  Dessinée au trait (`currentColor`) : elle prend la couleur du bouton. */
+  const AUTO_ADD_ICON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 3.5v5h-5" /><path d="M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20.5v-5h5" /></svg>`;
+
+  /** Le dernier statut vérifié de cette chaîne est-il "en direct" ? */
+  function isKnownLive(name) {
+    const known = liveStatuses.get(name);
+    return Boolean(known && known.live === true);
+  }
+
+  /**
+   * L'utilisateur vient d'afficher lui-même une chaîne (case cochée, chaîne
+   * ajoutée) : si elle n'est pas en direct, ou pas encore vérifiée, elle
+   * échappe au retrait des streams hors ligne jusqu'à son prochain live.
+   * @param {string} name
+   */
+  function noteShownByUser(name) {
+    if (!isKnownLive(name)) keptWhileOffline.add(name);
+  }
+
+  /** Un passage de `applyLiveRules()` est-il déjà prévu ? */
+  let liveRulesScheduled = false;
+
+  /**
+   * Regroupe les réponses (et annonces des lecteurs) arrivées ensemble : un
+   * seul passage, donc un seul toast. Par `setTimeout` et non
+   * `requestAnimationFrame` : il doit aussi tourner quand l'onglet est en
+   * arrière-plan (où les images ne sont plus dessinées).
+   */
+  function scheduleLiveRules() {
+    if (liveRulesScheduled) return;
+    liveRulesScheduled = true;
+    setTimeout(() => {
+      liveRulesScheduled = false;
+      applyLiveRules();
+    }, 250);
+  }
+
+  /**
+   * Fait suivre les lives au mur : retire les streams que leur lecteur annonce
+   * hors ligne (si la case est cochée) et ajoute les chaînes marquées qui
+   * viennent de passer en direct. Voir l'en-tête de cette partie.
+   * @param {boolean} [immediate] sans attendre `PLAYER_OFFLINE_GRACE` : quand
+   *   on vient de cocher la case, les streams déjà annoncés hors ligne partent
+   *   aussitôt.
+   */
+  function applyLiveRules(immediate = false) {
+    // Une chaîne vue en direct (badge de la fenêtre ouverte) n'a plus besoin
+    // de son exception : elle sera retirée à la fin de ce live.
+    keptWhileOffline.forEach((name) => {
+      if (isKnownLive(name)) keptWhileOffline.delete(name);
+    });
+
+    const removed = [];
+    if (state.removeOffline) {
+      state.entries.forEach((entry) => {
+        if (!entry.visible || keptWhileOffline.has(entry.name) || !isReportedOffline(entry.name, immediate)) return;
+        entry.visible = false;
+        removed.push(entry.name);
+      });
+    }
+
+    const added = [];
+    channelsWentLive.forEach((name) => {
+      // Toujours en direct au moment d'agir (le statut a pu changer depuis).
+      if (!state.autoAddChannels.includes(name) || !isKnownLive(name)) return;
+      const entry = state.entries.find((candidate) => candidate.name === name);
+      if (!entry || entry.visible) return;
+      showChannelLast(name);
+      added.push(name);
+    });
+    channelsWentLive.clear();
+
+    if (removed.length === 0 && added.length === 0) return;
+    applyEntriesChange();
+    if (!el.modalOverlay.hidden) rerenderModalChannelsListKeepingFocus();
+    const messages = [];
+    if (removed.length > 0) {
+      messages.push(t("toast.offlineRemoved", { count: removed.length, channels: removed.join(", ") }));
+    }
+    if (added.length > 0) {
+      messages.push(t("toast.autoAdded", { count: added.length, channels: added.join(", ") }));
+    }
+    // En haut à gauche, dans la barre du haut : il ne recouvre aucune vidéo
+    // (voir showToast()).
+    showToast(messages.join(" "), "top-left");
+  }
+
+  /**
+   * Case "Enlever les streams hors ligne". La cocher retire aussitôt du mur
+   * les streams déjà annoncés hors ligne par leur lecteur, exceptions
+   * comprises (c'est ce qu'on demande en la cochant), puis les autres dès que
+   * leur lecteur les annonce hors ligne. Elle ne lance aucune vérification
+   * auprès de Twitch.
+   * @param {boolean} enabled
+   */
+  function setRemoveOffline(enabled) {
+    state.removeOffline = enabled;
+    el.modalRemoveOffline.checked = enabled;
+    persistState();
+    if (enabled) {
+      keptWhileOffline.clear();
+      applyLiveRules(true);
+    }
+    // Le réglage fait partie de la configuration à transférer (section 12).
+    if (!el.modalOverlay.hidden) prepareConfigLink().catch(() => {});
+  }
+
+  /**
+   * Bouton aux deux flèches d'une chaîne : la met en ajout automatique, ou l'en
+   * retire. Marquée alors qu'elle est déjà en direct, elle est ajoutée au mur
+   * tout de suite (c'est le cas qui se présenterait au prochain chargement).
+   * @param {string} name
+   */
+  function toggleAutoAdd(name) {
+    const enabled = !state.autoAddChannels.includes(name);
+    state.autoAddChannels = state.autoAddChannels.filter((channel) => channel !== name);
+    if (enabled) state.autoAddChannels.push(name);
+
+    const entry = state.entries.find((candidate) => candidate.name === name);
+    if (enabled && entry && !entry.visible && isKnownLive(name)) {
+      showChannelLast(name);
+      applyEntriesChange(); // enregistre aussi l'état
+    } else {
+      persistState();
+      if (!el.modalOverlay.hidden) prepareConfigLink().catch(() => {});
+    }
+    rerenderModalChannelsListKeepingFocus();
+    syncLiveStatusPolling();
+  }
+
+  /**
+   * Bouton "Ajout automatique" d'une ligne : enfoncé (`aria-pressed`) quand la
+   * chaîne est marquée, avec une infobulle qui dit ce qu'un clic fera.
+   * @param {HTMLButtonElement} button
+   * @param {string} channel
+   */
+  function applyAutoAddButton(button, channel) {
+    const enabled = state.autoAddChannels.includes(channel);
+    button.setAttribute("aria-pressed", String(enabled));
+    button.setAttribute("aria-label", t("modal.channel.autoAdd", { channel }));
+    button.title = t(enabled ? "modal.channel.autoAdd.on.title" : "modal.channel.autoAdd.off.title", { channel });
+  }
+
   function renderModalChannelsList() {
     el.modalChannelsList.innerHTML = "";
 
@@ -4082,20 +4435,31 @@
       row.className = "modal-channel-row";
       row.dataset.channel = entry.name;
 
-      // Badge « LIVE » / « HORS LIGNE » juste à gauche de la croix : rempli
-      // par applyLiveBadge(), masqué tant que le statut n'est pas connu.
+      // Badge « LIVE » / « HORS LIGNE » : rempli par applyLiveBadge(), masqué
+      // tant que le statut n'est pas connu. Puis le bouton "Ajout automatique"
+      // (deux flèches en rond, applyAutoAddButton()) juste à gauche de la
+      // croix : de largeur fixe, il reste aligné d'une ligne à l'autre, quelle
+      // que soit la largeur du badge.
       const checkboxId = `modal-checkbox-${entry.name}`;
       row.innerHTML = `
         <input type="checkbox" class="modal-channel-checkbox" id="${checkboxId}" ${entry.visible ? "checked" : ""} />
         <label for="${checkboxId}" class="modal-channel-label">${entry.name}</label>
         <span class="modal-channel-live" hidden></span>
+        <button type="button" class="modal-channel-autoadd">${AUTO_ADD_ICON_SVG}</button>
         <button type="button" class="modal-channel-forget">×</button>
       `;
       applyLiveBadge(row.querySelector(".modal-channel-live"), entry.name);
+      applyAutoAddButton(row.querySelector(".modal-channel-autoadd"), entry.name);
       row.querySelector(".modal-channel-forget").setAttribute("aria-label", t("modal.channel.forget", { channel: entry.name }));
 
       row.querySelector(".modal-channel-checkbox").addEventListener("change", (event) => {
         setChannelVisibility(entry.name, event.target.checked);
+        // Cochée hors ligne : "Enlever les streams hors ligne" la laisse.
+        if (event.target.checked) noteShownByUser(entry.name);
+      });
+
+      row.querySelector(".modal-channel-autoadd").addEventListener("click", () => {
+        toggleAutoAdd(entry.name);
       });
 
       row.querySelector(".modal-channel-forget").addEventListener("click", () => {
@@ -4115,7 +4479,11 @@
     }
 
     hideModalAddError();
+    const wasShown = getVisibleChannels().includes(result.name);
     addChannelEntry(result.name);
+    // Ajoutée hors ligne : "Enlever les streams hors ligne" la laisse (rien ne
+    // change pour un stream déjà sur le mur).
+    if (!wasShown) noteShownByUser(result.name);
     el.modalAddInput.value = "";
     renderModalChannelsList();
     // La chaîne ajoutée n'a pas encore de statut : seule elle est vérifiée
@@ -5665,8 +6033,9 @@
     el.modalOverlay.querySelector(".modal").scrollTop = 0;
     el.modalAddInput.focus();
     // Badges « LIVE » de la liste des chaînes (section 10) : vérifiés à
-    // l'ouverture, puis revérifiés tant que la fenêtre reste ouverte.
-    startLiveStatusRefresh();
+    // l'ouverture (après `hidden = false` : toutes les chaînes sont alors
+    // concernées), puis revérifiés tant que la fenêtre reste ouverte.
+    syncLiveStatusPolling();
   }
 
   function closeModal() {
@@ -5674,7 +6043,10 @@
     // prochaine ouverture).
     renamingLayoutId = null;
     el.modalOverlay.hidden = true;
-    stopLiveStatusRefresh();
+    // Les revérifications s'arrêtent, sauf si le mur suit les lives (case
+    // "Enlever les streams hors ligne", ajout automatique) : elles se
+    // limitent alors aux chaînes concernées.
+    syncLiveStatusPolling();
   }
 
   /**
@@ -5705,8 +6077,10 @@
    *  - « Importer… » : relit un tel fichier.
    * La configuration comprend les chaînes (et celles affichées), les
    * dispositions enregistrées et la disposition affichée, les streams mis en
-   * avant, les tailles ajustées à la main, les réglages du chat, le mode
-   * Réorganiser, le thème et la langue (`buildConfigPayload()`).
+   * avant, les tailles ajustées à la main, les réglages du chat, le suivi des
+   * lives (case "Enlever les streams hors ligne", chaînes en ajout
+   * automatique), le mode Réorganiser, le thème et la langue
+   * (`buildConfigPayload()`).
    * Avant d'importer, une petite fenêtre (#import-overlay) résume ce qu'elle
    * contient et propose de REMPLACER la configuration de ce navigateur (écrite
    * telle quelle, puis la page est rechargée) ou d'y AJOUTER ce qui manque
@@ -5746,6 +6120,10 @@
         chatChannel: state.chatChannel,
         keptChats: [...state.keptChats],
         chatSync: state.chatSync,
+        // Ajoutés après la première version du format : un fichier plus
+        // ancien ne les a pas, ils reprennent alors leur valeur par défaut.
+        removeOffline: state.removeOffline,
+        autoAddChannels: [...state.autoAddChannels],
         reorderMode: state.reorderMode,
         theme: state.theme,
         lang: i18n.getLanguage(),
@@ -5797,11 +6175,18 @@
     }
     if (Array.isArray(data.layouts)) result.layouts = sanitizeLayouts(data.layouts);
     if ("activeLayout" in data) result.activeLayout = sanitizeActiveLayout(data.activeLayout);
-    ["chatVisible", "chatSync", "reorderMode"].forEach((key) => {
+    ["chatVisible", "chatSync", "removeOffline", "reorderMode"].forEach((key) => {
       if (typeof data[key] === "boolean") result[key] = data[key];
     });
     if (typeof data.chatChannel === "string") result.chatChannel = sanitizeChannelName(data.chatChannel);
     if (Array.isArray(data.keptChats)) result.keptChats = cleanNames(data.keptChats);
+    // Ajout automatique : seulement des chaînes de la liste importée (un
+    // fichier sans liste, modifié à la main, est filtré au chargement suivant
+    // par loadInitialState()).
+    if (Array.isArray(data.autoAddChannels)) {
+      const importedNames = result.entries ? new Set(result.entries.map((entry) => entry.name)) : null;
+      result.autoAddChannels = cleanNames(data.autoAddChannels).filter((name) => !importedNames || importedNames.has(name));
+    }
     if (data.theme === "light" || data.theme === "dark") result.theme = data.theme;
     if (i18n.SUPPORTED_LANGUAGES.includes(data.lang)) result.lang = data.lang;
     return result;
@@ -6035,6 +6420,8 @@
       [STORAGE_KEY_CHAT_CHANNEL, data.chatChannel || undefined, String],
       [STORAGE_KEY_KEPT_CHATS, data.keptChats, json],
       [STORAGE_KEY_CHAT_SYNC, data.chatSync, json],
+      [STORAGE_KEY_REMOVE_OFFLINE, data.removeOffline, json],
+      [STORAGE_KEY_AUTO_ADD, data.autoAddChannels, json],
       [STORAGE_KEY_REORDER_MODE, data.reorderMode, json],
       [STORAGE_KEY_THEME, data.theme, String],
       [i18n.STORAGE_KEY_LANG, data.lang, String],
@@ -6066,17 +6453,21 @@
    * « Ajouter à la mienne » : ajoute les chaînes inconnues (décochées : le mur
    * ne change pas) et les dispositions qui manquent (`importLayout()` : une
    * disposition identique n'est pas dupliquée, un nom pris reçoit un numéro).
-   * Rien n'est retiré, aucun réglage ne change.
+   * Une chaîne ajoutée garde son ajout automatique (section 10) : c'est un
+   * réglage de la chaîne elle-même. Rien n'est retiré, aucun réglage général
+   * ne change (pas même la case "Enlever les streams hors ligne").
    */
   function mergeConfig() {
     const data = pendingConfig;
     if (!data) return;
     const known = new Set(state.entries.map((entry) => entry.name));
+    const importedAutoAdd = new Set(data.autoAddChannels || []);
     let channels = 0;
     (data.entries || []).forEach(({ name }) => {
       if (known.has(name)) return;
       known.add(name);
       state.entries.push({ name, visible: false });
+      if (importedAutoAdd.has(name)) state.autoAddChannels.push(name);
       channels++;
     });
     let layouts = 0;
@@ -6089,6 +6480,8 @@
       renderModalChannelsList();
       renderLayoutsList();
     }
+    // Des chaînes en ajout automatique ont pu arriver : à surveiller.
+    syncLiveStatusPolling();
     const message =
       channels + layouts > 0
         ? t("config.merged", {
@@ -6155,9 +6548,14 @@
    * secondes. Chaque appel réinitialise le minuteur : deux confirmations
    * rapprochées ne se coupent donc pas la parole.
    * @param {string} message
+   * @param {"top-left"} [position] en haut à gauche, sous l'en-tête, au lieu
+   *   d'en bas à droite : pour les streams ajoutés ou retirés tout seuls
+   *   (`applyLiveRules()`), qu'on remarque mieux en haut du mur.
    */
-  function showToast(message) {
+  function showToast(message, position) {
     el.toast.textContent = message;
+    if (position) el.toast.dataset.position = position;
+    else delete el.toast.dataset.position;
     el.toast.hidden = false;
     // Force un reflow avant d'ajouter la classe qui déclenche la
     // transition CSS : sans ça, si le toast venait tout juste d'être
@@ -6588,6 +6986,11 @@
     // plutôt que d'attendre une nouvelle tentative d'ajout.
     el.modalAddInput.addEventListener("input", hideModalAddError);
 
+    // Case "Enlever les streams hors ligne", sous la liste des chaînes : le mur
+    // suit les lives (section 10). Le bouton "Ajout automatique" de chaque
+    // chaîne est branché par renderModalChannelsList().
+    el.modalRemoveOffline.addEventListener("change", (event) => setRemoveOffline(event.target.checked));
+
     // Dispositions (section 11), dans la même fenêtre : le titre déplie la
     // rubrique ; on y enregistre le mur (bouton, ou Entrée dans le champ du
     // nom), on met à jour ou rétablit la disposition affichée, et on passe en
@@ -6694,6 +7097,12 @@
     // pour que la liste apparaisse (applyEntriesChange() la maintient à
     // jour ENSUITE, mais ne s'exécute jamais au tout premier chargement).
     renderKnownChannelsDatalist();
+    // Le mur suit les lives (section 10) : la case reflète le réglage
+    // mémorisé, et s'il y a des chaînes en ajout automatique, leur première
+    // vérification part dès maintenant — celles déjà en direct sont ajoutées
+    // au mur.
+    el.modalRemoveOffline.checked = state.removeOffline;
+    syncLiveStatusPolling();
     if (configFromLink) handleConfigLink(configFromLink);
   }
 

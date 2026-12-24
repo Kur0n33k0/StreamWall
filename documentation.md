@@ -168,11 +168,26 @@ données ni processus serveur.
   relance seul ensuite, sauf ceux que l'utilisateur a mis en pause (voir
   section 22).
 - **Badge LIVE dans la liste des chaînes** (fenêtre "Changer les streams") :
-  à gauche de la croix, « LIVE » en rouge si la chaîne est en direct, « HORS
-  LIGNE » sinon — pour toutes les chaînes connues, affichées ou non. Vérifié à
-  l'ouverture de la fenêtre puis chaque minute, sans clé ni backend. La liste
-  est **triée** : chaînes en direct d'abord, puis les autres, par ordre
-  alphabétique (voir section 21).
+  à gauche du bouton « Ajout automatique » et de la croix, « LIVE » en rouge si
+  la chaîne est en direct, « HORS LIGNE » sinon — pour toutes les chaînes
+  connues, affichées ou non. Vérifié à l'ouverture de la fenêtre puis chaque
+  minute, sans clé ni backend. La liste est **triée** : chaînes en direct
+  d'abord, puis les autres, par ordre alphabétique (voir section 21).
+- **Le mur suit les lives** (même vérification, poursuivie fenêtre fermée pour
+  les seules chaînes concernées ; voir section 23) :
+  - **Ajout automatique** : le bouton aux deux flèches en rond de chaque
+    chaîne, entre le badge et la croix (violet quand il est actif), l'ajoute au
+    mur dès qu'elle **passe en direct** — y compris à l'ouverture du site si
+    elle l'est déjà. Retirée du mur pendant un live, elle n'y revient qu'au
+    suivant ;
+  - **« Enlever les streams hors ligne »** : une case sous la liste des
+    chaînes ; cochée, un stream du mur dont le lecteur Twitch annonce la fin du
+    live (évènement `OFFLINE` du SDK, aucune requête) en est retiré 30 s plus
+    tard — décoché, il reste dans la liste. Une chaîne que l'utilisateur coche
+    ou ajoute hors ligne reste affichée jusqu'à la fin de son prochain live ;
+  - chaque ajout ou retrait automatique est annoncé par un toast, en haut à
+    gauche ; les deux réglages sont mémorisés et font partie de la
+    configuration transférable.
 - Menu **« + » / "Afficher-Masquer le chat" /
   masquage de la barre / aide « i » / logo GitHub**, positionné en haut à droite de la page (pas de
   bouton "Changer les streams" séparé dans le menu : voir le point sur le
@@ -215,7 +230,8 @@ données ni processus serveur.
   une composition de streams précise.
 - La disposition complète (chaînes connues et leur statut, mode
   Réorganiser, thème, langue, visibilité du chat, chaîne de chat sélectionnée,
-  synchronisation des chats, dispositions) est sauvegardée en
+  synchronisation des chats, dispositions, case « Enlever les streams hors
+  ligne » et chaînes en ajout automatique) est sauvegardée en
   `localStorage` pour être restaurée à la prochaine visite.
 
 ## Structure du projet
@@ -912,7 +928,10 @@ visibilité du chat, chaîne de chat sélectionnée, synchronisation des chats (
 `streamwall:chatFollowsMain` : section 10), chaînes mises en avant
 (section 5), tailles ajustées à la main (section 15), dispositions (clé
 `streamwall:savedLayouts`) et disposition affichée (clé
-`streamwall:activeLayout` : section 13) — est
+`streamwall:activeLayout` : section 13), case « Enlever les streams hors
+ligne » (clé `streamwall:removeOffline`) et chaînes en ajout automatique (clé
+`streamwall:autoAddChannels`, seulement des chaînes encore dans la liste :
+section 23) — est
 sauvegardé dans
 `localStorage` (voir `persistState()` et `loadInitialState()`). Les clés des
 versions précédentes (`streamwall:presets`, `streamwall:templates`,
@@ -1386,7 +1405,9 @@ absent sur d'anciens navigateurs : `writeToClipboard()` retombe alors sur
 dépréciée mais encore largement supportée en repli).
 
 Le toast lui-même (`#toast` dans `index.html`) est un simple message
-temporaire positionné en bas à droite : `showToast()` force un reflow
+temporaire positionné en bas à droite — en haut à gauche, sous l'en-tête, pour
+les streams ajoutés ou retirés tout seuls (`showToast(message, "top-left")`,
+qui pose `data-position="top-left"`, section 23) : `showToast()` force un reflow
 (`void el.toast.offsetWidth`) entre le retrait de l'attribut `hidden` et
 l'ajout de la classe `is-visible` qui déclenche la transition CSS —
 nécessaire car, sans ce reflow forcé, le navigateur peut fusionner les
@@ -1657,7 +1678,7 @@ captures d'écran** : le menu, l'ajout de streams, le son, le mode
 Réorganiser, la mise en avant, le redimensionnement par les coins, le chat,
 les dispositions, le changement de navigateur, le thème, le clavier
 et l'écran tactile, ce qui est mémorisé, et enfin l'historique des versions
-(rubrique `#help-versions`, la plus récente en haut, actuellement la v1.4). Un sommaire à gauche permet d'aller directement à une
+(rubrique `#help-versions`, la plus récente en haut, actuellement la v1.5). Un sommaire à gauche permet d'aller directement à une
 rubrique ; sur un écran étroit (≤ 720 px), il passe au-dessus du texte sous
 forme d'une rangée de boutons qui défile horizontalement.
 
@@ -1735,7 +1756,7 @@ arrive, et pour que les sauts du sommaire tombent au bon endroit.
 | Fichier | Ce qu'il montre | Pastilles |
 | --- | --- | --- |
 | `help-header.png` | le menu du haut : « + », chat, masquage de la barre, aide, logo GitHub (2× pour rester net) | 5 |
-| `help-add-streams.png` | le haut de la fenêtre "Changer les streams" : saisie, liste, badges LIVE / HORS LIGNE (2×) | 4 |
+| `help-add-streams.png` | le haut de la fenêtre "Changer les streams" : saisie, liste, badges LIVE / HORS LIGNE, boutons « Ajout automatique » (deux marqués), croix, case « Enlever les streams hors ligne » (2×) | 6 |
 | `help-layouts.png` | la rubrique « Dispositions », dépliée, de la même fenêtre : titre qui la déplie ou la replie, « Réorganiser le mur », disposition affichée modifiée (« Mettre à jour », « Rétablir »), enregistrement, « Mes dispositions », dispositions conseillées (2×) | 8 |
 | `help-wall.png` | le mur de streams, sans rien d'autre | — |
 | `help-reorder.png` | le mode Réorganiser : barre d'outils et poignées des tuiles, couronne du stream principal, bouton « Recharger » d'une tuile, bouton « Terminer » du menu | 7 |
@@ -1743,6 +1764,13 @@ arrive, et pour que les sauts du sommaire tombent au bon endroit.
 | `help-resize.png` | un stream agrandi par un coin, les autres réorganisés | 3 |
 | `help-chat.png` | le panneau de chat ouvert : bouton « Désynchroniser les chats » (synchronisation active), case « Garder chargé » | 4 |
 | `help-light-theme.png` | le thème clair | 2 |
+
+**Captures de la v1.5.** Seule `help-add-streams.png` (les deux jeux) a été
+refaite, le 24 décembre 2026 : boutons « Ajout automatique » et case « Enlever
+les streams hors ligne », donc six pastilles au lieu de quatre, et une capture
+plus haute (1056 × 828 en français, 1056 × 798 en anglais). Les autres
+correspondent toujours à l'interface : `help-layouts.png` ne montre que la
+rubrique Dispositions, qui n'a pas changé.
 
 **Captures de la v1.4.** `help-header.png` (sans bouton Réorganiser),
 `help-reorder.png` (avec « Terminer », sans l'ancien bouton « Modèles de
@@ -1814,12 +1842,20 @@ la v1.4 sont les mêmes, sauf mention contraire) :
     synchronisation active (par défaut) ;
   - fenêtre "Changer les streams" (2×, rognée à 24 px autour de la fenêtre) :
     `help-add-streams.png` dans une page de 1100 × 1400 (assez haute pour que la
-    fenêtre, dispositions comprises, tienne sans défiler), rognée sous la liste
-    des chaînes, avec trois chaînes cochées et une décochée, les deux premières
-    en direct (badge LIVE) et les deux autres hors ligne, liste triée (en direct
-    d'abord), le script répondant lui-même aux requêtes du CDN de Twitch
-    (section 21 : 200 pour une chaîne en direct, redirection vers
-    `404_preview` sinon) ;
+    fenêtre, dispositions comprises, tienne sans défiler), rognée 24 px sous la
+    case « Enlever les streams hors ligne » (décochée), avec trois chaînes
+    cochées et une décochée (`exemple_trois` / `example_three`), les deux
+    premières en direct (badge LIVE) et les deux autres hors ligne, liste triée
+    (en direct d'abord), ajout automatique sur `exemple_un` / `example_one` (en
+    direct) et sur la chaîne décochée (`streamwall:autoAddChannels`), champ de
+    saisie sans focus, le script répondant lui-même aux requêtes du CDN de
+    Twitch (section 21 : 200 pour une chaîne en direct, redirection vers
+    `404_preview` sinon). Pastilles : 1 à gauche du champ, 2 à gauche de la
+    case décochée, 3 à gauche du premier badge LIVE, 4 sous le bouton « Ajout
+    automatique » de la dernière ligne (sous la liste), 5 à droite de la croix
+    de la troisième ligne, 6 à gauche de la case « Enlever les streams hors
+    ligne ». Refaite en v1.5 par un script réécrit sur le même principe, lui
+    aussi gardé hors du dépôt ;
   - `help-layouts.png` : page de 1100 × 1000, trois streams affichés et un
     masqué, trois dispositions écrites dans `streamwall:savedLayouts` —
     « Soirée entre amis » / « Friends night » (trois streams, le premier
@@ -1987,6 +2023,8 @@ dans un autre navigateur ou sur un autre appareil, sans compte ni serveur.
     "chatChannel": "aaaa",
     "keptChats": [],
     "chatSync": true,
+    "removeOffline": false,
+    "autoAddChannels": ["aaaa"],
     "reorderMode": false,
     "theme": "dark",
     "lang": "fr"
@@ -1996,9 +2034,15 @@ dans un autre navigateur ou sur un autre appareil, sans compte ni serveur.
 
 soit les chaînes et celles qui sont affichées, les streams mis en avant, les
 tailles ajustées à la main (`manualLayouts`, section 15), les dispositions et
-celle qui est affichée (section 13), les réglages du chat (section 10), le mode
-Réorganiser, le thème et la langue. `format` (`CONFIG_FORMAT`) permettra de
-faire évoluer le format tout en relisant les anciens fichiers.
+celle qui est affichée (section 13), les réglages du chat (section 10), le
+suivi des lives (case « Enlever les streams hors ligne » et chaînes en ajout
+automatique, section 23), le mode Réorganiser, le thème et la langue. `format`
+(`CONFIG_FORMAT`) permettra de faire évoluer le format tout en relisant les
+anciens fichiers. `removeOffline` et `autoAddChannels` sont arrivés en v1.5
+sans changer de format : ce sont des champs facultatifs, qu'un fichier plus
+ancien n'a pas (ils reprennent alors leur valeur par défaut) et qu'une version
+plus ancienne ignore. `sanitizeConfigData()` ne garde dans `autoAddChannels`
+que des chaînes de la liste importée.
 
 **Trois boutons**, aux libellés courts pour tenir sur une ligne (le détail est
 dans leur infobulle) :
@@ -2045,7 +2089,9 @@ d'import.
 - **« Ajouter à la mienne »** (`mergeConfig()`) : ajoute les chaînes inconnues,
   **décochées** (le mur ne change pas), et les dispositions qui manquent
   (`importLayout()`, section 13 : pas de doublon, un nom pris reçoit un numéro).
-  Rien n'est retiré, aucun réglage ne change, et un message dit ce qui a été
+  Une chaîne ajoutée garde son ajout automatique (section 23), réglage de la
+  chaîne elle-même. Rien n'est retiré, aucun réglage général ne change (pas
+  même « Enlever les streams hors ligne »), et un message dit ce qui a été
   ajouté ;
 - **« Annuler »** (ou Échap) : rien ne change.
 
@@ -2224,7 +2270,8 @@ Tout le reste est en CSS (bloc "EN-TÊTE MASQUÉ AUTOMATIQUEMENT" de `style.css`
 ### 21. Badge LIVE de la liste des chaînes
 
 Dans la fenêtre "Changer les streams", chaque ligne de la liste des chaînes
-porte, juste à gauche de la croix, un badge `.modal-channel-live` : **« LIVE »**
+porte, à gauche du bouton « Ajout automatique » (section 23) et de la croix, un
+badge `.modal-channel-live` : **« LIVE »**
 (fond rouge Twitch) si la chaîne est en direct, **« HORS LIGNE »** / « OFFLINE »
 (texte secondaire, simple contour) sinon, et rien tant que le statut est
 inconnu. Toutes les chaînes connues sont concernées, affichées sur le mur ou
@@ -2243,14 +2290,25 @@ requête `HEAD` (aucune image téléchargée), sans cache navigateur
 (`cache: "no-store"`). Aucune clé, aucun service tiers : la requête ne part que
 chez Twitch, comme les lecteurs et le chat.
 
-**Quand.** `openModal()` lance `startLiveStatusRefresh()` : vérification de
-toutes les chaînes, puis nouvelle vérification chaque minute tant que la fenêtre
-reste ouverte ; `closeModal()` l'arrête. Chaque résultat est gardé
-`LIVE_STATUS_TTL` (60 s) dans `liveStatuses` : rouvrir la fenêtre ne relance pas
-toutes les requêtes, et une chaîne ajoutée est vérifiée aussitôt
-(`handleModalAddChannel()`). `applyLiveBadge()` affiche le badge au rendu de la
-liste, et `scheduleLiveStatusDisplay()` le met à jour quand la réponse arrive
-(voir le tri ci-dessous).
+**Quand.** `syncLiveStatusPolling()` lance ou arrête les vérifications, selon
+ce qui en a besoin ; `openModal()` et `closeModal()` l'appellent. Fenêtre
+ouverte, `getWatchedChannels()` renvoie toutes les chaînes : vérification à
+l'ouverture, puis chaque minute. Fenêtre fermée, les vérifications s'arrêtent —
+sauf pour les chaînes en ajout automatique (section 23), seules vérifiées
+alors. Sans chaîne marquée, fenêtre fermée : aucune requête. Chaque résultat est gardé `LIVE_STATUS_TTL` (60 s)
+dans `liveStatuses` : rouvrir la fenêtre ne relance pas toutes les requêtes, et
+une chaîne ajoutée est vérifiée aussitôt (`handleModalAddChannel()`). L'heure
+retenue (`checkedAt`) est celle de la demande, et un statut est périmé
+`LIVE_STATUS_MARGIN` (5 s) avant la fin de son délai : la minuterie revient
+toutes les 60 s à quelques millisecondes près, et sans cette marge le statut
+du tour précédent serait encore valide de justesse — chaque chaîne n'était
+alors revérifiée qu'une minute sur deux (corrigé en v1.5). `applyLiveBadge()`
+affiche le badge au rendu de la liste, et `scheduleLiveStatusDisplay()` le met à
+jour quand la réponse arrive (voir le tri ci-dessous).
+
+Chaque entrée de `liveStatuses` retient aussi, pour l'ajout automatique
+(section 23), le dernier résultat exploitable (`lastKnown` : une vérification
+qui échoue ne l'efface pas).
 
 **Tri de la liste.** `getModalChannelsOrder()` range les chaînes en direct
 d'abord, puis toutes les autres (hors ligne ou statut inconnu), chaque groupe
@@ -2262,7 +2320,8 @@ donc simplement alphabétique ; quand les statuts arrivent,
 `scheduleLiveStatusDisplay()` (une fois par image, pour regrouper les réponses)
 met les badges à jour et, si une chaîne change de groupe, redessine la liste
 avec `rerenderModalChannelsListKeepingFocus()` : même défilement, et le focus
-clavier revient sur la même case à cocher ou la même croix.
+clavier revient sur le même élément (case à cocher, bouton « Ajout
+automatique » ou croix) de la même chaîne.
 
 **Limites.** C'est un comportement du CDN, pas une API documentée : s'il change,
 la réponse devient inexploitable et **aucun badge** ne s'affiche, sans autre
@@ -2328,6 +2387,98 @@ attribuée à Twitch que si :
 prochain essai sans en redonner. Sans succès (chaîne réservée à un public
 averti, qui attend un clic), la reprise est abandonnée et la pause oubliée
 jusqu'à la suivante.
+
+### 23. Le mur suit les lives : ajout automatique, streams hors ligne retirés
+
+Deux réglages de la fenêtre "Changer les streams" (v1.5) font suivre les lives
+au mur : l'ajout automatique à partir du statut de la section 21, le retrait
+des streams hors ligne à partir de ce qu'annoncent les lecteurs du mur. Le code
+est dans la section 10 d'`app.js`, sous « Le mur suit les lives ».
+
+**L'ajout automatique** (`state.autoAddChannels`, clé
+`streamwall:autoAddChannels`). Chaque ligne de la liste a, entre le badge et la
+croix, un bouton `.modal-channel-autoadd` : deux flèches qui tournent en rond
+(`AUTO_ADD_ICON_SVG`, à ne pas confondre avec la flèche unique de
+« Recharger »). De largeur fixe, il reste aligné d'une ligne à l'autre quelle
+que soit la largeur du badge. C'est un bouton à bascule (`aria-pressed`,
+`applyAutoAddButton()`) : discret au repos, violet sur fond teinté quand la
+chaîne est marquée ; son infobulle dit ce qu'un clic fera. `toggleAutoAdd()`
+marque ou démarque la chaîne ; marquée alors qu'elle est déjà en direct, elle
+est ajoutée au mur tout de suite.
+
+Une chaîne marquée est ajoutée au mur, après les streams affichés
+(`showChannelLast()`), quand on la voit **passer en direct** : dans
+`refreshLiveStatuses()`, un résultat « en direct » alors que `lastKnown` ne
+l'était pas (hors ligne, ou aucun résultat depuis le chargement) la place dans
+`channelsWentLive`. La première vérification après le chargement compte donc
+comme un passage : ouvrir StreamWall affiche les chaînes marquées déjà en
+direct. Seul le passage compte : une chaîne en direct que l'utilisateur retire
+du mur (case décochée, « × » de la tuile, disposition appliquée…) n'y revient
+pas avant son prochain live, sans qu'il faille surveiller chacun de ces
+chemins. Une vérification qui échoue (`null`) ne change pas `lastKnown` : elle
+ne fait pas croire à un nouveau passage en direct.
+
+**« Enlever les streams hors ligne »** (`state.removeOffline`, clé
+`streamwall:removeOffline`, inactive par défaut). Une case `.modal-option`
+sous la liste des chaînes, juste avant la rubrique Dispositions
+(`setRemoveOffline()`). Cochée, un stream du mur dont le lecteur annonce la
+chaîne hors ligne en est retiré : décoché, il reste dans la liste. Aucune
+requête n'est faite pour cela : le lecteur Twitch qui affiche le stream le sait
+déjà. Le SDK émet `Twitch.Player.OFFLINE` juste après le chargement d'une
+chaîne hors ligne, et quand son live se termine, et `Twitch.Player.ONLINE` pour
+une chaîne en direct (constaté en décembre 2026 pour l'ouverture ; la fin d'un
+live suit la documentation du SDK). `watchPlayer()` (section 6) les transmet à
+`notePlayerLiveStatus()`, qui garde le dernier dans `playerLiveStatuses` avec
+son heure ; un lecteur remplacé entre-temps (Recharger) est ignoré, et
+`unwatchPlayer()` efface ce qu'il avait annoncé. Le retrait attend
+`PLAYER_OFFLINE_GRACE` (30 s) puis regarde le **dernier** statut annoncé
+(`isReportedOffline()`) : si le lecteur a annoncé la chaîne de nouveau en
+direct entre-temps (coupure de quelques instants chez le streamer), le stream
+reste. Un lecteur qui n'annonce rien (chargement raté) ne fait rien retirer.
+Cocher la case retire aussitôt les streams déjà annoncés hors ligne
+(`applyLiveRules(true)`) : c'est ce qu'on demande en la cochant.
+
+Exception, pour ne pas faire disparaître une chaîne sous les yeux de
+l'utilisateur : une chaîne qu'il coche ou ajoute lui-même alors qu'elle n'est
+pas en direct (ou pas encore vérifiée) entre dans `keptWhileOffline`
+(`noteShownByUser()`). Elle reste sur le mur jusqu'à ce qu'on la voie en
+direct (son lecteur annonce `ONLINE`, ou son badge est LIVE) ; elle en sera
+retirée à la fin de ce live. Elle perd l'exception si elle
+quitte le mur (`applyEntriesChange()`), ou quand on coche la case.
+
+**Le moteur.** `applyLiveRules()` applique les deux réglages aux statuts connus,
+puis vide `channelsWentLive`. Elle est appelée par `scheduleLiveRules()` après
+chaque réponse du CDN et à la fin de chaque délai `PLAYER_OFFLINE_GRACE`, avec
+un `setTimeout` de 250 ms qui regroupe ce qui arrive ensemble (un seul passage,
+un seul toast) : pas de `requestAnimationFrame`, qui ne tourne plus quand
+l'onglet est en arrière-plan. S'il y a eu un changement : `applyEntriesChange()`
+(mur, hash, chat, mémorisation), liste de la fenêtre redessinée si elle est
+ouverte, et un toast **en haut à gauche**, sous l'en-tête
+(`showToast(…, "top-left")`, voir `.toast[data-position="top-left"]` dans
+`style.css`) — « zerator n'est plus en direct : stream retiré du mur. », « a, b
+sont en direct : streams ajoutés au mur. » (clés `toast.offlineRemoved` et
+`toast.autoAdded`, au pluriel selon `count`). Les autres toasts (« Lien
+copié »…) restent en bas à droite.
+
+**Les vérifications, fenêtre fermée.** `syncLiveStatusPolling()` garde la
+minuterie tant que la fenêtre est ouverte ou qu'une chaîne est marquée ; il est
+rappelé à chaque changement de l'un de ces points (et au chargement, par
+`init()`). Fenêtre fermée, `getWatchedChannels()` ne renvoie que les chaînes
+marquées, sur le mur ou non — il faut les avoir vues hors ligne pour savoir
+qu'elles repassent en direct. Une requête `HEAD` par chaîne marquée et par
+minute, chez Twitch seulement. La case « Enlever les streams hors ligne » n'en
+ajoute aucune : fenêtre fermée et sans chaîne marquée, aucune requête.
+
+**Limites.** L'ajout automatique a celles du badge (section 21) : le CDN ne
+rafraîchit l'aperçu que toutes les quelques minutes, donc un stream peut
+arriver avec quelques minutes de retard sur Twitch ; si le CDN change de
+comportement, toutes les vérifications donnent `null` et rien n'est ajouté. Le
+retrait dépend des évènements du SDK Twitch : si le lecteur cessait d'annoncer
+`OFFLINE`, plus rien ne serait retiré, sans autre effet. Une chaîne hors ligne
+qui démarre moins de 30 s après l'ouverture du mur reste affichée : son lecteur
+annonce alors `ONLINE` (selon la documentation du SDK), et c'est ce dernier
+statut qui compte. La fin d'un live n'a pas pu être observée pendant le
+développement : seule l'annonce `OFFLINE` à l'ouverture l'a été.
 
 ## Lancer le projet en local
 
@@ -2780,8 +2931,8 @@ continue d'afficher l'ancienne — un serveur sans consigne de cache (comme
 `python -m http.server`) la garde même plusieurs jours sans la revérifier, et
 l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
 `?v=1.3.3b` (refaites une seconde fois pour la v1.3.3), sauf
-`help-header.png`, `help-add-streams.png`, `help-reorder.png` et
-`help-layouts.png`, en `?v=1.4`.
+`help-header.png`, `help-reorder.png` et `help-layouts.png`, en `?v=1.4`, et
+`help-add-streams.png`, en `?v=1.5`.
 
 ## Limitations connues
 
@@ -2845,6 +2996,12 @@ l'hébergement GitHub Pages quelques minutes. Les captures portent actuellement
   qu'ils recouvrent, jusqu'à ce qu'ils disparaissent (section 22).
 - **Onglet en arrière-plan** : Twitch y met les streams en pause, son compris, sauf
   ceux lancés par un clic dans le lecteur. Ils reprennent au retour (section 22).
+- **Le mur suit les lives avec un peu de retard** (section 23) : l'ajout
+  automatique repose sur l'aperçu du CDN de Twitch, qui n'est rafraîchi que
+  toutes les quelques minutes : un stream peut arriver quelques minutes après
+  Twitch. Le retrait suit le lecteur, 30 s après qu'il a annoncé la fin du
+  live. Si le CDN ou le SDK change de comportement, le mur cesse simplement de
+  suivre les lives. Rien ne se passe si StreamWall est fermé.
 - Hors des navigateurs qui connaissent `reading-flow` (Chrome et Edge 137+),
   l'ordre de tabulation des tuiles reste celui de leur ajout, même après les avoir
   déplacées.

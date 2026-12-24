@@ -43,6 +43,8 @@ une soirée entre amis ou plusieurs points de vue d'un même événement.
   n'importe laquelle par un coin — les autres se réorganisent autour d'elle pour continuer à tout remplir.
 - **Des dispositions en un clic** : enregistrez votre mur — la taille des tuiles, les favoris et, si vous voulez, les
   streams — et retrouvez-le en un clic, appliquez sa forme à d'autres streams, ou partagez-le par un lien.
+- **Le mur suit les lives** : une chaîne marquée arrive sur le mur dès qu'elle passe en direct, et les streams
+  terminés peuvent en partir tout seuls.
 - **Vos réglages vous suivent** : un lien ou un fichier emporte vos chaînes, dispositions et réglages dans un autre
   navigateur.
 - **Des boutons dans le coin de chaque tuile** : ⟳ recharge ce seul stream s'il est figé, et un clic sur la couronne bascule
@@ -93,8 +95,8 @@ Python.
       <br><sub><b>Boutons des tuiles</b> (souris dans leur coin) : ⟳ recharge, la couronne bascule un stream en principal</sub>
     </td>
     <td align="center">
-      <img src="assets/help/help-add-streams.png" alt="La fenêtre Changer les streams : saisie d'une chaîne, liste des chaînes avec leur badge LIVE ou HORS LIGNE">
-      <br><sub><b>Fenêtre ＋</b> : ajouter des streams, voir qui est en direct, gérer vos dispositions</sub>
+      <img src="assets/help/help-add-streams.png" alt="La fenêtre Changer les streams : saisie d'une chaîne, liste des chaînes avec leur badge LIVE ou HORS LIGNE et leur bouton d'ajout automatique, case Enlever les streams hors ligne">
+      <br><sub><b>Fenêtre ＋</b> : ajouter des streams, voir qui est en direct, laisser le mur suivre les lives, gérer vos dispositions</sub>
     </td>
   </tr>
 </table>
@@ -129,6 +131,13 @@ Python.
   sans l'oublier.
 - Badge **LIVE** (ou **HORS LIGNE**) à côté de chaque chaîne de la liste : vous voyez qui est en direct, même parmi
   les chaînes que vous n'affichez pas. La liste est triée : les chaînes en direct d'abord, puis par ordre alphabétique.
+- **Le mur suit les lives** :
+  - **Ajout automatique** (bouton aux deux flèches de chaque chaîne, violet quand il est actif) : la chaîne rejoint
+    le mur dès qu'elle passe en direct, même fenêtre fermée, et dès l'ouverture du site si elle est déjà en direct ;
+  - **« Enlever les streams hors ligne »** (case sous la liste) : un stream qui n'est plus en direct quitte le mur tout
+    seul (il reste dans la liste). C'est son lecteur Twitch qui signale la fin du live, sans aucune requête ; le
+    stream part une trentaine de secondes après, pour ne pas couper un live sur une simple coupure.
+  - Chaque ajout ou retrait est annoncé par un message en haut à gauche ; les deux réglages sont mémorisés.
 
 **Mode Réorganiser** (lien « Réorganiser le mur » de la fenêtre **＋**)
 - Ses boutons « Réinitialiser la vue » et **« Terminer »**, qui en fait sortir, apparaissent à gauche du menu : les
@@ -173,7 +182,7 @@ sur son titre la déplie)
 - Lien vers le **code source** (logo GitHub, tout à droite du menu).
 - **Sur téléphone**, des boutons faciles à toucher.
 - **Fenêtre d'aide intégrée** (bouton ⓘ) avec captures d'écran : toutes les options du site y sont expliquées, ainsi
-  que l'historique des versions (version actuelle : **v1.4**).
+  que l'historique des versions (version actuelle : **v1.5**).
 - Utilisable **au clavier**, avec gestion du focus dans les fenêtres.
 
 ## 🚀 Installation rapide
@@ -202,6 +211,8 @@ Ouvrez ensuite **http://localhost:8080**.
 | --- | --- |
 | **Ajouter un stream** | Bouton **＋** du menu, puis le nom de la chaîne et *Entrée* |
 | **Retirer un stream** | Mode **Réorganiser**, puis **×** sur la tuile (ou décocher la chaîne dans la fenêtre ＋) |
+| **Voir arriver une chaîne dès qu'elle est en direct** | Fenêtre **＋** : le bouton **aux deux flèches** de la chaîne (ajout automatique, violet quand il est actif) |
+| **Ne garder que les streams en direct** | Fenêtre **＋** : cochez **Enlever les streams hors ligne**, sous la liste |
 | **Changer des tuiles de place** | Mode **Réorganiser** (bouton **＋**, lien **Réorganiser le mur**), puis glisser une tuile sur une autre (ou les flèches du clavier sur sa barre) |
 | **Mettre un stream en avant** | Mode **Réorganiser**, puis l'étoile **☆** de la tuile (deux au maximum) |
 | **Agrandir une tuile** | Mode **Réorganiser**, puis tirer un de ses **quatre coins** |
@@ -257,7 +268,9 @@ favoris, vos tailles de tuiles et vos dispositions sont enregistrés dans le
 `localStorage` de *votre* navigateur. Le lien de transfert porte votre configuration dans la partie de l'adresse
 après `#`, que le navigateur n'envoie à aucun serveur. Seuls les lecteurs et le chat, fournis par Twitch, communiquent avec Twitch et suivent ses propres
 règles — ainsi que le badge LIVE de la liste des chaînes, qui demande au serveur d'images de Twitch si chaque chaîne
-est en direct (rien n'est envoyé ailleurs).
+est en direct (rien n'est envoyé ailleurs). Si vous utilisez l'ajout automatique, cette même question est posée
+environ toutes les minutes, fenêtre fermée, pour les seules chaînes marquées. « Enlever les streams hors ligne » ne
+pose aucune question : il écoute les lecteurs du mur.
 
 ## 📁 Structure du projet
 

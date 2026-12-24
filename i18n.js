@@ -147,7 +147,7 @@
       /* ---- Fenêtre « Changer les streams » ---- */
       "modal.title": "Changer les streams",
       "modal.help":
-        "Cochez une chaîne pour l'afficher, décochez-la pour la retirer de la grille (elle reste dans la liste pour la recocher plus tard). Utilisez le bouton « × » pour l'oublier définitivement.",
+        "Cochez une chaîne pour l'afficher, décochez-la pour la retirer de la grille (elle reste dans la liste pour la recocher plus tard). Le bouton aux deux flèches l'ajoute au mur dès qu'elle passe en direct ; « × » l'oublie définitivement.",
       "modal.add.placeholder": "Nom de la chaîne (ex. zerator)",
       "modal.add.button": "Ajouter",
       "modal.channels.empty": "Aucune chaîne pour le moment. Ajoutez-en une ci-dessus.",
@@ -156,6 +156,15 @@
       "modal.channel.live.title": "{channel} est en direct",
       "modal.channel.offline": "HORS LIGNE",
       "modal.channel.offline.title": "{channel} est hors ligne",
+      // Bouton aux deux flèches de chaque ligne (enfoncé = ajout automatique
+      // actif) et case sous la liste : le mur suit les lives (app.js, section 10).
+      "modal.channel.autoAdd": "Ajout automatique de {channel} au mur dès son passage en direct",
+      "modal.channel.autoAdd.off.title": "Ajouter {channel} au mur automatiquement, dès son passage en direct",
+      "modal.channel.autoAdd.on.title":
+        "Ajout automatique activé : {channel} rejoint le mur dès son passage en direct. Cliquez pour l'arrêter.",
+      "modal.removeOffline": "Enlever les streams hors ligne",
+      "modal.removeOffline.title":
+        "Retire du mur un stream dès que son lecteur annonce la fin du live : il reste dans la liste, pour le recocher plus tard.",
       "modal.confirm": "Valider",
 
       /* ---- Dispositions (fenêtre « Changer les streams », bouton « + ») ---- */
@@ -281,6 +290,12 @@
       "toast.featuredMax":
         "{max} streams peuvent être mis en avant au maximum — désélectionnez-en un d'abord.",
       "toast.linkCopied": "Lien copié dans le presse-papiers.",
+      // Le mur suit les lives (app.js, applyLiveRules()) : {channels} est la
+      // liste des chaînes, séparées par des virgules.
+      "toast.offlineRemoved.one": "{channels} n'est plus en direct : stream retiré du mur.",
+      "toast.offlineRemoved.other": "{channels} ne sont plus en direct : streams retirés du mur.",
+      "toast.autoAdded.one": "{channels} est en direct : stream ajouté au mur.",
+      "toast.autoAdded.other": "{channels} sont en direct : streams ajoutés au mur.",
 
       /* ---- Fenêtre d'aide (le contenu long est dans index.html) ---- */
       "help.title": "Aide — les options de StreamWall",
@@ -373,7 +388,7 @@
       /* ---- "Change streams" window ---- */
       "modal.title": "Change streams",
       "modal.help":
-        "Tick a channel to show it, untick it to remove it from the grid (it stays in the list so you can tick it again later). Use the “×” button to forget it for good.",
+        "Tick a channel to show it, untick it to remove it from the grid (it stays in the list so you can tick it again later). The two-arrow button adds it to the wall as soon as it goes live; “×” forgets it for good.",
       "modal.add.placeholder": "Channel name (e.g. zerator)",
       "modal.add.button": "Add",
       "modal.channels.empty": "No channels yet. Add one above.",
@@ -382,6 +397,12 @@
       "modal.channel.live.title": "{channel} is live",
       "modal.channel.offline": "OFFLINE",
       "modal.channel.offline.title": "{channel} is offline",
+      "modal.channel.autoAdd": "Auto-add {channel} to the wall as soon as it goes live",
+      "modal.channel.autoAdd.off.title": "Add {channel} to the wall automatically, as soon as it goes live",
+      "modal.channel.autoAdd.on.title": "Auto-add on: {channel} joins the wall as soon as it goes live. Click to stop.",
+      "modal.removeOffline": "Remove offline streams",
+      "modal.removeOffline.title":
+        "Removes a stream from the wall as soon as its player reports the end of the live: it stays in the list so you can tick it again later.",
       "modal.confirm": "Done",
 
       /* ---- Layouts ("Change streams" window, "+" button) ---- */
@@ -503,6 +524,10 @@
       /* ---- Transient messages (toast) ---- */
       "toast.featuredMax": "At most {max} streams can be featured — unfeature one first.",
       "toast.linkCopied": "Link copied to the clipboard.",
+      "toast.offlineRemoved.one": "{channels} is no longer live: stream removed from the wall.",
+      "toast.offlineRemoved.other": "{channels} are no longer live: streams removed from the wall.",
+      "toast.autoAdded.one": "{channels} is live: stream added to the wall.",
+      "toast.autoAdded.other": "{channels} are live: streams added to the wall.",
 
       /* ---- Help window (the long content is in index.html) ---- */
       "help.title": "Help — StreamWall's options",
